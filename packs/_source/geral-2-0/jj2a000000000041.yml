@@ -6,7 +6,7 @@ img: systems/jujutsu-system/icons/svg/items/feature.svg
 system:
   identifier: explosao-de-velocidade
   description:
-    value: <p>Você recebe <strong>5 Pontos de Potencial (PP)</strong>, que podem ser utilizados para reduzir o Custo em Pontos de Ação de suas Técnicas, até um mínimo de 1. Esses PP são recuperados no início de cada encontro e não são perdidos caso não sejam utilizados.</p><p>Você recebe <strong>+1 Ponto de Potencial a cada 2 Habilidades de Especialização</strong> que possuir no caminho do Corpo de Guerreiro.</p>
+    value: <p><em><strong>Requisito:</strong> Não possuir Selos de Mão</em></p><p>Você recebe <strong>5 Pontos de Potencial (PP)</strong>, que podem ser utilizados para reduzir o Custo em Pontos de Ação de suas Técnicas, até um mínimo de 1. Esses PP são recuperados no início de cada encontro e não são perdidos caso não sejam utilizados.</p><p>Você recebe <strong>+1 Ponto de Potencial a cada 2 Habilidades de Especialização</strong> que possuir no caminho do Corpo de Guerreiro.</p>
     chat: ''
   uses:
     max: '5'
@@ -19,9 +19,10 @@ flags:
     especializacao:
       categoria: Proezas Físicas
       caminho: Corpo de Guerreiro
-      requisitos: []
+      requisitos:
+        - Não possuir Selos de Mão
       ordem: 1
-    physicalSpecializationsVersion: 2
+    physicalSpecializationsVersion: 3
 folder: jj2f000000000009
 ownership:
   default: 0

@@ -7,6 +7,56 @@ export const ARMOR_ABILITIES_2 = Object.freeze([
 const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const specified = value => value !== null && value !== undefined && value !== "";
 
+const BALANCED = "10 + (@principal + @agi + @con) / 3";
+const SIMPLE = "10 + (@principal + @con) / 2";
+
+function defenseScores(actor, principal) {
+  const score = key => {
+    const value = Number(actor?.system?.abilities?.[key]?.value ?? 1);
+    return Number.isFinite(value) ? value : 1;
+  };
+  return { principal: score(principal), agi: score("dex"), con: score("con") };
+}
+
+/** Evaluate a custom CR as a deterministic Foundry formula, with prepared actor values. */
+export function evaluateResistanceFormula(actor, principal, formula) {
+  if ( typeof formula !== "string" || !formula.trim() ) return null;
+  try {
+    const data = { ...(actor?.getRollData?.({ deterministic: true }) ?? actor?.system),
+      ...defenseScores(actor, principal) };
+    const expression = formula.replace(/@([a-z.0-9_-]+)/gi, (_match, key) => {
+      if ( /^attributes\.ac(?:\.|$)/i.test(key) ) throw new Error("Recursive resistance formula");
+      const value = key.split(".").reduce((object, field) => object?.[field], data);
+      if ( typeof value !== "number" || !Number.isFinite(value) ) throw new Error("Unknown numeric value");
+      return value < 0 ? `(${value})` : String(value);
+    });
+    const roll = new Roll(expression);
+    if ( !roll.isDeterministic ) return null;
+    const { total } = roll.evaluateSync({ strict: true });
+    return Number.isFinite(total) ? Math.floor(total) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The chosen unarmored CR applies to both player characters and NPCs. */
+export function resistanceClassConfiguration(actor, principal, choices = {}) {
+  const saved = actor?.system?.legacy2?.resistanceClass;
+  const mode = choices.mode ?? saved?.mode;
+  const customFormula = choices.formula ?? saved?.formula ?? "";
+  const scores = defenseScores(actor, principal);
+  const balanced = { mode: "balanced", label: "Padrão", formula: BALANCED, customFormula,
+    value: 10 + Math.floor((scores.principal + scores.agi + scores.con) / 3), valid: true };
+  if ( mode === "simple" ) return { ...balanced, mode, label: "Simplificada", formula: SIMPLE,
+    value: 10 + Math.floor((scores.principal + scores.con) / 2) };
+  if ( mode === "custom" ) {
+    const value = evaluateResistanceFormula(actor, principal, customFormula);
+    if ( value === null ) return { ...balanced, mode, valid: false };
+    return { mode, label: "Personalizada", formula: customFormula, customFormula, value, valid: true };
+  }
+  return balanced;
+}
+
 /** Existing natural armors already contain base/attribute flags; retain them as defaults. */
 export function armor2Configuration(item) {
   const system = item?.system ?? {}, armor = system.armor ?? {};
@@ -23,7 +73,7 @@ export function armor2Configuration(item) {
     shield: system.type?.value === "shield", formula: `${base}${ability ? ` + ${abilityLabel}` : ""}` };
 }
 
-export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maximum = Infinity } = {}) {
+export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maximum = Infinity, unarmored } = {}) {
   const ac = actor.system.attributes.ac;
   const equipment = actor.itemTypes?.equipment ?? Array.from(actor.items ?? []);
   const equipped = equipment.filter(item => item.type === "equipment" && item.system.equipped
@@ -40,9 +90,9 @@ export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maxi
   ac.armor = config?.preparedBase ?? unarmoredBase;
   ac.shield = shield ? armor2Configuration(shield).preparedBase : 0;
   ac.calc = config ? "armored" : "resistencia";
-  ac.label = item?.name ?? "Defesa padrão (2.0)";
+  ac.label = item?.name ?? unarmored?.label ?? "Defesa padrão (2.0)";
   ac.formula = config ? `@attributes.ac.armor${config.ability ? ` + ${config.limit === null ? `@abilities.${config.ability}.value` : `min(@abilities.${config.ability}.value, ${config.limit})`}` : ""}`
-    : String(unarmoredBase);
+    : (unarmored?.formula ?? String(unarmoredBase));
   ac.activeFormula = { id: ac.calc, type: "base", label: ac.label, formula: ac.formula };
   ac.value = Math.max(0, Math.min(maximum, base + ac.shield + bonus));
   if (Number.isFinite(ac.override)) ac.value = ac.override;

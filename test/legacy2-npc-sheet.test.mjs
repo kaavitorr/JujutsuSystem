@@ -14,6 +14,16 @@ test("NPC presentation keeps derived attributes and threat level without a playe
    assert.deepEqual(data.wounds,{value:0,max:240,pct:0});
   assert.equal(data.actions.pips.length,8);
 });
+test("NPC Trauma retains its saved value with a ceiling of twice prepared Spirit",()=>{
+  const a=actor();
+  a.system.legacy2.espirito={value:7,max:131};
+  assert.deepEqual(buildNpc2Context(a,config,rules,{}).trauma,{value:0,max:262,pct:0});
+  a.system.legacy2.trauma={value:131};
+  assert.deepEqual(buildNpc2Context(a,config,rules,{}).trauma,{value:131,max:262,pct:50});
+  a.system.legacy2.espirito.max=69;
+  a.system.legacy2.trauma.value=999;
+  assert.deepEqual(buildNpc2Context(a,config,rules,{}).trauma,{value:138,max:138,pct:100});
+});
 test("NPC render parts preserve native inventory/biography and attach shared partials to redesigned sections",()=>{
  const parts={header:{},sidebar:{},abilityScores:{},details:{},tabs:{},effects:{},inventory:{template:"native-inventory"},biography:{template:"native-biography"}};
  configureNpc2Parts(parts);assert(parts.header.template.endsWith("npc-header-2.hbs"));assert.equal(parts.inventory.template,"native-inventory");assert.equal(parts.biography.template,"native-biography");

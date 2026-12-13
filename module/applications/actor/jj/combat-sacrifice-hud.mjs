@@ -11,6 +11,7 @@
  * personagem, quando todos os botões são reabilitados. O HUD pode ser arrastado
  * livremente; a posição é salva por usuário.
  */
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { EnergySystem } from "../../../systems/energy.mjs";
 import { getActorUpkeeps, deactivateUpkeep } from "./constant-cost.mjs";
 
@@ -469,18 +470,18 @@ async function onResourceClick(actor, resId) {
   const safeName = foundry.utils.escapeHTML(entry.name);
   const content = `
     <div style="display:flex; flex-direction:column; gap:8px; padding:2px 0 4px;">
-      <p style="margin:0; font-size:12px; color:#aaa;">
-        Quanto de <strong style="color:#d8ccff;">${safeName}</strong> você quer usar ou receber?
+      <p style="margin:0; font-size:12px; color:var(--jj2-manga-dialog-muted, #aaa);">
+        Quanto de <strong style="color:var(--jj2-manga-dialog-accent, #d8ccff);">${safeName}</strong> você quer usar ou receber?
       </p>
       <input type="number" id="jj-res-amount" min="1" step="1" value="1" autofocus
              style="width:100%; padding:7px 8px; font-size:15px; text-align:center;
-                    background:rgba(0,0,0,.35); border:1px solid rgba(100,60,200,.45);
-                    border-radius:7px; color:#ede6ff;">
+                    background:var(--jj2-manga-dialog-field, rgba(0,0,0,.35)); border:1px solid var(--jj2-manga-dialog-line, rgba(100,60,200,.45));
+                    border-radius:7px; color:var(--jj2-manga-dialog-text, #ede6ff);">
     </div>`;
   const readAmount = (dialog) =>
     Math.max(1, parseInt(dialog.element.querySelector("#jj-res-amount")?.value) || 1);
 
-  const result = await foundry.applications.api.DialogV2.wait({
+  const result = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title: "Usar ou Receber Recurso" },
     content,
     buttons: [
@@ -496,7 +497,7 @@ async function onResourceClick(actor, resId) {
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
   if ( !result?.mode ) return;
 
   const res = foundry.utils.deepClone(resourcesState(actor));

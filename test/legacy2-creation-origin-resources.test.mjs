@@ -65,13 +65,11 @@ test("Gojo metadata is a fallback until the optional Poder da Linhagem grant is 
   assert.deepEqual(offsets([origin]), { pvEspecie: 0, energiaEspecie: 2 }, "recomputing after deselection restores fallback");
 });
 
-test("Gojo with Seis Olhos suppresses fallback but preserves explicitly selected Poder da Linhagem", () => {
+test("Gojo with Seis Olhos loses one Vida Base and cannot also receive the non-ocular origin bonus", () => {
   const origin = source("Linhagem - Gojo", "race"); const eyes = source("Seis Olhos", "feat"); const power = source("Poder da Linhagem", "feat");
-  assert.deepEqual(offsets([origin, eyes]), { pvEspecie: 0, energiaEspecie: 0 });
-  // The legendary Seis Olhos feat explicitly permits selecting Poder da
-  // Linhagem as its Benefício Inerente. Its active +2 remains on the item.
-  assert.deepEqual(offsets([origin, eyes, power]), { pvEspecie: 0, energiaEspecie: 0 });
-  assert.deepEqual(offsets([origin, eyes, { ...power, effects: [] }]), { pvEspecie: 0, energiaEspecie: 2 });
+  assert.deepEqual(offsets([origin, eyes]), { pvEspecie: -1, energiaEspecie: 0 });
+  assert.deepEqual(offsets([origin, eyes, power]), { pvEspecie: -1, energiaEspecie: -2 });
+  assert.deepEqual(offsets([origin, eyes, { ...power, effects: [] }]), { pvEspecie: -1, energiaEspecie: 0 });
   const ordinary = source("Imaculado", "race");
   assert.deepEqual(offsets([ordinary, eyes]), { pvEspecie: 1, energiaEspecie: 2 });
 });
@@ -187,12 +185,12 @@ const originResources = [
   ["Linhagem - Zenin", 4, 0, 0, 0],
   ["Linhagem - Kamo", 4, 0, 0, 0],
   ["Anomalia - Restrição Celestial", 10, 0, 0, 0],
-  ["Maldição", 14, 0, 0, 0],
+  ["Maldição", 14, 0, 0, 5],
   ["Anomalia - Corpo Amaldiçoado", 10, 0, 0, 0],
-  ["Anomalia - Receptáculo", 10, 0, 0, 0],
+  ["Anomalia - Receptáculo", 10, 0, 0, -3],
   ["Anomalia - Energia Descomunal", 10, 0, 0, 10],
   ["Linhagem - Gojo", 4, 0, 0, 2],
-  ["Linhagem - Inumaki", 4, 0, 0, -1],
+  ["Linhagem - Inumaki", 4, 0, 0, 0],
   ["Imaculado", 4, 0, 1, 2],
   ["Feitiço Inato", 4, 0, 0, 1]
 ];

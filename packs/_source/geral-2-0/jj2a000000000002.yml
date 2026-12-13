@@ -6,15 +6,16 @@ img: systems/jujutsu-system/icons/svg/items/feature.svg
 system:
   identifier: selos-de-mao
   description:
-    value: <p>Você aprendeu a adicionar complexidade à ativação de suas habilidades para facilitar sua execução. Ao aprender esta habilidade, você recebe <strong>8 usos de Selos</strong> e recebe <strong>1 uso adicional</strong> sempre que aprende uma nova habilidade deste caminho. Todos os usos gastos são recuperados ao realizar um Descanso Curto ou Longo.</p><p>Ao consumir um <strong>Selo</strong>, você deve ter pelo menos uma mão livre. Ao fazê-lo, reduz em 1 Ponto de Ação [⬢] o custo da sua próxima Técnica, até um mínimo de 1 Ponto de Ação.</p>
+    value: <p><em><strong>Requisito:</strong> Não possuir Explosão de Velocidade</em></p><p>Você aprendeu a adicionar complexidade à ativação de suas habilidades para facilitar sua execução. Ao aprender esta habilidade, você recebe <strong>8 usos de Selos</strong> e recebe <strong>1 uso adicional</strong> sempre que aprende uma nova habilidade deste caminho. Todos os usos gastos são recuperados ao realizar um Descanso Curto ou Longo.</p><p>Ao consumir um <strong>Selo</strong>, você deve ter pelo menos uma mão livre. Ao fazê-lo, reduz em 1 Ponto de Ação [⬢] o custo da sua próxima Técnica, até um mínimo de 1 Ponto de Ação.</p>
     chat: ''
 flags:
   jujutsu-system:
-    handSealsRulesVersion: 1
+    handSealsRulesVersion: 2
     especializacao:
       categoria: Feitiço Inato
       caminho: Selos e Encantamentos
-      requisitos: []
+      requisitos:
+        - Não possuir Explosão de Velocidade
 folder: jj2f000000000002
 ownership:
   default: 0

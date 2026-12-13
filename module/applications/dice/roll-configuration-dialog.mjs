@@ -123,8 +123,22 @@ export default class RollConfigurationDialog extends Dialog5e {
     return this.options.rollType ?? this.constructor.rollType;
   }
 
+  #sourceSheet;
+
   /* -------------------------------------------- */
   /*  Rendering                                   */
+  /* -------------------------------------------- */
+
+  /** @inheritDoc */
+  get _mangaDocument() {
+    const subject = this.config.subject;
+    const item = subject?.documentName === "Item" ? subject : subject?.item;
+    const actor = subject?.documentName === "Actor" ? subject : subject?.actor ?? item?.actor;
+    const speaker = this.message.data?.speaker;
+    return actor ?? (speaker ? ChatMessage.getSpeakerActor?.(speaker) : null) ?? this.#sourceSheet?.actor
+      ?? item ?? this.#sourceSheet?.item ?? super._mangaDocument;
+  }
+
   /* -------------------------------------------- */
 
   /**
@@ -437,6 +451,7 @@ export default class RollConfigurationDialog extends Dialog5e {
   static async configure(config={}, dialog={}, message={}) {
     return new Promise(resolve => {
       const app = new this(config, message, dialog.options);
+      app.#sourceSheet = dialog.sheet;
       app.addEventListener("close", () => resolve(app.rolls), { once: true });
       if ( dialog.sheet?._renderChild ) dialog.sheet._renderChild(app);
       else app.render({ force: true });

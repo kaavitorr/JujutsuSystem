@@ -1,4 +1,5 @@
 import Advancement from "../../documents/advancement/advancement.mjs";
+import { applyReceptaculoGrants } from "../../systems/legacy2-origin-grants.mjs";
 import { log } from "../../utils.mjs";
 import Application5e from "../api/application.mjs";
 
@@ -892,6 +893,7 @@ export default class AdvancementManager extends Application5e {
    * @protected
    */
   async _complete(event) {
+    await applyReceptaculoGrants(this.clone);
     const updates = this.clone.toObject();
     const items = updates.items;
     delete updates.items;

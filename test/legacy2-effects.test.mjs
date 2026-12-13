@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 globalThis.Hooks ??= { on() {} };
-const { getFulgorPrimaria, getFulgorSecundaria } = await import("../module/applications/actor/jj/fulgor-negro.mjs");
+const { getFulgorPrimaria, getFulgorSecundaria, setupFulgorNegro, checkFulgorNegro } = await import("../module/applications/actor/jj/fulgor-negro.mjs");
 
 const source = readFileSync(new URL("../module/applications/components/effects.mjs", import.meta.url), "utf8");
 const body = source.match(/async _onToggleExpand\(target, \{ effect \}=\{\}\) \{([\s\S]*?)\n  \}/)[1];
@@ -58,4 +58,44 @@ test("the 2.0 effect context changes presentation while retaining native columns
     assert.equal(context.effects.passive.columns[1].template, v2 ? "systems/jujutsu-system/templates/effects/columns/controls-2.hbs" : "controls.hbs");
   }
   assert.equal(columns[1].width, 70, "the native shared column definitions are not mutated");
+});
+
+test("fresh character and NPC effects provide both configurable margins before any ability is unlocked", async () => {
+  for (const [type, file] of [["character", "character-sheet"], ["npc", "npc-sheet"]]) {
+    const source = readFileSync(new URL(`../module/applications/actor/${file}.mjs`, import.meta.url), "utf8");
+    const body = source.match(/async _prepareEffectsContext\(context, options\) \{([\s\S]*?)\n  \}/)[1];
+    const Sheet = new Function("Ruleset", "JJ_CONDITIONS", "getFulgorSecundaria", "getFulgorPrimaria", `return class extends class { async _prepareEffectsContext(context) { return context; } } { async _prepareEffectsContext(context, options) {${body}} }`)(
+      { isV2: () => true }, [], getFulgorSecundaria, getFulgorPrimaria);
+    for (const flags of [{}, { fulgorPrimaria: 17, fulgorSecundaria: 9 }]) {
+      const sheet = new Sheet();
+      sheet.actor = { type, system: {}, statuses: new Set(), getFlag: (_scope, key) => flags[key] };
+      const context = await sheet._prepareEffectsContext({ effects: {} }, {});
+      assert.equal(context.fulgorPrimaria, flags.fulgorPrimaria ?? 20, type);
+      assert.equal(context.fulgorSecundaria, flags.fulgorSecundaria ?? 15, type);
+      assert.equal(context.fulgorNegro, false, "showing settings does not grant the ability");
+      assert.equal(await checkFulgorNegro(sheet.actor, 20), false);
+    }
+  }
+});
+
+test("new character and NPC margin editors persist both flags once and respect read-only ownership", async () => {
+  for (const type of ["character", "npc"]) for (const isOwner of [true, false]) {
+    const flags = {}, bindings = { primary: [], secondary: [] };
+    const primary = { value: "17", addEventListener: (_event, callback) => bindings.primary.push(callback) };
+    const secondary = { value: "9", addEventListener: (_event, callback) => bindings.secondary.push(callback) };
+    const box = { querySelector: selector => selector === "[data-fulgor-primaria]" ? primary
+      : selector === "[name='flags.jujutsu-system.fulgorSecundaria']" ? secondary : null };
+    const actor = { type, isOwner, system: {}, getFlag: (_scope, key) => flags[key],
+      async setFlag(_scope, key, value) { flags[key] = value; } };
+    setupFulgorNegro({ querySelector: () => box }, actor);
+    setupFulgorNegro({ querySelector: () => box }, actor);
+    assert.equal(bindings.primary.length, isOwner ? 1 : 0);
+    assert.equal(bindings.secondary.length, isOwner ? 1 : 0);
+    if (!isOwner) continue;
+    await bindings.primary[0]({ stopPropagation() {} }); await bindings.secondary[0]();
+    assert.equal(getFulgorPrimaria(actor), 17); assert.equal(getFulgorSecundaria(actor), 9);
+    primary.value = "50"; secondary.value = "-4";
+    await bindings.primary[0]({ stopPropagation() {} }); await bindings.secondary[0]();
+    assert.deepEqual(flags, { fulgorPrimaria: 20, fulgorSecundaria: 1 });
+  }
 });

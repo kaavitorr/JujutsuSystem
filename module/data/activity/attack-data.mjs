@@ -5,7 +5,7 @@ import simplifyRollFormula from "../../dice/simplify-roll-formula.mjs";
 import { convertLength, formatLength, formatNumber, simplifyBonus } from "../../utils.mjs";
 import FormulaField from "../fields/formula-field.mjs";
 import D20RollModificationField from "../shared/d20-roll-modification-field.mjs";
-import DamageField, { DamageData } from "../shared/damage-field.mjs";
+import DamageField from "../shared/damage-field.mjs";
 import BaseActivityData from "./base-activity.mjs";
 import AppliedConditionField from "./fields/applied-condition-field.mjs";
 import { conditionRollAdvantages } from "../../systems/legacy2-condition-rolls.mjs";
@@ -279,9 +279,9 @@ export default class BaseAttackActivityData extends BaseActivityData {
    * @returns {{ data: object, parts: string[] }}
    */
   getAttackData({ ability, ammunition, attackMode, situational, legacy2 }={}) {
-    const npc = Ruleset.isV2() && this.actor?.type === "npc";
-    const halfWeaponAttribute = Ruleset.isV2() && this.item.type === "weapon";
-    if (halfWeaponAttribute && !ability && !this.attack.ability) {
+    const legacy2Rules = Ruleset.isV2();
+    const npc = legacy2Rules && this.actor?.type === "npc";
+    if (legacy2Rules && !ability && !this.attack.ability) {
       ability = npc ? Ruleset.npcPrincipal(this.actor) : Ruleset.atributoPrincipal(this.actor);
     }
     if (npc && !CONFIG.DND5E.abilities?.[ability]) {
@@ -297,16 +297,16 @@ export default class BaseAttackActivityData extends BaseActivityData {
     // cannot bypass the selected attribute, weapon rank or active effects.
     if ( this.attack.flat && !npc ) return CONFIG.Dice.BasicRoll.constructParts({
       toHit: this.attack.bonus, ruleBonus: bonus,
-      ...(Ruleset.isV2() ? { legacyAdv: Ruleset.advantagePart(legacy2) } : {})
+      ...(legacy2Rules ? { legacyAdv: Ruleset.advantagePart(legacy2) } : {})
     }, rollData);
 
     const weapon = this.item.system;
     const ammo = this.actor?.items.get(ammunition)?.system;
     let flanqueamento = { graus: 0, nomeAlvo: null };
-    const { parts, data } = Ruleset.isV2()
+    const { parts, data } = legacy2Rules
       ? (() => {
-          // 2.0: armas usam metade do atributo (arredondada para baixo)
-          // + degrau da arma; as vantagens
+          // 2.0: ataques comuns e de técnica usam metade do atributo (arredondada para baixo).
+          // O degrau da arma, quando aplicável, é somado ao acerto. As vantagens
           // empilháveis do dialog (condições + flanqueamento) entram como
           // bônus fixo ±1 por grau.
           const advCfg = { ...(legacy2 ?? {}) };
@@ -322,7 +322,7 @@ export default class BaseAttackActivityData extends BaseActivityData {
           const attributeValue = (rollData.roll.ability && rollData.abilities)
             ? (rollData.abilities[rollData.roll.ability]?.value ?? 0) : null;
           const resultado = CONFIG.Dice.BasicRoll.constructParts({
-            mod: halfWeaponAttribute && attributeValue !== null ? Math.floor(attributeValue / 2) : attributeValue,
+            mod: attributeValue === null ? null : Math.floor(attributeValue / 2),
             legacyRank: Ruleset.rankPartArma(this.actor, this.item),
             legacyAdv: Ruleset.advantagePart(advCfg),
             bonus: this.attack.bonus,
@@ -426,10 +426,7 @@ export default class BaseAttackActivityData extends BaseActivityData {
         return clone;
       });
     }
-    if ( !ammo?.damage.base.formula ) {
-      this._appendDanoAdicional(parts, config);
-      return parts;
-    }
+    if ( !ammo?.damage.base.formula ) return parts;
 
     const basePartIndex = parts.findIndex(i => i.base);
     const damage = ammo.damage.base.clone(ammo.damage.base);
@@ -446,30 +443,7 @@ export default class BaseAttackActivityData extends BaseActivityData {
       parts.splice(basePartIndex + 1, 0, damage);
     }
 
-    this._appendDanoAdicional(parts, config);
     return parts;
-  }
-
-  /**
-   * Dano adicional digitado no dialog (fórmula livre, ex.: "2d6+3"): entra
-   * como uma parte extra sem tipo, no fim da lista. Fórmula inválida avisa
-   * e é ignorada.
-   * @param {DamageData[]} parts   Partes de dano já montadas.
-   * @param {object} config        Configuração do rolo (usa legacy2.danoAdicional).
-   */
-  _appendDanoAdicional(parts, config={}) {
-    const extra = String(config.legacy2?.danoAdicional ?? "").trim();
-    if ( !Ruleset.isV2() || !extra ) return;
-    if ( !Roll.validate(extra) ) {
-      ui.notifications.warn(`Dano adicional inválido: "${extra}" — ignorado.`);
-      return;
-    }
-    const parte = parts.length ? parts[0].clone() : new DamageData({ number: 0, denomination: 0,
-      bonus: extra, types: [], custom: { enabled: false, formula: "" }, modifiers: [],
-      scaling: { mode: "", number: 1, formula: "" } }, { parent: this.damage });
-    parte.custom = { enabled: true, formula: extra };
-    parte.types = new Set();
-    parts.push(parte);
   }
 
   /* -------------------------------------------- */
@@ -539,6 +513,8 @@ export default class BaseAttackActivityData extends BaseActivityData {
       versatile.denomination ||= damage.steppedDenomination();
       versatile.number ||= damage.number;
       versatile.types = damage.types;
+      versatile.applyToTrauma = damage.applyToTrauma;
+      versatile.applyToWounds = damage.applyToWounds;
       damage = versatile;
     }
 

@@ -1,4 +1,5 @@
 import CreateDocumentDialog from "../applications/create-document-dialog.mjs";
+import { withMangaDialog } from "../applications/shared/manga-dialog-theme.mjs";
 import ConditionData from "../data/active-effect/condition.mjs";
 import FormulaField from "../data/fields/formula-field.mjs";
 import MappingField from "../data/fields/mapping-field.mjs";
@@ -1075,7 +1076,7 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
     }
     if ( !effects.size ) return null;
     const choices = Object.fromEntries(Array.from(effects).map(effect => [effect.id, effect.name]));
-    const source = await ActiveEffect5e.#promptRemoveSource({
+    const source = await ActiveEffect5e.#promptRemoveSource(actor, {
       choices, hint: "DND5E.EFFECT.Status.DeleteDialog.hint", title: "DND5E.EFFECT.Status.DeleteDialog.title"
     });
     if ( source === null ) return null;
@@ -1096,7 +1097,7 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
       acc[effect.id] = item?.data?.name ?? actor.items.get(item?.id)?.name ?? _loc("DND5E.CONCENTRATION.NoSource");
       return acc;
     }, {});
-    const source = await ActiveEffect5e.#promptRemoveSource({
+    const source = await ActiveEffect5e.#promptRemoveSource(actor, {
       choices, hint: "DND5E.CONCENTRATION.EndChoice", title: "DND5E.Concentration"
     });
     if ( source === null ) return null;
@@ -1107,13 +1108,14 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
 
   /**
    * Prompt the user to pick one of several sources of an effect, or all of them.
+   * @param {Actor5e} actor                           The owner of the effects.
    * @param {object} config
    * @param {Record<string, string>} config.choices  Mapping of option value to display label.
    * @param {string} config.hint                     Localization key for the hint describing the choice.
    * @param {string} config.title                    Localization key for the dialog title.
    * @returns {Promise<string|null>}                 The selected value ("" for all sources), or null if dismissed.
    */
-  static #promptRemoveSource({ choices, hint, title }) {
+  static #promptRemoveSource(actor, { choices, hint, title }) {
     const sources = Object.entries(choices).sort((a, b) => a[1].localeCompare(b[1], game.i18n.lang));
     const group = foundry.applications.fields.createFormGroup({
       label: _loc("DND5E.EFFECT.Action.RemoveStatus.label"),
@@ -1127,7 +1129,7 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
       })
     }).outerHTML;
 
-    return foundry.applications.api.DialogV2.prompt({
+    return foundry.applications.api.DialogV2.prompt(withMangaDialog(actor, {
       rejectClose: false,
       content: `<fieldset>${group}</fieldset>`,
       window: { title },
@@ -1136,7 +1138,7 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
         label: "DND5E.Confirm",
         callback: (event, button) => button.form.elements.source.value
       }
-    });
+    }));
   }
 
   /* -------------------------------------------- */
@@ -1358,7 +1360,7 @@ export default class ActiveEffect5e extends DependentDocumentMixin(ActiveEffect)
       yes: { callback: () => this.delete(operation) }
     }, dialogOptions);
     if ( sheet ) return sheet._confirmDialog(config);
-    return foundry.applications.api.DialogV2.confirm(config);
+    return foundry.applications.api.DialogV2.confirm(withMangaDialog(this, config));
   }
 
   /* -------------------------------------------- */

@@ -280,6 +280,8 @@ export default class DamageApplicationElement extends ChatTrayElement {
     this.damages = aggregateDamageRolls(rolls, { respectProperties: true }).map(roll => ({
       properties: new Set(roll.options.properties ?? []),
       type: roll.options.type,
+      applyToTrauma: roll.options.applyToTrauma,
+      applyToWounds: roll.options.applyToWounds,
       value: Math.max(0, roll.total)
     }));
 

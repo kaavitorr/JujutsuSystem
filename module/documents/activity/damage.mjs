@@ -1,6 +1,7 @@
 import DamageSheet from "../../applications/activity/damage-sheet.mjs";
 import BaseDamageActivityData from "../../data/activity/damage-data.mjs";
 import { maybePromptJJScale } from "../../applications/actor/jj/native-cards.mjs";
+import { combatRollMessage, isCombatChatCard, isHubCombatChatEnabled, runCombatCardRoll } from "../../applications/actor/jj/combat-chat-card.mjs";
 import ActivityMixin from "./mixin.mjs";
 
 /**
@@ -76,6 +77,11 @@ export default class DamageActivity extends ActivityMixin(BaseDamageActivityData
    * @param {ChatMessage5e} message  Message associated with the activation.
    */
   static #rollDamage(event, target, message) {
+    if (isCombatChatCard(message)) {
+      const config = combatRollMessage(message);
+      config.data.system.targets = message.system.targets;
+      return runCombatCardRoll(message, "damage", () => this.rollDamage({ event }, { configure: !isHubCombatChatEnabled() }, config));
+    }
     this.rollDamage({ event }, {}, { data: { system: { targets: message.system.targets } } });
   }
 }

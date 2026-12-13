@@ -62,3 +62,418 @@
 
 .jj-fulgor-aplicar:hover { border-color: #ff6050; color: #ffb0b0; }
 .jj-fulgor-aplicar:disabled { opacity: 0.4; cursor: default; }
+
+/* Keep the icon and face value on the same grid cell in the compact roll. */
+:is(.chat-log, .chat-popout) .message.compact button.dice-roll .d20die {
+  display: inline-grid;
+  place-items: center;
+  inset-block-start: 50%;
+  padding: 0;
+  translate: 0 -50%;
+}
+
+:is(.chat-log, .chat-popout) .message.compact button.dice-roll .d20die > :is(i, .roll) {
+  grid-area: 1 / 1;
+  line-height: 1;
+}
+
+:is(.chat-log, .chat-popout) .message.compact button.dice-roll .d20die .roll {
+  position: static;
+  z-index: 1;
+  inset: auto;
+  font-size: var(--font-size-11, 11px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Apply the sheet palette to the native Jujutsu message and roll controls. */
+.jj2-manga-chat.jj2-manga-sheet {
+  color-scheme: dark;
+  --jj2-gold: light-dark(#765016, #efbf51);
+  --jj2-chat-background: var(--jj2-style-base, light-dark(#f2eaf3, #1e1827));
+  --jj2-chat-ink: light-dark(#261b30, #f5f0e9);
+  --jj2-chat-accent: var(--jj2-style-accent, light-dark(#65428a, #c3a3e2));
+  --jj2-chat-secondary: var(--jj2-manga-secondary);
+  --jj2-chat-band: color-mix(in srgb, var(--jj2-chat-accent) 18%, var(--jj2-chat-background));
+  --jj2-chat-panel: color-mix(in srgb, var(--jj2-chat-accent) 7%, var(--jj2-chat-background));
+  --jj2-chat-rule: color-mix(in srgb, var(--jj2-chat-accent) 52%, var(--jj2-chat-background));
+  --jj2-chat-muted: color-mix(in srgb, var(--jj2-chat-ink) 78%, var(--jj2-chat-background));
+  --jj2-chat-press: light-dark(#65547440, #08060a99);
+  --jj2-chat-positive: var(--jj2-manga-resistance-positive, light-dark(#24604d, #a4d8c1));
+  --jj2-chat-negative: var(--jj2-manga-resistance-negative, light-dark(#8c3647, #f2a5b0));
+  --jj2-chat-dots: radial-gradient(color-mix(in srgb, var(--jj2-chat-accent) 24%, transparent) .6px, transparent .9px);
+  --jj2-chat-stripes: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--jj2-chat-accent) 22%, transparent) 4px 5px);
+  --color-text-primary: var(--jj2-chat-ink);
+  --color-text-secondary: var(--jj2-chat-muted);
+  --dnd5e-color-gold: var(--jj2-chat-secondary);
+  --dnd5e-chat-color-cool: var(--jj2-chat-accent);
+  --dnd5e-chat-color-warm: var(--jj2-chat-secondary);
+  --dnd5e-chat-button-background: var(--jj2-chat-panel);
+  --dnd5e-chat-button-border: var(--jj2-chat-rule);
+
+  &.jj2-manga-light { color-scheme: light; }
+
+  &:not(.whisper, .blind) {
+    border-color: var(--jj2-chat-rule);
+    border-radius: 0;
+    background: var(--jj2-chat-background);
+    color: var(--jj2-chat-ink);
+  }
+
+  & .message-header {
+    color: var(--jj2-chat-muted);
+    border-color: var(--jj2-chat-rule);
+  }
+
+  & .chat-card .card-header,
+  & .dice-roll:not(.secret-roll) .dice-formula {
+    min-inline-size: 0;
+    color: var(--jj2-chat-ink);
+    background: var(--jj2-chat-dots) right / 5px 5px, var(--jj2-chat-band);
+    border: 1px solid var(--jj2-chat-rule);
+    border-inline-start: 3px solid var(--jj2-chat-secondary);
+    border-radius: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .chat-card .card-header:is(.no-description, .collapsed),
+  & .chat-card .card-header > .summary {
+    padding: 6px 8px;
+  }
+
+  & .chat-card .card-header .title {
+    color: var(--jj2-chat-ink);
+    font: italic 700 18px/1.15 JJ2Condensed, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  & .chat-card .card-header .gold-icon {
+    inline-size: 34px;
+    block-size: 34px;
+    border: 1px solid var(--jj2-chat-rule);
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  & .chat-card .card-header .subtitle { color: var(--jj2-chat-muted); }
+
+  & .chat-card .card-buttons > button {
+    color: var(--jj2-chat-ink);
+    border-radius: 0;
+  }
+
+  & :is(button.dice-roll:not(:disabled), .dice-roll:not(.secret-roll) .dice-total) {
+    --jj2-chat-roll-accent: var(--jj2-chat-accent);
+    display: flex;
+    min-block-size: 33px;
+    padding-block: 3px;
+    border: 1px solid var(--jj2-chat-rule);
+    border-inline-start: 3px solid var(--jj2-chat-roll-accent);
+    border-radius: 0;
+    color: var(--jj2-chat-ink);
+    background: var(--jj2-chat-stripes) right / 19% 100% no-repeat, var(--jj2-chat-panel);
+    box-shadow: 2px 2px 0 var(--jj2-chat-press);
+    font: italic 700 22px/1.1 JJ2Condensed, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & :is(button.dice-roll, .dice-total):is(.critical, .success:not(.fumble)) {
+    --jj2-chat-roll-accent: var(--jj2-chat-positive);
+  }
+
+  & :is(button.dice-roll, .dice-total):is(.fumble, .failure:not(.critical)) {
+    --jj2-chat-roll-accent: var(--jj2-chat-negative);
+  }
+
+  & :is(button.dice-roll:not(:disabled), .dice-total):is(:hover, :focus-visible) {
+    border-color: var(--jj2-chat-roll-accent);
+  }
+
+  & button.dice-roll:focus-visible {
+    outline: 2px solid var(--jj2-chat-roll-accent);
+    outline-offset: 1px;
+  }
+
+  & :is(button.dice-roll:not(:disabled) > .result, .dice-roll:not(.secret-roll) .dice-total) > .total {
+    padding: 0;
+    color: var(--jj2-chat-ink);
+    font: inherit;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  & :is(button.dice-roll:not(:disabled) > .result, .dice-roll:not(.secret-roll) .dice-total) > .total::before,
+  & :is(button.dice-roll:not(:disabled) > .result, .dice-roll:not(.secret-roll) .dice-total) > .total::after {
+    display: none;
+  }
+
+  & button.dice-roll:not(:disabled) > .d20die > i {
+    color: var(--jj2-chat-roll-accent);
+  }
+
+  & button.dice-roll:not(:disabled) > .d20die > .roll {
+    color: light-dark(#fffdfa, #17121b);
+    font-style: normal;
+  }
+
+  & :is(.dice-roll:not(.secret-roll) .dice-tooltip, .roll-breakdown:popover-open) {
+    color: var(--jj2-chat-ink);
+    background: var(--jj2-chat-panel);
+    border: 1px solid var(--jj2-chat-rule);
+    border-inline-start: 3px solid var(--jj2-chat-secondary);
+    border-radius: 0;
+    box-shadow: 2px 2px 0 var(--jj2-chat-press);
+  }
+
+  & :is(.dice-tooltip .tooltip-part, .dice-tooltip .dice .total, .roll-breakdown .tooltip-part) {
+    border-color: var(--jj2-chat-rule);
+  }
+}
+
+/* Combat cards use the sheet palette where available and follow the UI scheme otherwise. */
+.message.jj2-combat-message {
+  --jj2-combat-paper: var(--jj2-chat-background, light-dark(#f4edf5, #211a29));
+  --jj2-combat-ink: var(--jj2-chat-ink, light-dark(#291d30, #f5efec));
+  --jj2-combat-accent: var(--jj2-chat-accent, light-dark(#664281, #cfacdf));
+  --jj2-combat-secondary: var(--jj2-chat-secondary, light-dark(#835427, #e9be86));
+  --jj2-combat-positive: var(--jj2-chat-positive, light-dark(#215c48, #a4d8c1));
+  --jj2-combat-negative: var(--jj2-chat-negative, light-dark(#8c3647, #f3a8b6));
+  --jj2-combat-field: color-mix(in srgb, var(--jj2-combat-paper) 94%, var(--jj2-combat-accent));
+  --jj2-combat-rule: color-mix(in srgb, var(--jj2-combat-paper) 50%, var(--jj2-combat-accent));
+  --jj2-combat-edge: color-mix(in srgb, var(--jj2-combat-accent) 22%, transparent);
+  --jj2-combat-faded: color-mix(in srgb, var(--jj2-combat-paper) 21%, var(--jj2-combat-ink));
+  --jj2-combat-press: light-dark(#261b3040, #08060aa8);
+  --color-text-primary: var(--jj2-combat-ink);
+  --color-text-secondary: var(--jj2-combat-faded);
+
+  & > .message-content { gap: 6px; }
+
+  & .jj2-combat-card {
+    min-inline-size: 0;
+    padding: 0 6px 6px;
+    color: var(--jj2-combat-ink);
+    background: var(--jj2-combat-paper);
+    border: 1px solid var(--jj2-combat-rule);
+    border-block-start: 3px solid var(--jj2-combat-accent);
+  }
+
+  & .chat-card.jj2-combat-card .card-header {
+    align-items: center;
+    gap: 6px;
+    padding: 7px;
+    margin: 0 -6px;
+    border: 0;
+    border-block-end: 1px solid var(--jj2-combat-rule);
+    background:
+      linear-gradient(135deg, transparent 54%, var(--jj2-combat-edge) 54% 55%, transparent 55% 60%, var(--jj2-combat-edge) 60%) right / 60px 100% no-repeat,
+      var(--jj2-combat-field);
+
+    & :is(.item-icon, .activity-icon) { flex: none; }
+
+    & .item-icon {
+      --size: 33px;
+      line-height: 0;
+    }
+
+    & .item-icon > .gold-icon {
+      inline-size: 33px;
+      block-size: 33px;
+      border: 1px solid var(--jj2-combat-rule);
+      border-radius: 0;
+      object-fit: cover;
+    }
+
+    & .activity-icon .gold-icon {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    & .name-stacked {
+      min-inline-size: 0;
+      gap: 2px;
+    }
+
+    & .name-stacked :is(.title, .subtitle) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & .name-stacked .title { font: italic 700 18px/1.12 JJ2Condensed, sans-serif; }
+    & .name-stacked .subtitle { color: var(--jj2-combat-faded); }
+  }
+
+  & .jj2-combat-kind {
+    align-self: start;
+    max-inline-size: 100%;
+    color: var(--jj2-combat-accent);
+    font: 700 12px/1.15 JJ2Condensed, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  & .jj2-combat-controls { display: grid; gap: 5px; min-inline-size: 0; }
+
+  & .jj2-combat-damage-preview {
+    margin: 0;
+    padding: 4px 0;
+    color: var(--jj2-combat-faded);
+    border-block-end: 1px solid var(--jj2-combat-edge);
+    overflow-wrap: anywhere;
+
+    & strong { margin-inline-end: 4px; color: var(--jj2-combat-ink); }
+  }
+
+  & .jj2-combat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  & .jj2-combat-actions button {
+    min-inline-size: min(62px, 100%);
+    max-inline-size: 100%;
+    min-block-size: 25px;
+    block-size: auto;
+    padding: 4px 6px;
+    border: 1px solid var(--jj2-combat-rule);
+    border-radius: 0;
+    color: var(--jj2-combat-ink);
+    background: var(--jj2-combat-field);
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & .jj2-combat-actions button {
+    flex: 1 1 5.5rem;
+    min-block-size: 29px;
+    border-inline-start: 2px solid var(--jj2-combat-accent);
+    font: 700 14px/1.15 JJ2Condensed, sans-serif;
+  }
+
+  & .jj2-combat-actions button:not(:disabled):hover {
+    border-color: var(--jj2-combat-accent);
+    box-shadow: inset 0 0 0 1px var(--jj2-combat-accent);
+  }
+
+  & .jj2-combat-actions button:disabled {
+    opacity: .55;
+    cursor: default;
+  }
+
+  & .jj2-combat-actions button[hidden] { display: none; }
+
+  & :is(.jj2-combat-actions button, .jj2-combat-breakdown summary):focus-visible {
+    outline: 2px solid var(--jj2-combat-accent);
+    outline-offset: 2px;
+  }
+
+  & .card-summary.jj2-combat-result, & .jj2-combat-damage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  & .jj2-combat-breakdown {
+    --jj2-result-ink: var(--jj2-combat-accent);
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--jj2-combat-ink);
+    background: var(--jj2-combat-paper);
+    border: 1px solid var(--jj2-combat-rule);
+    border-inline-start: 3px solid var(--jj2-result-ink);
+    font-variant-numeric: tabular-nums;
+
+    &:is(.critical, .success:not(.fumble)) { --jj2-result-ink: var(--jj2-combat-positive); }
+    &:is(.fumble, .failure:not(.critical)) { --jj2-result-ink: var(--jj2-combat-negative); }
+    & > summary, &.jj2-combat-breakdown-private {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 8px;
+      background: var(--jj2-combat-field);
+      list-style: none;
+    }
+    & > summary { cursor: pointer; user-select: none; }
+    & > summary::marker { content: ""; }
+    & > summary::-webkit-details-marker { display: none; }
+    & > summary:hover { background: color-mix(in srgb, var(--jj2-combat-field) 88%, var(--jj2-combat-accent)); }
+    & > summary i { font-size: 10px; color: var(--jj2-combat-faded); margin: 0; }
+    &[open] > summary i { transform: rotate(180deg); }
+    &:not([open]) > .jj2-combat-roll-detail { display: none; }
+  }
+  & .jj2-combat-result-label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font: italic 700 15px/1.1 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+  }
+  & .jj2-combat-total {
+    flex: none;
+    margin-inline-start: auto;
+    white-space: nowrap;
+    color: var(--jj2-result-ink);
+    font: italic 800 24px/1 JJ2Condensed, sans-serif;
+  }
+  & .jj2-combat-breakdown:is(.critical, .fumble) .jj2-combat-result-label::after {
+    content: " · Crítico";
+    color: var(--jj2-result-ink);
+    font-size: 12px;
+  }
+  & .jj2-combat-breakdown.fumble .jj2-combat-result-label::after { content: " · Falha crítica"; }
+  & .jj2-combat-roll-detail {
+    border-top: 1px solid var(--jj2-combat-rule);
+    padding: 5px 8px;
+    font: 13px/1.2 JJ2Condensed, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  & .jj2-combat-component + .jj2-combat-component {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed var(--jj2-combat-rule);
+  }
+  & :is(.jj2-combat-subtotal, .jj2-combat-stat) {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 18px;
+  }
+  & .jj2-combat-subtotal { color: var(--jj2-combat-secondary); font-weight: 700; }
+  & .jj2-combat-formula {
+    display: block;
+    padding: 0;
+    margin: 1px 0 3px;
+    border: none;
+    background: none;
+    font: 12px/1.25 monospace;
+    color: var(--jj2-combat-faded);
+    white-space: normal;
+  }
+  & .jj2-combat-faces { display: flex; flex: 1; flex-wrap: wrap; gap: 2px; }
+  & .jj2-combat-face {
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    padding: 1px 3px;
+    border: 1px solid var(--jj2-combat-rule);
+    background: var(--jj2-combat-field);
+    color: var(--jj2-result-ink);
+    font: 700 12px/1.2 JJ2Condensed, sans-serif;
+  }
+  & .jj2-combat-face.discarded { opacity: .55; text-decoration: line-through; }
+
+  & .jj2-combat-damage damage-application {
+    display: block;
+    min-inline-size: 0;
+    border-block-start: 1px solid var(--jj2-combat-rule);
+  }
+}

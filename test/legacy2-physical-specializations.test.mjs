@@ -56,7 +56,7 @@ test("the requested three entries migrate once without replacing existing identi
   const delayed = f.docs.find(item => item.name === "Energia Atrasada"), impact = f.docs.find(item => item.name === "Impacto Concussivo");
   assert.match(delayed.system.description.value, /até 6 Desvantagens/);
   assert.match(delayed.system.description.value, /metade do seu Atributo Principal/);
-  assert.match(delayed.system.description.value, /3 vezes a metade/);
+  assert.match(delayed.system.description.value, /3 vezes o seu Atributo Principal dividido por 2, arredondado para baixo/);
   assert.match(delayed.system.description.value, /mesmo resultado de acerto/);
   assert.match(impact.system.description.value, /inteiro em vez de metade/);
   assert.match(impact.system.description.value, /3 vezes.*sem receber desvantagens/);
@@ -180,7 +180,8 @@ test("a compendium import during an in-flight repair is included in a subsequent
   const importedRepair = events.get("createItem")(imported, {}, "gm");
   release(); await Promise.all([running, importedRepair]);
   assert.match(imported.system.description.value, /até 6 Desvantagens/);
-  assert.equal(imported.flags[NS].physicalSpecializationsVersion, 1);
+  assert.match(imported.system.description.value, /arredondado para baixo/);
+  assert.equal(imported.flags[NS].physicalSpecializationsVersion, 2);
   assert.equal(reads, 2);
 });
 
@@ -197,7 +198,7 @@ test("an already authored Reação Acelerada receives the six-specialization req
   assert.equal(existing.flags[NS].especializacao.caminho, "Corpo de Guerreiro");
 });
 
-test("the previous unrestricted entry is upgraded without rewriting already updated Energia or Impacto", async () => {
+test("the previous unrestricted entry and Energia Atrasada are upgraded without rewriting current Impacto", async () => {
   const f = fixture();
   for (const item of f.docs) {
     (item.flags ??= {})[NS] ??= {};
@@ -212,9 +213,8 @@ test("the previous unrestricted entry is upgraded without rewriting already upda
   assert.deepEqual(reaction.flags[NS].especializacao.requisitos, [REACTION_REQUIREMENT]);
   assert.equal(reaction.flags[NS].physicalSpecializationsVersion, 2);
   assert.equal(reaction.img, "same-art.webp"); assert.equal(f.creates.length, 0);
-  for (const name of ["Energia Atrasada", "Impacto Concussivo"]) {
-    assert.equal(f.docs.find(item => item.name === name).system.description.value, "Texto antigo");
-  }
+  assert.match(f.docs.find(item => item.name === "Energia Atrasada").system.description.value, /arredondado para baixo/);
+  assert.equal(f.docs.find(item => item.name === "Impacto Concussivo").system.description.value, "Texto antigo");
 });
 
 test("Explosão de Velocidade configures encounter PP on existing copies without resetting spent points", async () => {
@@ -227,6 +227,7 @@ test("Explosão de Velocidade configures encounter PP on existing copies without
     async updateEmbeddedDocuments(type, patches) { for (const patch of patches) if (patch._id === base.id) apply(base, patch); } };
   f.world.actors.push(actor); await updatePhysicalSpecializations();
   assert.equal(base.system.uses.max, "7"); assert.equal(base.system.uses.spent, 4);
+  assert.deepEqual(base.flags[NS].especializacao.requisitos, ["Não possuir Selos de Mão"]);
   assert.deepEqual(base.system.uses.recovery, [{ period: "encounter", type: "recoverAll" }]);
   assert.match(base.system.description.value, /mínimo de 1/); assert.match(base.system.description.value, /a cada 2/);
   base.system.uses.spent = 6; await updatePhysicalSpecializations(); assert.equal(base.system.uses.spent, 6);

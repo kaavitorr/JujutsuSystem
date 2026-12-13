@@ -766,6 +766,7 @@ export default class InventoryElement extends (foundry.applications.elements.Ado
     }
 
     row.classList.toggle("collapsed", expanded);
+    row.querySelector('[data-action="toggleExpand"][aria-expanded]')?.setAttribute("aria-expanded", String(!expanded));
     icon?.classList.toggle("fa-compress", !expanded);
     icon?.classList.toggle("fa-expand", expanded);
   }

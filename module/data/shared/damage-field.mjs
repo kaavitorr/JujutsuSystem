@@ -34,6 +34,8 @@ export class DamageData extends foundry.abstract.DataModel {
       denomination: new NumberField({ min: 0, integer: true }),
       bonus: new FormulaField(),
       types: new SetField(new StringField()),
+      applyToTrauma: new BooleanField({ initial: false }),
+      applyToWounds: new BooleanField({ initial: false }),
       custom: new SchemaField({
         enabled: new BooleanField(),
         formula: new FormulaField()

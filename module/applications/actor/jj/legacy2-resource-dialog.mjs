@@ -1,4 +1,5 @@
 import { extraResourceById, ownedResourceActivities, resourceActivity, saveExtraResource } from "./legacy2-extra-resources.mjs";
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 
 /** Configuration edits the real actor resource and optionally its native activity cost. */
 export async function configureExtraResource(sheet, id) {
@@ -14,7 +15,7 @@ export async function configureExtraResource(sheet, id) {
   const options = ownedResourceActivities(sheet.actor).map(activity =>
     `<option value="${escape(activity.uuid)}" ${activity.uuid === card.activity ? "selected" : ""}>${escape(activity.item.name)} · ${escape(activity.name)}</option>`
   ).join("");
-  const result = await foundry.applications.api.DialogV2.wait({
+  const result = await foundry.applications.api.DialogV2.wait(withMangaDialog(sheet.actor, {
     window: { title: create ? "Adicionar recurso" : `Configurar ${card.label}` },
     content: `<div class="jj2-extra-resource-config">
       ${card.custom ? `<div class="form-group"><label>Nome</label><input name="resource-label" value="${escape(card.label)}" maxlength="80" required></div>` : ""}
@@ -38,7 +39,7 @@ export async function configureExtraResource(sheet, id) {
         cost: root.querySelector('[name="resource-cost"]').value };
     } }, { action: "cancel", label: "Cancelar", callback: () => null }],
     rejectClose: false, close: () => null
-  });
+  }));
   if ( !result ) return;
   if ( !await saveExtraResource(sheet, id, result, { create }) ) {
     ui.notifications.warn("Confira os valores: use inteiros não negativos, e o atual deve caber no máximo.");
@@ -49,9 +50,9 @@ export async function deleteExtraResource(sheet, id) {
   if ( !sheet.isEditable ) return;
   const card = extraResourceById(sheet.actor, id);
   if ( !card?.custom ) return;
-  if ( !await foundry.applications.api.DialogV2.confirm({ window: { title: "Remover recurso" },
+  if ( !await foundry.applications.api.DialogV2.confirm(withMangaDialog(sheet.actor, { window: { title: "Remover recurso" },
     content: `<p>Remover ${foundry.utils.escapeHTML(card.label)} da ficha? As atividades vinculadas serão mantidas.</p>`,
-    rejectClose: false }) ) return;
+    rejectClose: false })) ) return;
   // Remove this target from owned activities so they never point at a deleted resource.
   for ( const activity of ownedResourceActivities(sheet.actor) ) {
     const targets = Array.from(activity.consumption?.targets ?? []);

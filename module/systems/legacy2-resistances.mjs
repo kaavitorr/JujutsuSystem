@@ -17,6 +17,8 @@ const signed = value => Number.isFinite(Number(value)) ? Math.trunc(Number(value
 const immuneValue = value => value === true || value === "true" || value === 1;
 const numericTypes = new Set(NUMERIC_DAMAGE_TYPES.map(type => type.key));
 
+export const isSpiritDamageType = type => type === "psychic" || type === "soul";
+
 export function resistanceCards(actor) {
   const prepared = actor.system?.legacy2?.resistances ?? {};
   const source = actor._source?.system?.legacy2?.resistances ?? actor.system?._source?.legacy2?.resistances ?? prepared;
@@ -45,7 +47,7 @@ const ignored = (options, category, type) => options.ignore === true || options.
 
 /** Keep a multiplied damage card's type breakdown consistent with its displayed total. */
 export function scaleTypedDamage(damages, multiplier) {
-  const parts = damages.map(damage => ({ type: damage.type, value: Math.max(0, Number(damage.value) || 0) }));
+  const parts = damages.map(damage => ({ ...damage, value: Math.max(0, Number(damage.value) || 0) }));
   const total = parts.reduce((sum, damage) => sum + damage.value, 0);
   const target = Math.ceil(total * multiplier);
   if (!total) return parts;

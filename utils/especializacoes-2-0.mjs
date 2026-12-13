@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as YAML from "js-yaml";
 import { PHYSICAL_SPECIALIZATIONS } from "../module/systems/legacy2-physical-specialization-data.mjs";
-import { HAND_SEALS_DESCRIPTION, HAND_SEALS_VERSION } from "../module/systems/legacy2-hand-seals.mjs";
+import { HAND_SEALS_BODY, HAND_SEALS_REQUIREMENT, HAND_SEALS_RULES_VERSION } from "../module/systems/legacy2-hand-seals.mjs";
 
 const PACK = "geral-2-0";
 const SRC = path.join("packs", "_source", PACK);
@@ -44,7 +44,7 @@ const DADOS = [
 </tbody></table>`,
   caminhos: [
   { nome: "Selos e Encantamentos", intro: `<p>A primeira disciplina dentro das habilidades de Feitiço inato é a dos Selos e Encantamentos. Você é capaz de utilizar diversos selos para reduzir o custo de ação ou usar encantamentos amplificar suas habilidades.</p>`, abilidades: [
-    { n: "Selos de Mão", t: HAND_SEALS_DESCRIPTION },
+    { n: "Selos de Mão", r: HAND_SEALS_REQUIREMENT, t: HAND_SEALS_BODY },
     { n: "Selos Complexos", r: "Selos de Mão", t: `<p>O uso constante dos selos permitiu que você evoluísse na sua utilização, dando margem para reduzir ainda mais o custo de suas técnicas. Você passa a poder fazer selos complexos que reduzem o custo de uma técnica em duas ações [⬢⬢], mas você consome 2 usos de selos no processo.</p>` },
     { n: "Encantamentos", r: "Selos Complexos", t: `<p>Diferente dos selos de mão, os encantamentos são utilizados para reduzir o custo de ativação de uma habilidade ou aumentar seu poder, fazendo com que habilidades muito custosas possam ser ativadas com relativa facilidade. Eles são compostos por frases longas que devem ser recitadas em ordem. Enquanto recita um encantamento, você sempre se mantém em “Concentração” e não pode ativar outras técnicas do seu feitiço enquanto recita.</p><p>Um encantamento pode ser dividido entre versos simples, medianos e complexos, onde cada um demora mais que o anterior para ser recitado, mas aumenta o benefício de forma proporcional.</p><p>Os benefícios concedidos por cada verso é fixo de acordo com seu nível, onde ao recitar um encantamento, você pode escolher entre reduzir o custo, aumentar a CD ou aumentar os dados de dano da técnica.</p><ul><li><strong>Verso Simples:</strong> A técnica termina sua ativação no início do seu próximo turno e você pode escolher entre reduzir o custo, aumentar a CD ou o dano em 2 PA, CD ou Dados de Dano respectivamente.</li><li><strong>Verso Mediano:</strong> A técnica termina sua ativação no início do seu segundo turno e você pode escolher entre reduzir o custo, aumentar a CD ou o dano em 4 PA, CD ou Dados de Dano respectivamente.</li><li><strong>Verso Complexo:</strong> A técnica termina sua ativação no início do seu terceiro turno e você pode escolher entre reduzir o custo, aumentar a CD ou o dano em 6 PA, CD ou Dados de Dano respectivamente.</li></ul>` },
     { n: "Encantamento Veloz", r: "Encantamentos", t: `<p>Uma vez por descanso curto ou longo, você pode reduzir o tempo para realizar um encantamento em 1 rodada, fazendo com que um Verso Simples se torne instantâneo e um Mediano possa ser finalizado no início do seu próximo turno, dando uma redução de mesma proporção em um Verso Complexo.</p>` },
@@ -112,7 +112,7 @@ ${TBL(["Ordem", "Raio (metros)", "Emanação"], [["Básico", "15 de Linha e 5 de
   nome: "Proezas Físicas", cor: "#c05040", intro: `<p>As habilidades de especialização de proezas físicas permitem que os personagens aprendam características que aumentem o poder físico direto do personagem, assim como dando novas habilidades de combate.</p>`,
   caminhos: [
   { nome: "Corpo de Guerreiro", intro: `<p>O corpo de guerreiro é o ramo das habilidades de especialização no treino do corpo e sincronia dele com sua energia amaldiçoada, caso você possua. Suas habilidades podem ser adquiridas tanto por Restringidos quanto outros Estilos de Combate.</p>`, abilidades: [
-    { n: "Explosão de Velocidade", t: PHYSICAL_SPECIALIZATIONS["Explosão de Velocidade"].description },
+    { n: "Explosão de Velocidade", r: PHYSICAL_SPECIALIZATIONS["Explosão de Velocidade"].requirements.join(" e "), t: PHYSICAL_SPECIALIZATIONS["Explosão de Velocidade"].description },
     { n: "Passo Esguio", t: `<p>Como uma Reação a um Ponto de Ação que tem você como alvo, você pode gastar um Ponto de Ação [⬢] e 2 Pontos de Energia ou Vigor para se mover até metade do alcance do seu deslocamento. Caso você saia para fora do alcance da ação, ela é cancelada.</p>` },
     { n: "Reação Acelerada", id: PHYSICAL_SPECIALIZATIONS["Reação Acelerada"].id, img: PHYSICAL_SPECIALIZATIONS["Reação Acelerada"].img, r: PHYSICAL_SPECIALIZATIONS["Reação Acelerada"].requirements.join(" e "), t: PHYSICAL_SPECIALIZATIONS["Reação Acelerada"].description },
     { n: "Punho Devastador", t: `<p>Ao causar um acerto crítico, você causa dano adicional igual o seu atributo principal e a criatura deve realizar uma Salvaguarda de Constituição para não perder um Ponto de Ação [⬢] no início do próximo turno dela. Essa característica pode ser ativada múltiplas vezes por rodada.</p>` },
@@ -306,8 +306,8 @@ function featDoc(nome, categoria, caminho, requisitos, html, folderId, intro, op
     },
     flags: {
       "jujutsu-system": {
-        ...(nome === "Selos de Mão" ? { handSealsRulesVersion: HAND_SEALS_VERSION } : {}),
-        ...(nome === "Explosão de Velocidade" ? { physicalSpecializationsVersion: PHYSICAL_SPECIALIZATIONS[nome].version } : {}),
+        ...(nome === "Selos de Mão" ? { handSealsRulesVersion: HAND_SEALS_RULES_VERSION } : {}),
+        ...(PHYSICAL_SPECIALIZATIONS[nome]?.version ? { physicalSpecializationsVersion: PHYSICAL_SPECIALIZATIONS[nome].version } : {}),
         especializacao: {
           categoria,
           caminho,

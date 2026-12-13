@@ -1,5 +1,5 @@
 /** Author-supplied catalog rules. Existing feat identifiers remain stable. */
-import { SPEED_BURST_DESCRIPTION, SPEED_BURST_VERSION, potentialRecovery } from "./legacy2-potential-points.mjs";
+import { SPEED_BURST_DESCRIPTION, SPEED_BURST_REQUIREMENT, SPEED_BURST_VERSION, potentialRecovery } from "./legacy2-potential-points.mjs";
 export const CORPO_GUERREIRO_ORDER = Object.freeze([
   "Explosão de Velocidade", "Passo Esguio", "Reação Acelerada", "Punho Devastador",
   "Entrada Impactante", "Punho de Aço", "Ataque Potencializado", "Ira do Berserker",
@@ -8,7 +8,8 @@ export const CORPO_GUERREIRO_ORDER = Object.freeze([
 
 export const PHYSICAL_SPECIALIZATIONS = Object.freeze({
   "Explosão de Velocidade": {
-    id: "jj2a000000000041", identifier: "explosao-de-velocidade", path: "Corpo de Guerreiro", requirements: [],
+    id: "jj2a000000000041", identifier: "explosao-de-velocidade", path: "Corpo de Guerreiro",
+    requirements: [SPEED_BURST_REQUIREMENT],
     version: SPEED_BURST_VERSION, description: SPEED_BURST_DESCRIPTION,
     uses: { max: "5", recovery: potentialRecovery() }
   },
@@ -19,9 +20,9 @@ export const PHYSICAL_SPECIALIZATIONS = Object.freeze({
     description: "<p>Uma vez por rodada, você pode ativar uma habilidade que tenha a Palavra-Chave “Reação”, consumindo um Ponto de Ação [⬢] a menos, até o mínimo de 1.</p>"
   },
   "Energia Atrasada": {
-    id: "jj2a000000000051", identifier: "energia-atrasada", path: "Punho Divergente", requirements: [],
+    id: "jj2a000000000051", identifier: "energia-atrasada", path: "Punho Divergente", requirements: [], version: 2,
     description: "<p>Você pode escolher sofrer até 6 Desvantagens em sua Rolagem de Ataque Comum para atrasar propositalmente sua Energia Amaldiçoada, fazendo com que ela atinja o alvo uma segunda vez logo após o impacto inicial e produza dois golpes distintos. Caso obtenha um resultado natural de 15 ou mais na Rolagem de Ataque e acerte o alvo, você causa novamente o dano do primeiro ataque, até um limite igual à metade do seu Atributo Principal para cada Desvantagem escolhida.</p>"
-      + "<p>Por exemplo, ao se impor 3 Desvantagens, o limite de dano adicional passa a ser igual a 3 vezes a metade do seu Atributo Principal.</p>"
+      + "<p>Por exemplo, ao se impor 3 Desvantagens, o limite de dano adicional passa a ser igual a 3 vezes o seu Atributo Principal dividido por 2, arredondado para baixo.</p>"
       + "<p>Esse segundo impacto conta como uma Rolagem de Ataque Comum separada, mas utiliza o mesmo resultado de acerto do ataque original.</p>"
   },
   "Impacto Concussivo": {

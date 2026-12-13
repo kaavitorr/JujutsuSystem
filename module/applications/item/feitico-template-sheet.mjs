@@ -3,6 +3,7 @@ import { ensureFeiticoPack } from "../../data/item/feitico-template.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import { INHERENT_FEITICO_SLOT } from "../../systems/feitico-inerente.mjs";
 import { setFeiticoAssociation } from "../../systems/feitico-associations.mjs";
+import { withMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 const SLOTS = [
   { id: "inata", label: "Reversões de Feitiço", tecnicasLabel: "Técnicas de Reversão" },
@@ -240,10 +241,10 @@ export default class FeiticoTemplateSheet extends ItemSheet5e {
     const items = await this.item.system.contents;
     const item = items.get(target.dataset.itemId);
     if ( !item ) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
+    const confirmed = await foundry.applications.api.DialogV2.confirm(withMangaDialog(this.item, {
       window: { title: "Remover do Molde" },
       content: `<p>Remover "<strong>${item.name}</strong>" deste Molde de Feitiço? O item será excluído permanentemente.</p>`
-    });
+    }));
     if ( !confirmed ) return;
     await item.delete();
     this.render();

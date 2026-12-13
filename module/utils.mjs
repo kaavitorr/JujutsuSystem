@@ -1005,6 +1005,7 @@ export async function preloadHandlebarsTemplates() {
     "systems/jujutsu-system/templates/actors/parts/actor-spellbook.hbs",
     "systems/jujutsu-system/templates/actors/parts/actor-warnings.hbs",
     "systems/jujutsu-system/templates/actors/parts/biography-textbox.hbs",
+    "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs",
     "systems/jujutsu-system/templates/actors/tabs/character-bastion.hbs",
     "systems/jujutsu-system/templates/actors/tabs/character-biography.hbs",
     "systems/jujutsu-system/templates/actors/tabs/character-details.hbs",
@@ -1020,6 +1021,8 @@ export async function preloadHandlebarsTemplates() {
     "systems/jujutsu-system/templates/chat/parts/card-rolls.hbs",
     "systems/jujutsu-system/templates/chat/parts/card-rows.hbs",
     "systems/jujutsu-system/templates/chat/parts/damage-breakdown.hbs",
+    "systems/jujutsu-system/templates/chat/parts/jj2-combat-damage.hbs",
+    "systems/jujutsu-system/templates/chat/parts/jj2-combat-roll.hbs",
     "systems/jujutsu-system/templates/chat/parts/roll.hbs",
 
     // Item Sheet Partials

@@ -105,7 +105,7 @@ export default class AttackMessageData extends RollMessageData {
     const context = await super._prepareContext(options);
     const isPrivate = !this.parent.isContentVisible;
     const item = this.parent.getAssociatedItem();
-    if ( !isPrivate && item ) context.header = { item, activity: this.activity, subtitle: this.activity.name };
+    if ( !isPrivate && item && !options.combatCard ) context.header = { item, activity: this.activity, subtitle: this.activity.name };
     const mastery = CONFIG.DND5E.weaponMasteries[this.mastery];
     if ( mastery ) context.mastery = { label: mastery.label, reference: mastery.reference };
     context.rows = {

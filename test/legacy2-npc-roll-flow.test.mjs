@@ -146,6 +146,7 @@ test("NPC native skill rolls apply automatic ND proficiency once and react to re
 });
 
 test("NPC weapon damage includes whole attribute, magic, ammo and effects once, with proficiency confined to attack", () => {
+  Set.prototype.first ??= function() { return this.values().next().value; };
   const appliedRules = {
     collect: () => ({ toArray: () => ["6"] }),
     createIterator: () => ({ filterWith: () => ({ toFormula: () => "6" }) })
@@ -154,14 +155,20 @@ test("NPC weapon damage includes whole attribute, magic, ammo and effects once, 
     getRollData(options={}) {${method("data/activity/base-activity.mjs", "getRollData(options={})")}}
     getDamageConfig(config={}, {formulaOptions,rollData}={}) {${method("data/activity/base-activity.mjs", "getDamageConfig(config={}, { formulaOptions, rollData }={})")}}
     _processDamagePart(damage,rollConfig,rollData,index=0,{formulaOptions,rules}={}) {${method("data/activity/base-activity.mjs", "_processDamagePart(damage, rollConfig, rollData, index=0, { formulaOptions, rules }={})")}}
+    _getDamageParts() { return [...this.damage.parts]; }
+    _appendDanoAdicional(parts, config) {${method("data/activity/base-activity.mjs", "_appendDanoAdicional(parts, config)")}}
   }`)(Ruleset, appliedRules);
   const Attack = new Function("Base", "Ruleset", "simplifyBonus", `return class extends Base {
     getDamageConfig(config={},options={}) {${method("data/activity/attack-data.mjs", "getDamageConfig(config={}, options={})")}}
     _processDamagePart(damage,rollConfig,rollData,index=0,options={}) {${method("data/activity/attack-data.mjs", "_processDamagePart(damage, rollConfig, rollData, index=0, options={})")}}
   }`)(Base, Ruleset, value => Number(value) || 0);
-  globalThis.Roll = class { constructor(formula) { this.isDeterministic = !/\d+d\d+/.test(formula); } };
+  globalThis.Roll = class {
+    constructor(formula) { this.isDeterministic = !/\d+d\d+/.test(formula); }
+    static validate(formula) { return formula === "1d6[fire] + 1d4[lightning]"; }
+  };
   const types = new Set(["piercing"]); types.first = () => "piercing";
-  const damage = { base: true, types, scaledFormula: () => "1d6" };
+  const damage = { base: true, types, scaledFormula() { return this.custom?.formula ?? "1d6"; },
+    clone() { return { ...this }; } };
   const actor = { type: "npc", system: { abilities: { str: { value: 9, mod: -1 }, dex: { value: 5, mod: -3 } },
     rolls: { damage: { mwak: { bonus: "3" } } }, legacy2: { armas: { natural: 4 } } }, getFlag() {} };
   const item = { type: "weapon", actor, flags: {}, getFlag() {}, getRollData: () => ({ roll: {} }),
@@ -169,7 +176,7 @@ test("NPC weapon damage includes whole attribute, magic, ammo and effects once, 
       damage: { bonus: "4" }, properties: new Set() } };
   const attack = Object.assign(new Attack(), { actor, item, ability: "str", attack: { type: { classification: "weapon" } },
     damage: { parts: [damage, { ...damage, base: false }], critical: {} }, getActionType: () => "mwak",
-    _getDamageParts() { return this.damage.parts; } });
+  });
   const config = { ability: "str", isCritical: true, ammunition: { system: {
     properties: new Set(), magicalBonus: 1, magicAvailable: true } } };
   const build = new Function("AppliedRules", "Ruleset", `return function(process,config,formData,index) {
@@ -193,6 +200,29 @@ test("NPC weapon damage includes whole attribute, magic, ammo and effects once, 
   }
   const changed = attack.getDamageConfig({ ...config, ability: "dex" });
   assert.equal(changed.rolls[0].data.mod, 5);
+  damage.types = new Set(["psychic", "soul"]);
+  damage.types.first = () => "psychic";
+  damage.applyToTrauma = true;
+  damage.applyToWounds = true;
+  const traumaConfig = attack.getDamageConfig(config);
+  const [base, other] = traumaConfig.rolls;
+  assert.equal(base.options.applyToTrauma, true);
+  assert.equal(base.options.applyToWounds, true);
+  assert.equal(other.options.applyToTrauma, undefined);
+  assert.equal(other.options.applyToWounds, undefined);
+  const extraEnergy = { data: {}, parts: ["1d4"], options: { jj2InheritDamageType: true } };
+  build.call(attack, traumaConfig, base, new Map([["roll.0.damageType", "soul"]]), 0);
+  build.call(attack, traumaConfig, extraEnergy, new Map([["roll.0.damageType", "soul"]]), 2);
+  assert.equal(extraEnergy.options.type, "soul");
+  assert.equal(extraEnergy.options.applyToTrauma, true);
+  assert.equal(extraEnergy.options.applyToWounds, true);
+  const formula = "1d6[fire] + 1d4[lightning]";
+  const technique = Object.assign(new Base(), { actor, item, ability: "str", damage: attack.damage,
+    getActionType: () => "save" });
+  for (const activity of [attack, technique]) {
+    const result = activity.getDamageConfig({ legacy2: { danoAdicional: formula } });
+    assert.equal(result.rolls.flatMap(roll => roll.parts).filter(part => part === formula).length, 1);
+  }
   damage.scaledFormula = () => "1d6 + @mod";
   assert.equal(attack.getDamageConfig(config).rolls[0].parts.filter(part => part.includes("@mod")).length, 1);
   const original = game.settings.get;
@@ -200,6 +230,8 @@ test("NPC weapon damage includes whole attribute, magic, ammo and effects once, 
   try {
     const legacy = attack.getDamageConfig(config).rolls[0];
     assert.equal(legacy.data.mod, -1);
+    assert.equal(legacy.options.applyToTrauma, undefined);
+    assert.equal(legacy.options.applyToWounds, undefined);
     assert(!legacy.parts.includes("@jj2Rank"));
   } finally { game.settings.get = original; }
 });

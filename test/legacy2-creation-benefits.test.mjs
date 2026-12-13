@@ -110,6 +110,6 @@ test("native preview and persisted Imaculado resources count the transferred ori
   const result=await commitCreation(actor,f.draft,f.catalog,{resolve,Manager:NativeManager,idFactory:foundry.utils.randomID});
   assert(result);assert.equal(actor.writes,1);
   assert.equal(actor.data.system.legacy2.pvEspecie,0);assert.equal(actor.data.system.legacy2.energiaEspecie,0);
-  assert.equal(actor.system.attributes.hp.effectiveMax,34);assert.equal(actor.system.attributes.hp.value,34);
+  assert.equal(actor.system.attributes.hp.effectiveMax,46);assert.equal(actor.system.attributes.hp.value,46); // +12 de Força (2×FOR 6)
   assert.equal(actor.system.energy.max,17);assert.equal(actor.system.energy.total+actor.system.energy.generated,17);
 });

@@ -77,8 +77,10 @@
   {{#if jj2.flanking}}<p class="jj2-activation-note">Inclui {{jj2.flanking}} vantagem(ns) de flanqueamento calculadas pelo posicionamento.</p>{{/if}}
   <div class="jj2-activation-field jj2-dano-extra"><label for="{{rootId}}-dano-extra">Dano adicional</label>
     <input type="text" id="{{rootId}}-dano-extra" name="legacy2.danoAdicional" value="{{jj2.danoAdicional}}"
-           placeholder="ex.: 2d6+3" aria-label="Dados de dano adicionais" autocomplete="off">
-    <p>Fórmula livre somada ao dano do ataque (ex.: 2d6+3, 1d12[fogo]).</p></div>
+           placeholder="ex.: 2d6+3" autocomplete="off" role="combobox" aria-autocomplete="list"
+           aria-expanded="false" aria-describedby="{{rootId}}-dano-extra-hint">
+    <ul id="{{rootId}}-dano-extra-types" class="jj2-damage-type-options" role="listbox" aria-label="Tipos de dano" hidden></ul>
+    <p id="{{rootId}}-dano-extra-hint">Digite [ após os dados para escolher o tipo de dano.</p></div>
   {{#if jj2.scaleConfig.available}}
   <div class="jj2-activation-field"><label for="{{rootId}}-scale">Escala de {{#if jj2.physicalImpulse}}Estamina{{else}}Energia{{/if}}</label>
     <input type="number" id="{{rootId}}-scale" name="legacy2.scale" value="{{jj2.scale}}" min="0" max="{{jj2.scaleConfig.maxIncrementos}}" step="1">

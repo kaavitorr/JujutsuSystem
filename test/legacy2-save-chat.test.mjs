@@ -87,3 +87,148 @@ test("condition buttons follow the prerequisite result and current save rule wit
   const button = prepare.call(m)[0];assert.equal(button.hidden, false);assert.match(button.label, /Vontade/);assert.doesNotMatch(button.label, /18/);
   enabled = false;assert.match(prepare.call(m)[0].label, /Constituição/);
 });
+
+test("a Hub sheet posts an actor-bound save prompt, while the original sheet rolls directly", async () => {
+  let created, direct, hubEnabled = true;
+  const chat = { implementation: {
+    getSpeaker: data => data,
+    create: (data, options) => { created = { data, options }; }
+  } };
+  const dice = { Dice: { BasicRoll: { getMessageMode: () => "gm" } } };
+  const sheetRoll = new Function("isHubCombatChatEnabled", "ChatMessage", "CONFIG", "game",
+    `return function(event,target){${body("module/applications/actor/api/base-actor-sheet.mjs", "static #roll(event, target)")}}`
+  )(() => hubEnabled, chat, dice, { user: { isGM: false } });
+  const target = { dataset: { type: "ability" }, classList: { contains: () => true },
+    closest: () => ({ dataset: { ability: "con" } }) };
+  const token = { id: "token" };
+  const actor = { type: "npc", isOwner: true, token, rollSavingThrow: config => { direct = config; } };
+  const sheet = { actor, token, _roll() {} };
+  await sheetRoll.call(sheet, {}, target);
+  assert.deepEqual(created.data.system, { broadcast: false, buttons: [{ ability: "con", type: "save" }] });
+  assert.equal(created.data.flags["jujutsu-system"].combatCard, "save");
+  assert.equal(created.data.speaker.token, token);
+  assert.equal(created.options.messageMode, "gm");
+  assert.equal(direct, undefined);
+  actor.isOwner = false;
+  created = undefined;
+  await sheetRoll.call(sheet, {}, target);
+  assert.equal(created, undefined);
+  actor.isOwner = true;
+  hubEnabled = false;
+  await sheetRoll.call(sheet, {}, target);
+  assert.equal(direct.ability, "con");
+});
+
+test("a standalone combat save reuses the actor's roll and preserves the origin and message mode", async () => {
+  const source = read("module/data/chat-message/prompt-message-data.mjs")
+    .replace(/^import .+;\r?\n/gm, "").replace("export default class", "return class");
+  const gameState = { user: { isGM: false } };
+  let hubEnabled = true;
+  const Prompt = new Function("ChatMessageDataModel", "foundry", "game", "_loc", "Ruleset", "CONFIG",
+    "isHubCombatChatEnabled", "runCombatCardRoll", "roll", "createRollLabel",
+    "combatRollMessage", source
+  )(class { static metadata = {}; }, { utils: { mergeObject: (a, b) => ({ ...a, ...b }) }, data: { fields: {} } },
+    gameState, loc, { alternativeSave: () => ({ label: "Fortitude" }) }, CONFIG,
+    () => hubEnabled,
+    (message, type, callback) => !message.getAssociatedRolls(type).length && callback(),
+    () => assert.fail("the flagged save should use its bound actor directly"), () => "Salvaguarda",
+    message => ({ rollMode: "gm", data: { blind: false, whisper: message.whisper, system: { origin: message.id } } }));
+  let called, results = [];
+  const actor = { isOwner: false, name: "Alvo", img: "portrait.webp",
+    rollSavingThrow: async (...args) => { called = args; results = [{ rolls: [{ total: 11 }] }]; } };
+  const message = {
+    id: "prompt", isContentVisible: true, speaker: { actor: "actor", token: "token" }, whisper: ["GM"],
+    flags: { "jujutsu-system": { combatCard: "save", combatSaveRollMode: "gm" } },
+    getAssociatedActor: () => actor,
+    getAssociatedRolls: () => results
+  };
+  const prompt = Object.assign(new Prompt(), {
+    parent: message, broadcast: false, buttons: [{ ability: "con", type: "save" }]
+  });
+  const event = {}, target = { dataset: { index: 0 } }, click = Prompt.metadata.actions.roll;
+  await click.call(prompt, event, target);
+  assert.equal(called, undefined);
+  actor.isOwner = true;
+  message.isContentVisible = false;
+  assert.equal((await prompt._prepareContext()).combatCard, undefined);
+  await click.call(prompt, event, target);
+  assert.equal(called, undefined);
+  message.isContentVisible = true;
+  assert.equal((await prompt._prepareContext()).combatCard.canRoll, true);
+  await click.call(prompt, event, target);
+  assert.deepEqual(called, [
+    { ability: "con", event },
+    {},
+    { rollMode: "gm", data: { speaker: message.speaker, system: { origin: "prompt" }, blind: false, whisper: ["GM"] } }
+  ]);
+  assert.equal((await prompt._prepareContext()).combatCard.canRoll, false);
+  called = undefined;
+  await click.call(prompt, event, target);
+  assert.equal(called, undefined);
+  results = [];
+  hubEnabled = false;
+  assert.equal((await prompt._prepareContext()).buttons[0].hidden, false);
+  await click.call(prompt, event, target);
+  assert.deepEqual(called[0], { ability: "con", event });
+  assert.deepEqual(called[1], {});
+  results = [];
+  hubEnabled = true;
+  message.flags["jujutsu-system"].combatSaveRollMode = "blind";
+  await click.call(prompt, event, target);
+  assert.equal(called[2].rollMode, "blind");
+  assert.equal(called[2].data.blind, true);
+});
+
+test("activity saves use the native dialog and keep target, bonus and origin", async () => {
+  let called, targetWarning = false;
+  class Actor {
+    async rollSavingThrow(...args) { called = args; }
+  }
+  const dice = { Dice: { BasicRoll: {
+    replaceFormulaData: bonus => bonus,
+    constructParts: bonus => ({ parts: Object.keys(bonus), data: bonus })
+  } } };
+  const scene = { id: "scene" }, token = { id: "alvo", parent: scene, actor: new Actor() };
+  const click = new Function("Actor", "ChatMessage", "CONFIG", "canvas", "game", "ui",
+    "isCombatChatCard", "combatRollMessage",
+    `return async function(event,target,message){${body("module/documents/activity/save.mjs", "static async #rollSave(event, target, message)")}}`
+  )(Actor, { getSpeaker: data => data }, dice, { scene }, { user: {} },
+    { notifications: { warn: () => { targetWarning = true; } } },
+    () => true, () => ({ data: { whisper: ["GM"] } }));
+  const activity = { save: { bonus: "+2", dc: { value: 12 } }, messageSources: { item: { id: "item" } }, getRollData() {} };
+  const event = {}, control = {}, message = { id: "usage", flags: { "jujutsu-system": { combatCard: "save" } },
+    system: { evaluatedTargets: [token], getButton: () => ({ dataset: { ability: "str", dc: 16 } }) } };
+  await click.call(activity, event, control, message);
+  const [config, dialog, chat] = called;
+  assert.equal(config.ability, "str");
+  assert.equal(config.target, 16);
+  assert.equal(config.jjIndependentRollModes, undefined);
+  assert.deepEqual(config.rolls[0].data, { activityBonus: "+2" });
+  assert.deepEqual(dialog, {});
+  assert.equal(chat.data.speaker.token, token);
+  assert.equal(chat.data.system.origin, "usage");
+  assert.deepEqual(chat.data.whisper, ["GM"]);
+  assert.equal(targetWarning, false);
+  delete message.flags;
+  await click.call(activity, event, control, message);
+  assert.equal(called[0].jjIndependentRollModes, undefined);
+  assert.deepEqual(called[1], {});
+});
+
+test("damage on a Hub save card uses its own locked action and retains its target and audience", async () => {
+  const click = new Function("isCombatChatCard", "isHubCombatChatEnabled", "combatRollMessage",
+    "runCombatCardRoll",
+    `return function(event,target,message){${body("module/documents/activity/save.mjs", "static #rollDamage(event, target, message)")}}`
+  )(() => true, () => true, message => ({ rollMode: "gm", data: { system: { origin: message.id } } }),
+    (message, type, callback) => {
+      assert.equal(type, "damage");
+      return callback();
+    });
+  const event = {}, targets = [{ token: "alvo" }];
+  const message = { id: "usage", flags: { "jujutsu-system": { combatCard: "technique" } }, system: { targets } };
+  const activity = { rollDamage: (...args) => args };
+  const result = await click.call(activity, event, {}, message);
+  assert.deepEqual(result, [{ event }, { configure: false }, { rollMode: "gm", data: {
+    system: { origin: "usage", targets }
+  } }]);
+});

@@ -9,6 +9,7 @@
  * de dano (damage-application.mjs), na mesma camada das "Reduções".
  */
 
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { getScaleOptions, applyScaleChoice, scaleFormula } from "./jj-scale.mjs";
 import { rollModeAtual } from "../../../utils.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
@@ -45,7 +46,7 @@ export async function activateDamageReduction(activity, usage = { consume: true 
          <label style="flex:0 0 auto;">Custo / Escala (${scaleData.poolLabel}):</label>
          <select id="jj-red-scale" style="flex:1 1 auto;">${scaleData.optionsHtml}</select>
        </div>
-       <p style="margin:0 0 10px; font-size:11px; color:#8080a0;">
+       <p style="margin:0 0 10px; font-size:11px; color:var(--jj2-manga-dialog-muted, #8080a0);">
          Ativação: <strong>${scaleData.activationCost}</strong> ${scaleData.poolLabel} → base.
          Cada <strong>+${scaleData.cost}</strong> ${scaleData.poolLabel} → +<strong>${scaleData.formula}</strong>${scaleData.maxPA > 0 ? ` (teto ${scaleData.maxPA} PA de escala)` : ""}.
        </p>`
@@ -56,13 +57,13 @@ export async function activateDamageReduction(activity, usage = { consume: true 
     <input id="jj-red-potential" type="number" min="0" max="${potential.current}" step="1" value="0">
     <p>Cada PP reduz 1 ação, até o mínimo de 1. Só são gastos os pontos que reduzirem o custo.</p></div>` : "";
 
-  const escolha = await foundry.applications.api.DialogV2.wait({
+  const escolha = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title: "🛡️ Redução de Dano" },
     content: `
-      <div style="padding:8px 0; font-size:13px; color:#ccc; line-height:1.6;">
+      <div style="padding:8px 0; font-size:13px; color:var(--jj2-manga-dialog-text, #ccc); line-height:1.6;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
           <span style="flex:0 0 auto;">Fórmula do escudo:</span>
-          <strong style="flex:1 1 auto; text-align:center; color:#c0a8ff;">${baseDisplay}</strong>
+          <strong style="flex:1 1 auto; text-align:center; color:var(--jj2-manga-dialog-accent, #c0a8ff);">${baseDisplay}</strong>
         </div>
         ${scaleHtml}
         ${potentialHtml}
@@ -70,7 +71,7 @@ export async function activateDamageReduction(activity, usage = { consume: true 
           <input type="checkbox" id="jj-red-persistente">
           <span>Durar até o início do meu próximo turno (reduz <em>cada</em> ataque)</span>
         </label>
-        <p style="margin:8px 0 0; font-size:11px; color:#8080a0;">
+        <p style="margin:8px 0 0; font-size:11px; color:var(--jj2-manga-dialog-muted, #8080a0);">
           Desmarcado = reduz apenas o próximo ataque (uso único).
         </p>
       </div>`,
@@ -92,7 +93,7 @@ export async function activateDamageReduction(activity, usage = { consume: true 
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
 
   if ( !escolha ) return;
 

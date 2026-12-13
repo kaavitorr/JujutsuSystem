@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import Ruleset from "../module/systems/ruleset.mjs";
 
 const handlers = new Map();
 globalThis.Hooks = { on(name, fn) { const list = handlers.get(name) ?? []; list.push(fn); handlers.set(name, list); }, once() {} };
@@ -118,7 +119,7 @@ test("native and JJ damage include Corpo Fragil before a single defense and shie
   const { applyDamageToActor } = await import("../module/applications/actor/jj/damage-application.mjs");
   const source = readFileSync(new URL("../module/documents/actor/actor.mjs", import.meta.url), "utf8");
   const body = source.slice(source.indexOf("  async applyDamage(damages, options={}) {"), source.indexOf("  /* -------------------------------------------- */", source.indexOf("  async applyDamage(damages, options={}) {")));
-  const Native = new Function("preparePeculiarityDamage", "absorbShieldDamage", "Ruleset", `return class { ${body} }`)(runtime.preparePeculiarityDamage, absorbShieldDamage, { isV2: () => true });
+  const Native = new Function("preparePeculiarityDamage", "absorbShieldDamage", "Ruleset", `return class { ${body} }`)(runtime.preparePeculiarityDamage, absorbShieldDamage, Ruleset);
   Math.clamp = (n, min, max) => Math.min(max, Math.max(min, n)); Number.isNumeric = Number.isFinite;
   Hooks.call = () => true; Hooks.callAll = () => {};
   for (const native of [true, false]) {

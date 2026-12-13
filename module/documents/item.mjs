@@ -1,4 +1,5 @@
 import ActivityChoiceDialog from "../applications/activity/activity-choice-dialog.mjs";
+import { withMangaDialog } from "../applications/shared/manga-dialog-theme.mjs";
 import { rollModeAtual } from "../utils.mjs";
 import AdvancementManager from "../applications/advancement/advancement-manager.mjs";
 import AdvancementConfirmationDialog from "../applications/advancement/advancement-confirmation-dialog.mjs";
@@ -1318,7 +1319,7 @@ export default class Item5e extends SystemDocumentMixin(Item) {
         }}
       }, dialogOptions);
       if ( sheet ) return sheet._confirmDialog(config);
-      return foundry.applications.api.DialogV2.confirm(config);
+      return foundry.applications.api.DialogV2.confirm(withMangaDialog(this, config));
     }
 
     if ( sheet ) {

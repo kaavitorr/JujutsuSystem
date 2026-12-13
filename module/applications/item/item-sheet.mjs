@@ -1,4 +1,5 @@
 import Ruleset from "../../systems/ruleset.mjs";
+import { isSpiritDamageType } from "../../systems/legacy2-resistances.mjs";
 import { WEAPON_GROUPS } from "../../systems/legacy2-proficiencies.mjs";
 import PropertyField from "../../data/shared/property-field.mjs";
 import UsesField from "../../data/shared/uses-field.mjs";
@@ -15,6 +16,7 @@ import MovementSensesConfig from "../shared/movement-senses-config.mjs";
 import SourceConfig from "../shared/source-config.mjs";
 import StartingEquipmentConfig from "./config/starting-equipment-config.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
@@ -370,11 +372,16 @@ export default class ItemSheet5e extends PrimarySheetMixin(DocumentSheet5e) {
     context.baseItemOptions = await this._getBaseItemOptions(context);
     context.coverOptions = Object.entries(CONFIG.DND5E.cover).map(([value, label]) => ({ value, label }));
     context.unitsOptions = Object.entries(CONFIG.DND5E.movementUnits).map(([value, { label }]) => ({ value, label }));
+    if ( context.isV2 && (this.item.type === "class") ) context.showSpirit = !Ruleset.spiritDisabled();
 
     // Grupo de proficiência 2.0 (seletor manual por arma; vazio = automático
     // pelo tipo dnd5e da arma)
     if ( Ruleset.isV2() && (this.item.type === "weapon") ) {
       context.jj2Grupo = this.item.getFlag("jujutsu-system", "grupo") ?? "";
+      const types = context.source.damage?.base?.types ?? [];
+      if ( Array.from(types).some(isSpiritDamageType) ) {
+        context.baseDirectDamageField = Ruleset.spiritDisabled() ? "wounds" : "trauma";
+      }
       context.jj2Grupos = Object.fromEntries(WEAPON_GROUPS.map(g => [g.key, g.label]));
     }
     // 2.0: custo de ativação vira número de ações (Pontos de Ação)
@@ -710,6 +717,7 @@ export default class ItemSheet5e extends PrimarySheetMixin(DocumentSheet5e) {
 
     this._renderSource();
     mountLegacy2DocumentTheme(this.element, "item", { enabled: Ruleset.isV2(), itemType: this.item.type });
+    mountMangaDialog(this, this.item);
   }
 
   /* -------------------------------------------- */

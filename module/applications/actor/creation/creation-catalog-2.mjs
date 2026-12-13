@@ -4,8 +4,7 @@ import { CUSTOMIZATION_SECTIONS, isCustomizationCategory } from "../jj/legacy2-c
 const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const categories = { defeitos: "jj-flaws", defeito: "jj-flaws", flaws: "jj-flaws",
   peculiaridades: "jj-peculiarities", peculiaridade: "jj-peculiarities",
-  desvantagens: "jj-variant-penalties", "penalidades variantes": "jj-variant-penalties",
-  "modificadores lendarios": "jj-legendary-modifiers" };
+  desvantagens: "jj-variant-penalties", "penalidades variantes": "jj-variant-penalties" };
 
 export function creationCustomizationCategory(doc, folderName = "") {
   if (doc.type !== "feat") return null;

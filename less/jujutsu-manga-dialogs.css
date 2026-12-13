@@ -1,0 +1,379 @@
+/* Shared window and form treatment for actor dialogs that use a Mangá palette. */
+:is(.application, .application.dnd5e2).jj2-manga-sheet.jj2-manga-dialog {
+  --jj2-manga-dialog-text: var(--jj2-paper);
+  --jj2-manga-dialog-muted: var(--jj2-muted);
+  --jj2-manga-dialog-accent: var(--jj2-purple);
+  --jj2-manga-dialog-field: var(--jj2-manga-field);
+  --jj2-manga-dialog-line: var(--jj2-manga-line);
+  --dialog-accent-ink: light-dark(#fffafa, #161118);
+  --dialog-die-filter: brightness(1.2);
+  --dialog-band: linear-gradient(112deg, var(--jj2-manga-hover) 0 63%, transparent 63%), var(--jj2-manga-band);
+  --jj2-gold: light-dark(#765016, #efbf51);
+  --color-text-primary: var(--jj2-paper);
+  --color-text-secondary: var(--jj2-muted);
+  --color-text-tertiary: var(--jj2-purple);
+  --color-text-dark-primary: var(--jj2-paper);
+  --color-text-dark-secondary: var(--jj2-muted);
+  --dnd5e-color-gold: var(--jj2-purple);
+  --input-border-color: var(--jj2-manga-border);
+  --input-background-color: var(--jj2-manga-field);
+  --input-text-color: var(--jj2-paper);
+  --input-placeholder-color: var(--jj2-muted);
+  --button-text-color: var(--jj2-paper);
+  max-inline-size: calc(100vw - 12px);
+  border: 1px solid var(--jj2-manga-border);
+  border-inline-start: 2px solid var(--jj2-purple);
+  border-radius: 0;
+  background: var(--jj2-ink);
+  color: var(--jj2-paper);
+  box-shadow: 4px 4px 0 var(--jj2-manga-press), 0 8px 25px #0004;
+  font: 400 14px/1.35 JJ2Condensed, sans-serif;
+
+  &[data-jj2-manga-palette]:not([data-jj2-manga-palette="purple"]) {
+    --jj2-gold: var(--jj2-manga-secondary);
+  }
+
+  &.jj2-manga-light {
+    --dialog-die-filter: brightness(.45);
+  }
+
+  &:not(.minimized) > .window-header {
+    min-height: 37px;
+    gap: 6px;
+    margin-block-end: 0;
+    padding: 5px 8px 5px 10px;
+    border-block-end: 1px solid var(--jj2-manga-border);
+    background: var(--dialog-band);
+    color: var(--jj2-paper);
+  }
+
+  &:not(.minimized) > .window-header .window-title {
+    position: static;
+    visibility: visible;
+    min-width: 0;
+    margin: 0;
+    color: var(--jj2-paper);
+    font: italic 700 16px/1.25 JJ2Condensed, sans-serif;
+    text-align: start;
+    text-transform: uppercase;
+    text-shadow: none;
+    letter-spacing: .025em;
+  }
+
+  & > .window-header :is(.header-control, .window-control) {
+    flex-shrink: 0;
+    border: 1px solid var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    text-shadow: none;
+  }
+
+  & > .window-header :is(.header-control, .window-control):hover {
+    border-color: var(--jj2-purple);
+    color: var(--jj2-purple);
+  }
+
+  &:not(.minimized) > .window-content {
+    min-width: 0;
+    margin-block-start: 0;
+    background: var(--jj2-ink);
+    color: var(--jj2-paper);
+    scrollbar-width: thin;
+    scrollbar-color: var(--jj2-manga-border) transparent;
+  }
+
+  &:not(.minimized, .sheet, .jj2-item-sheet, .jj2-activity-sheet) > .window-content {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  & .dialog-content > p:first-child {
+    margin-block-start: 0;
+  }
+
+  & .dialog-content > select {
+    width: 100%;
+  }
+
+  & :is(.form-group, .form-fields) {
+    min-width: 0;
+  }
+
+  & :is(.form-group > label, .form-fields > .label, .hint, .notes) {
+    color: var(--jj2-muted);
+  }
+
+  & :is(.form-group > label, legend) {
+    font-family: JJ2Condensed, sans-serif;
+    font-weight: 700;
+  }
+
+  & .window-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(:is(prose-mirror, .editor-menu, .ProseMirror, .prosemirror) *) {
+    min-width: 0;
+    max-width: 100%;
+    border-color: var(--jj2-manga-border);
+    border-radius: 0;
+    background-color: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    font-family: JJ2Condensed, sans-serif;
+    box-shadow: none;
+  }
+
+  & .window-content select option {
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+
+  & .window-content :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+    accent-color: var(--jj2-purple);
+  }
+
+  & .window-content :is(button, input, select, textarea, a):not(:is(prose-mirror, .editor-menu, .ProseMirror, .prosemirror) *):focus-visible,
+  & > .window-header :is(.header-control, .window-control):focus-visible {
+    outline: 2px solid var(--jj2-gold);
+    outline-offset: 1px;
+  }
+
+  & .window-content fieldset:not(:is(prose-mirror, .editor-menu, .ProseMirror, .prosemirror) *) {
+    min-width: 0;
+    border-color: var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-purple);
+    border-radius: 0;
+    background: var(--jj2-raised);
+  }
+
+  & .window-content fieldset > legend {
+    padding-inline: 6px;
+    background: var(--jj2-ink);
+    color: var(--jj2-purple);
+    font-style: italic;
+  }
+
+  & .window-content :is(footer.form-footer, .dialog-buttons, :where(.jj2-creation-benefits) [data-application-part="manager"] > nav):not(:is(prose-mirror, .editor-menu, .ProseMirror, .prosemirror) *) {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 7px;
+    margin-block-start: 3px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--jj2-manga-line);
+  }
+
+  & .window-content :is(footer.form-footer, .dialog-buttons, :where(.jj2-creation-benefits) [data-application-part="manager"] > nav):not(:is(prose-mirror, .editor-menu, .ProseMirror, .prosemirror) *) > button {
+    --dialog-button-bg: var(--jj2-raised);
+    --dialog-button-border: var(--jj2-manga-border);
+    --dialog-button-text: var(--jj2-paper);
+    flex: 1 1 74px;
+    height: auto;
+    min-height: 33px;
+    padding: 6px 9px;
+    border: 1px solid var(--dialog-button-border);
+    border-radius: 0;
+    background: var(--dialog-button-bg);
+    color: var(--dialog-button-text);
+    font: 700 13px/1.2 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+
+  & .window-content :is(footer.form-footer, .dialog-buttons, :where(.jj2-creation-benefits) [data-application-part="manager"] > nav) > button:is(.default, [autofocus], :only-child, :where(.jj2-creation-benefits) :is([data-action="next"], [data-action="complete"])) {
+    --dialog-button-bg: var(--jj2-purple);
+    --dialog-button-border: var(--jj2-purple);
+    --dialog-button-text: var(--dialog-accent-ink);
+  }
+
+  & .window-content :is(footer.form-footer, .dialog-buttons, :where(.jj2-creation-benefits) [data-application-part="manager"] > nav) > button:not(:disabled):hover {
+    --dialog-button-border: var(--jj2-purple);
+    background: color-mix(in srgb, var(--dialog-button-bg) 88%, var(--dialog-button-text));
+    color: var(--dialog-button-text);
+  }
+
+  &.jj2-creation-benefits [data-application-part="manager"] > .step h3 {
+    padding: 7px 10px;
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--dialog-band);
+    color: var(--jj2-paper);
+    font: italic 700 18px/1.15 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+  }
+
+  /* The Original defensive dialog uses important declarations for its secondary action. */
+  &.jj2-defensive-burst .form-footer button:not([autofocus]) {
+    background-color: var(--dialog-button-bg) !important;
+    border-color: var(--dialog-button-border) !important;
+    color: var(--dialog-button-text) !important;
+  }
+
+  & .window-content .rolls {
+    padding: 10px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--dialog-band);
+  }
+
+  & .rolls .dice {
+    flex-wrap: wrap;
+    margin-block-start: 0;
+  }
+
+  & .rolls .dice img {
+    width: 48px;
+    height: 48px;
+    filter: var(--dialog-die-filter);
+  }
+
+  & .rolls .dice .label {
+    width: auto;
+    margin-block-start: 0;
+    padding-inline: 5px;
+    border-radius: 0;
+    background: var(--jj2-ink);
+    color: var(--jj2-purple);
+  }
+
+  & .rolls .formulas {
+    padding: 0;
+  }
+
+  & .rolls .formulas .formula-line {
+    gap: 5px 12px;
+    flex-wrap: wrap;
+  }
+
+  & .rolls .formulas .formula {
+    color: var(--jj2-paper);
+    font: 700 18px/1.3 JJ2Condensed, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  & .rolls .formulas .label {
+    color: var(--jj2-muted);
+  }
+
+  & .window-content :is(.jj2-activation-hero, .jj2-hp-hero, .jj2-defense-heading, .jj2-generation-heading, .jj2-document-masthead) {
+    background: var(--dialog-band);
+    border-color: var(--jj2-manga-border);
+    border-inline-start-color: var(--jj2-purple);
+    box-shadow: none;
+  }
+
+  & .jj2-activation-hero h2 {
+    text-shadow: none;
+  }
+
+  &.jj2-health-config {
+    --jj2-hp-muted: var(--jj2-muted);
+  }
+
+  & .window-content :is(.jj2-activation-art, .jj2-attack-formula, .jj2-activation-breakdown > div > .jj2-stat-seal,
+    .jj2-activation-breakdown :is(strong, label), .jj2-gesture, .jj2-counter-value > button, .jj2-defense-counter > button,
+    .jj2-defense-heading > span, .jj2-defense-resources > div, .jj2-defense-choice,
+    .jj2-generation-heading > span, .jj2-activity-create ol.card label, [data-action="choose"] .icon,
+    .jj2-counter-value > input[type="number"], .jj2-defense-counter input[type="number"],
+    .jj2-test-seal, .jj2-test-counters .jj2-counter-controls > button) {
+    background: var(--jj2-manga-field);
+    border-color: var(--jj2-manga-line);
+  }
+
+  & .window-content :is(.jj2-stat-seal, .jj2-defense-counter input[type="number"], .jj2-test-seal) {
+    border-block-end-color: var(--jj2-purple);
+  }
+
+  & .window-content :is(.jj2-counter-value > input[type="number"], .jj2-counter-value > button:hover) {
+    border-block-end-color: var(--counter-accent);
+  }
+
+  & .window-content :is(.jj2-defense-resources > div:first-child, .jj2-burst) {
+    border-inline-start-color: var(--jj2-gold);
+    background: color-mix(in srgb, var(--jj2-gold) 9%, var(--jj2-raised));
+  }
+
+  &.jj2-energy-generation {
+    --generation-reserve-field: var(--jj2-manga-secondary-field,
+      color-mix(in srgb, var(--jj2-manga-secondary) 10%, var(--jj2-manga-field)));
+    --generation-reserve-line: var(--jj2-manga-secondary-line,
+      color-mix(in srgb, var(--jj2-manga-secondary) 42%, transparent));
+  }
+
+  &.jj2-energy-generation .jj2-generation-metrics > div {
+    --generation-accent: var(--jj2-purple);
+    border-color: var(--jj2-manga-line);
+    border-block-start-color: var(--generation-accent);
+    background: var(--jj2-manga-field);
+  }
+
+  &.jj2-energy-generation .jj2-generation-metrics > .jj2-generation-reserve {
+    --generation-accent: var(--jj2-manga-secondary);
+    border-inline-color: var(--generation-reserve-line);
+    border-block-end-color: var(--generation-reserve-line);
+    background: var(--generation-reserve-field);
+  }
+
+  &.jj2-energy-generation .jj2-generation-metrics > div small,
+  &.jj2-energy-generation .jj2-generation-reserve > span {
+    color: var(--generation-accent);
+  }
+
+  &.jj2-energy-generation .window-content .jj2-generation-bonus {
+    border-color: var(--generation-reserve-line);
+    border-inline-start-color: var(--jj2-manga-secondary);
+    background: var(--generation-reserve-field);
+  }
+
+  &.jj2-energy-generation .jj2-generation-bonus legend {
+    color: var(--jj2-manga-secondary);
+  }
+
+  &.jj2-energy-generation .window-content footer.form-footer button[data-action="skip"] {
+    background: var(--jj2-manga-field);
+    border-color: var(--jj2-manga-border);
+    color: var(--jj2-paper);
+  }
+
+  &.jj2-activity-create .window-content ol.card label:has(input:checked),
+  &.jj2-activity-choice .window-content [data-action="choose"] {
+    border-color: var(--jj2-manga-border);
+    border-inline-start-color: var(--jj2-purple);
+    background: var(--dialog-band);
+  }
+
+  & .window-content nav.tabs {
+    border-block-end-color: var(--jj2-manga-line);
+  }
+
+  & .window-content nav.tabs .item {
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-muted);
+    text-shadow: none;
+  }
+
+  & .window-content nav.tabs .item.active {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-purple);
+    color: var(--dialog-accent-ink);
+  }
+
+  & .window-content :is(.sheet-header, .item-descriptions .description > .header, .items-section > .items-header) {
+    border-color: var(--jj2-manga-border);
+    border-inline-start-color: var(--jj2-purple);
+    background: var(--dialog-band);
+  }
+
+  & .window-content :is(.spell-block, .info-block, .item-descriptions .description.card, .items-section,
+    .activities-element .item-list > .activity, .activities-element .item-image, .activities-element .activity-controls button,
+    .activities-element .item-row > :is(.jj-pa-cost-field, .jj-resource-cost-field), .jj-pa-clear, .create-child,
+    .sheet-header :is(.document-image, .level-badge), .jj2-armor-settings, .jj2-activity-create ol.card) {
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-raised);
+    box-shadow: none;
+  }
+
+  & .window-content :is(prose-mirror, .editor-content) {
+    background-color: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+}

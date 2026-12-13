@@ -70,7 +70,7 @@ test("taxonomy energy traits are resolved from the owned item rather than an old
   await assignNpcProfile(actor,"taxonomy",document("taxonomy",taxonomy));
   assert.equal(Ruleset.isEspirito(actor),false);assert.equal(Ruleset.maxEnergy(actor),390); // 30×ND (espírito só quando o item aplicado tem vidaEnergia)
   actor.items[0].system.vidaEnergia=true;assert.equal(Ruleset.isEspirito(actor),true);
-  assert.equal(Ruleset.maxEnergy(actor),310); // 10×ND + 15×CON (espírito: energia = PV)
+  assert.equal(Ruleset.maxEnergy(actor),334); // (10×ND + 15×CON) + Força 24 (espírito: energia = PV)
   actor.system.legacy2.nd=null;actor.system.details={level:9};
   assert.equal(Ruleset.nivel(actor),1);assert.equal(Ruleset.npcAttributeBudget(actor),20);
 });

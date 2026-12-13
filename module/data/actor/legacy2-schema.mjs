@@ -29,6 +29,10 @@ export default function legacy2Schema({ engagementInitial = 2 } = {}) {
     estilo: new StringField({ nullable: true, initial: null }),
     // Escolha de atributo principal para Estilos com opção (Restringido: FOR/AGI)
     principalEscolhido: new StringField({ nullable: true, initial: null }),
+    resistanceClass: new SchemaField({
+      mode: new StringField({ choices: ["balanced", "simple", "custom"], initial: "balanced" }),
+      formula: new StringField({ initial: "" })
+    }),
     pontos: new SchemaField({
       extra: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
       gastos: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 })
@@ -53,6 +57,16 @@ export default function legacy2Schema({ engagementInitial = 2 } = {}) {
       min: 0, initial: engagementInitial, label: "Engajamento" }),
     wounds: new SchemaField({
       value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 })
+    }),
+    // Trauma acompanha o Espírito; o teto é derivado na ficha, como Ferimentos.
+    trauma: new SchemaField({
+      value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0, label: "Trauma" })
+    }),
+    // Espírito: vida secundária da mente e da alma, com máximo derivado das regras.
+    espirito: new SchemaField({
+      value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
+      max: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
+      base: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 })
     }),
     actions: new SchemaField({
       value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 6 }),

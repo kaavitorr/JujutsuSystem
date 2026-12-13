@@ -1,0 +1,40 @@
+<div class="jj2-hex" data-resource="{{ id }}">
+  <div class="jj2-hex-shape">
+    <svg class="jj2-hex-frame" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linejoin="miter" aria-hidden="true">
+      <path class="jj2-hex-frame-outer" d="M1 2H87l12 13v84H13L1 86Z"/>
+      <path class="jj2-hex-frame-rail" d="M1 2H87"/>
+    </svg>
+    <div class="jj2-hex-heading">
+      <label class="jj2-hex-titulo" for="{{ @root.rootId }}-jj2-{{ id }}">{{ titulo }}</label>
+      {{#if (and @root.editable configKey)}}<button type="button" class="jj2-config" data-action="showConfiguration" data-config="{{ configKey }}" aria-label="Configurar {{ titulo }}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="config" }}</button>{{/if}}
+      {{#if accessoryLabel}}<label class="jj2-hex-titulo jj2-hex-accessory-title" for="{{ @root.rootId }}-jj2-{{ accessoryId }}">{{ accessoryLabel }}</label>{{/if}}
+    </div>
+    <div class="jj2-hex-corpo">
+      <div class="jj2-hex-primary">
+      {{#if editavel}}<input id="{{ @root.rootId }}-jj2-{{ id }}" class="jj2-hex-atual {{#if @root.owner}}always-interactive{{/if}}" type="number" name="{{ path }}" value="{{ valor }}" min="0" {{#unless unbounded}}max="{{ max }}"{{/unless}}
+        data-dtype="Number" aria-label="{{ titulo }} atual" {{#unless @root.owner }}disabled{{/unless}}>
+      {{else}}<span class="jj2-hex-atual">{{ valor }}</span>{{/if}}
+      <span class="jj2-hex-divider">/</span><span class="jj2-hex-max">{{#if (and maxEditavel @root.editable)}}<input class="jj2-hex-max-input" type="number" name="{{ maxPath }}"
+        value="{{ maxValor }}" placeholder="{{ maxPlaceholder }}" min="0" data-dtype="Number" aria-label="{{ titulo }} máximo"
+        {{#unless @root.owner }}disabled{{/unless}}>{{else}}{{ max }}{{/if}}</span>
+      </div>
+      <div class="jj2-hex-meter" role="meter" aria-label="{{ titulo }}" aria-valuemin="0" aria-valuenow="{{ valor }}" aria-valuemax="{{ max }}"><span style="width:{{ pct }}%"></span></div>
+      {{#if sub}}
+      <div class="jj2-hex-subgroup" {{#if subRotulo}}data-tooltip="{{ subRotulo }}"{{/if}}>
+        <div class="jj2-hex-sub">
+          <label class="jj2-hex-sub-label" for="{{ @root.rootId }}-jj2-{{ id }}-sub">{{ subLabel }}</label>
+          <div class="jj2-hex-sub-values">
+            {{#if subEditavel}}<input id="{{ @root.rootId }}-jj2-{{ id }}-sub" class="jj2-hex-sub-valor {{#if @root.owner}}always-interactive{{/if}}" type="number" name="{{ subPath }}" value="{{ subValor }}" min="0" max="{{ subMax }}" step="1"
+              data-dtype="Number" aria-label="{{ subLabel }}" {{#unless @root.owner }}disabled{{/unless}}>
+            {{else}}<span class="jj2-hex-sub-valor">{{ subValor }}</span>{{/if}}
+            <span class="jj2-hex-sub-max">/ {{ subMax }}</span>
+          </div>
+        </div>
+        <div class="jj2-hex-meter jj2-hex-meter-sub" role="meter" aria-label="{{ subLabel }}"
+          aria-valuemin="0" aria-valuenow="{{ subValor }}" aria-valuemax="{{ subMax }}"><span style="width:{{ subPct }}%"></span></div>
+      </div>
+      {{/if}}
+    </div>
+    {{#if hasAccessory}}{{> @partial-block}}{{/if}}
+  </div>
+</div>

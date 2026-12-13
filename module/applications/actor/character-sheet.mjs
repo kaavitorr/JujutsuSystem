@@ -11,8 +11,10 @@ import BaseActorSheet from "./api/base-actor-sheet.mjs";
 import Item5e from "../../documents/item.mjs";
 import * as Trait from "../../documents/actor/trait.mjs";
 import { buildLegacy2Context, LEGACY2_TABS, LEGACY2_TAB_ICONS, SKILL_GROUPS, prepareRankUpdate, legacy2ActionMax } from "./jj/legacy2-sheet.mjs";
-import { mountLegacy2Layout } from "./jj/legacy2-layout.mjs";
+import { dockMangaTabs, mountLegacy2Layout } from "./jj/legacy2-layout.mjs";
+import { createMangaPaletteControl, mangaCombatStyleId, usesMangaSheet } from "./jj/character-sheet-appearance.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
+import { withMangaDialog } from "../shared/manga-dialog-theme.mjs";
 import { useExtraResource } from "./jj/legacy2-extra-resources.mjs";
 import { configureExtraResource, deleteExtraResource } from "./jj/legacy2-resource-dialog.mjs";
 import FeiticoSheetMixin from "./jj/feitico-sheet.mjs";
@@ -281,6 +283,15 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
   /* -------------------------------------------- */
 
   /** @inheritDoc */
+  _getHeaderControls() {
+    const controls = super._getHeaderControls();
+    if ( Ruleset.isV2() && !this.actor.limited && usesMangaSheet() ) controls.push(createMangaPaletteControl());
+    return controls;
+  }
+
+  /* -------------------------------------------- */
+
+  /** @inheritDoc */
   async _prepareContext(options) {
     const context = {
       ...await super._prepareContext(options),
@@ -293,6 +304,12 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
     if ( Ruleset.isV2() && !this.actor.limited ) {
       context.rootId = this.id;
       context.jj2 = buildLegacy2Context(this.actor, CONFIG.DND5E, Ruleset);
+      context.mangaSheet = usesMangaSheet();
+      if ( context.mangaSheet ) {
+        context.mangaStyleId = mangaCombatStyleId(context.jj2.estiloItem);
+        const badgeStyle = context.jj2.isRestringido ? "restringido" : (context.mangaStyleId ?? "estrategista");
+        context.mangaResourceSigil = `systems/jujutsu-system/assets/ficha/badges-refinamento/${badgeStyle}.webp`;
+      }
       context.jj2.seisOlhos = contextoSeisOlhos(this.actor, { nivel: Ruleset.nivel(this.actor) });
       context.fulgorZona = this.actor.getFlag("jujutsu-system", "fulgorZona") ?? false;
     }
@@ -335,6 +352,9 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
           "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs",
           "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs",
           "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs",
+          "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs",
+          "systems/jujutsu-system/templates/actors/parts/jj2-character-resources.hbs",
+          "systems/jujutsu-system/templates/actors/parts/jj2-character-portrait.hbs",
            "systems/jujutsu-system/templates/actors/parts/jj2-action-ring.hbs",
           "systems/jujutsu-system/templates/actors/parts/jj2-alternative-saves.hbs",
           "systems/jujutsu-system/templates/actors/parts/jj2-shield.hbs",
@@ -508,11 +528,11 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
 
     const radios = opcoes.map(e => `
       <label style="display:flex; align-items:center; gap:8px; padding:6px 8px; cursor:pointer;">
-        <input type="radio" name="estilo" value="${e.uuid}" style="accent-color:#c9a959;">
+        <input type="radio" name="estilo" value="${e.uuid}" style="accent-color:var(--jj2-manga-dialog-accent,#c9a959);">
         <strong style="font-size:14px;">${e.name}</strong>
       </label>`).join("");
 
-    const escolha = await foundry.applications.api.DialogV2.wait({
+    const escolha = await foundry.applications.api.DialogV2.wait(withMangaDialog(this.actor, {
       window: { title: "Escolher Estilo de Combate" },
       content: `<div style="display:flex; flex-direction:column; gap:4px;">${radios}</div>`,
       buttons: [
@@ -524,7 +544,7 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
       ],
       rejectClose: false,
       close: () => null
-    });
+    }));
     if ( !escolha ) return;
 
     const doc = await fromUuid(escolha);
@@ -935,7 +955,15 @@ context.skills = skillsSorted;
       return context;
     }
 
-    if ( Ruleset.isV2() ) context.portrait = await this._preparePortrait(context);
+    if ( Ruleset.isV2() ) {
+      if ( context.mangaSheet ) {
+        const styleId = context.mangaStyleId;
+        context.mangaStyleBanner = Boolean(styleId);
+        context.mangaBanner = context.mangaStyleBanner
+          ? `systems/jujutsu-system/assets/ficha/banners/${styleId}.webp`
+          : this.actor.img;
+      } else context.portrait = await this._preparePortrait(context);
+    }
 
     // Classes Label
     context.labels.class = Object.values(this.actor.classes).sort((a, b) => {
@@ -1379,6 +1407,18 @@ context.dominioExpandido = this.actor.getFlag("jujutsu-system", "dominioExpandid
 
   /* -------------------------------------------- */
   /*  Life-Cycle Handlers                         */
+
+  /** @inheritDoc */
+  async _postRender(context, options) {
+    await super._postRender(context, options);
+    dockMangaTabs(this.element);
+  }
+
+  /** @inheritDoc */
+  _onPosition(position) {
+    super._onPosition(position);
+    dockMangaTabs(this.element);
+  }
   /* -------------------------------------------- */
 
   /** @inheritDoc */
@@ -1428,7 +1468,7 @@ async _onRender(context, options) {
   const rupture = Ruleset.isV2() && !this.actor.limited;
   this.element.classList.toggle("jj2-ruptura", rupture);
   if ( rupture ) {
-    mountLegacy2Layout(this.element);
+    mountLegacy2Layout(this.element, { mangaSheet: context.mangaSheet });
     this._toggleSidebar(this.element.classList.contains("sidebar-collapsed"));
   }
 

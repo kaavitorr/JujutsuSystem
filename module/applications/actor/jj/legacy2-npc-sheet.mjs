@@ -69,6 +69,7 @@ export function configureNpc2Parts(parts) {
   if (parts.effects) (parts.effects.templates ??= []).push("systems/jujutsu-system/templates/effects/columns/controls-2.hbs", "systems/jujutsu-system/templates/effects/columns/detail-2.hbs");
   for (const part of Object.values(parts)) (part.templates ??= []).push(
     "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs", "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs",
+    "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs",
     "systems/jujutsu-system/templates/actors/parts/jj2-action-ring.hbs",
     "systems/jujutsu-system/templates/actors/parts/jj2-alternative-saves.hbs",
     "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs",

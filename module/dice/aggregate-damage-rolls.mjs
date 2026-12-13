@@ -1,3 +1,5 @@
+import { isSpiritDamageType } from "../systems/legacy2-resistances.mjs";
+
 const { DiceTerm, NumericTerm, OperatorTerm, PoolTerm, RollTerm } = foundry.dice.terms;
 
 /**
@@ -18,14 +20,19 @@ const TERM_RESULT_CLASSES = ["success", "failure", "rerolled", "exploded", "disc
  * @returns {DamageRoll[]}
  */
 export default function aggregateDamageRolls(rolls, { respectProperties }={}) {
-  const makeHash = (type, properties=[]) => [type, ...(respectProperties ? Array.from(properties).sort() : [])].join();
+  const makeHash = (type, applyToTrauma, applyToWounds, properties=[]) =>
+    JSON.stringify([type, applyToTrauma, applyToWounds, ...(respectProperties ? Array.from(properties).sort() : [])]);
 
   // Split rolls into new sets of terms based on damage type & properties
   const types = new Map();
   for ( const roll of rolls ) {
     for ( const chunk of chunkTerms(roll.terms, roll.options.type) ) {
-      const key = makeHash(chunk.type, roll.options.properties);
-      if ( !types.has(key) ) types.set(key, { type: chunk.type, properties: new Set(), terms: [] });
+      const applyToTrauma = roll.options.applyToTrauma === true && isSpiritDamageType(chunk.type);
+      const applyToWounds = roll.options.applyToWounds === true && isSpiritDamageType(chunk.type);
+      const key = makeHash(chunk.type, applyToTrauma, applyToWounds, roll.options.properties);
+      if ( !types.has(key) ) {
+        types.set(key, { type: chunk.type, applyToTrauma, applyToWounds, properties: new Set(), terms: [] });
+      }
       const data = types.get(key);
       data.terms.push(new OperatorTerm({ operator: chunk.negative ? "-" : "+" }), ...chunk.terms);
       if ( roll.options.properties ) data.properties = data.properties.union(new Set(roll.options.properties));
@@ -34,8 +41,12 @@ export default function aggregateDamageRolls(rolls, { respectProperties }={}) {
 
   // Create new damage rolls based on the aggregated terms
   const newRolls = [];
-  for ( const { terms, type, properties } of types.values() ) {
-    newRolls.push(CONFIG.Dice.DamageRoll.fromTerms(terms, { type, properties: Array.from(properties) }));
+  for ( const { terms, type, properties, applyToTrauma, applyToWounds } of types.values() ) {
+    newRolls.push(CONFIG.Dice.DamageRoll.fromTerms(terms, {
+      type, properties: Array.from(properties),
+      ...(applyToTrauma ? { applyToTrauma: true } : {}),
+      ...(applyToWounds ? { applyToWounds: true } : {})
+    }));
   }
 
   return newRolls;

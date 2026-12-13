@@ -1,0 +1,61 @@
+<div class="jj2-hero-resources {{#if jj2.isRestringido}}jj2-stamina-resources{{/if}}">
+  {{#*inline "refinementSigil"}}
+    <div class="jj2-refine-compact">
+      {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="refinement" label="Refinada"
+        path="system.energy.generated" value=jj2.energyAvailable max=jj2.refinement unbounded=true sigil=true
+        sigilImage=@root.mangaResourceSigil }}
+    </div>
+  {{/inline}}
+  <div class="jj2-resource-box">
+    <div class="jj2-header-hexes">
+      {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs" id="hex-vida"
+        titulo="Vida" path="system.attributes.hp.value" valor=system.attributes.hp.value max=system.attributes.hp.effectiveMax pct=jj2.hpPct
+        editavel=true configKey="hitPoints" sub=true subEditavel=true subPath="system.legacy2.wounds.value" subValor=jj2.wounds.value subMax=jj2.wounds.max
+        subLabel="Feridas" subPct=jj2.wounds.pct subRotulo="Feridas: cada 2 pontos reduzem 1 do PV máximo." }}
+      {{#if jj2.showSpirit}}
+        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs" id="hex-espirito"
+          titulo="Espírito" path="system.legacy2.espirito.value" valor=jj2.espirito.value max=jj2.espirito.max pct=jj2.espirito.pct
+          editavel=true sub=true subEditavel=true subPath="system.legacy2.trauma.value" subValor=jj2.trauma.value subMax=jj2.trauma.max
+          subLabel="Trauma" subPct=jj2.trauma.pct subRotulo="Cada 2 pontos de Trauma reduzem em 1 o Espírito máximo. O teto de Trauma é o dobro do Espírito máximo antes dessa redução." rotulo="ESPÍRITO" }}
+      {{/if}}
+      {{#if (and @root.mangaSheet (not jj2.isRestringido))}}
+        {{#> "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs" id="hex-energia"
+          titulo="Energia" path="system.energy.total" valor=system.energy.total max=system.energy.max pct=jj2.energyPct
+          editavel=@root.editable unbounded=true configKey="cursedEnergy"
+          hasAccessory=true accessoryId="refinement" accessoryLabel="Refinada" }}
+          {{> refinementSigil }}
+        {{/ "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs"}}
+      {{/if}}
+    </div>
+    {{#if (or (not @root.mangaSheet) jj2.isRestringido)}}
+    <div class="jj2-box-foot">
+      {{#if jj2.isRestringido}}
+        <div class="jj2-refine-compact jj2-stamina-emblem">
+          {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="stamina" label="Estamina"
+            path="system.energy.generated" value=jj2.energyAvailable max=jj2.refinement sigil=true
+            sigilLabel="Restaurar Estamina" sigilImage=(ifThen @root.mangaSheet @root.mangaResourceSigil "systems/jujutsu-system/assets/ficha/estamina-especialista-outline.webp") }}
+        </div>
+      {{else}}
+        {{> refinementSigil }}
+      {{/if}}
+      {{#unless jj2.isRestringido}}
+        <div class="jj2-box-energy">
+          <div class="jj2-energia-linha">
+            <span class="jj2-energia-rotulo">Energia</span>
+            <span class="jj2-energia-valores">
+              {{#if editable}}<input type="number" name="system.energy.total" value="{{system.energy.total}}" min="0" data-dtype="Number" aria-label="Energia total" {{#unless @root.owner}}disabled{{/unless}}>{{else}}{{system.energy.total}}{{/if}}
+              / {{system.energy.max}}
+            </span>
+            {{#if editable}}<button type="button" class="jj2-config" data-action="showConfiguration" data-config="cursedEnergy" aria-label="Configurar Energia Amaldiçoada">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="config" }}</button>{{/if}}
+          </div>
+          <div class="jj2-energia-barra"><span style="width:{{jj2.energyPct}}%"></span></div>
+        </div>
+      {{/unless}}
+    </div>
+    {{/if}}
+  </div>
+  <div class="jj2-header-emblems">
+    {{> "systems/jujutsu-system/templates/actors/parts/jj2-action-ring.hbs" }}
+    {{> "systems/jujutsu-system/templates/actors/parts/jj2-shield.hbs" }}
+  </div>
+</div>

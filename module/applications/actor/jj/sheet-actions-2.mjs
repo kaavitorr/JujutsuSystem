@@ -1,5 +1,6 @@
 import Ruleset from "../../../systems/ruleset.mjs";
 import { mountLegacy2DocumentTheme } from "../../shared/legacy2-document-theme.mjs";
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { condicoesDanoAtivas, removerCondicaoDano } from "../../../systems/condicoes-dano.mjs";
 
 /** Player and NPC shortcuts use the same native activity, including its configured costs. */
@@ -9,14 +10,14 @@ export async function attackWithWeapon(sheet, event) {
   const escape = foundry.utils.escapeHTML;
   const options = [...weapons].sort((a, b) => Number(!!b.system.equipped) - Number(!!a.system.equipped))
     .map(weapon => `<option value="${escape(weapon.id)}">${escape(weapon.name)}${weapon.system.equipped ? "" : " (não equipada)"}</option>`).join("");
-  const id = await foundry.applications.api.DialogV2.wait({
+  const id = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     classes: ["dnd5e2", "jj2-document", "jj2-weapon-choice"], window: { title: "Escolher arma" },
     render: (_event, dialog) => mountLegacy2DocumentTheme(dialog.element, "weapon-choice"),
     content: `<p>Com qual arma você vai atacar?</p><select name="arma" aria-label="Arma para atacar">${options}</select>`,
     buttons: [{ label: "Atacar", action: "ok", default: true,
       callback: (_event, _button, dialog) => dialog.element?.querySelector("select")?.value || false },
     { label: "Cancelar", action: "cancel", callback: () => false }], rejectClose: false, close: () => null
-  });
+  }));
   if (!id) return;
   const weapon = actor.items.get(id);
   const activity = weapon?.system.activities?.contents?.find(activity => activity.type === "attack")
@@ -49,13 +50,13 @@ export async function removeSheetDamageCondition(sheet) {
   const active = condicoesDanoAtivas(sheet.actor);
   if (!active.length) return ui.notifications.info(`${sheet.actor.name} não tem nenhuma condição de dano ativa.`);
   const escape = foundry.utils.escapeHTML;
-  const selected = active.length === 1 ? active[0] : await foundry.applications.api.DialogV2.wait({
+  const selected = active.length === 1 ? active[0] : await foundry.applications.api.DialogV2.wait(withMangaDialog(sheet.actor, {
     classes: ["dnd5e2", "jj2-document"], window: { title: "Remover Condição de Dano" },
     content: `<p>Custa <strong>2 Pontos de Ação</strong> e rola Medicina contra a CD da condição.</p>
       <select name="condicao">${active.map(entry => `<option value="${escape(entry.status)}">${escape(entry.label)} — CD ${entry.cd ?? 10}</option>`).join("")}</select>`,
     buttons: [{ label: "Remover", action: "ok", default: true,
       callback: (_event, _button, dialog) => active.find(entry => entry.status === dialog.element?.querySelector("select")?.value) ?? false },
     { label: "Cancelar", action: "cancel", callback: () => false }], rejectClose: false, close: () => null
-  });
+  }));
   if (selected) return removerCondicaoDano(sheet.actor, selected);
 }

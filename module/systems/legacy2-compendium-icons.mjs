@@ -1,6 +1,7 @@
 import { canRunCatalogRepair, catalogRepairDocuments, catalogRepairGroups, registerCatalogRepair,
   registerCatalogRepairHooks, runCatalogRepair } from "./catalog-repair-cache.mjs";
 import { npcProfileImage } from "./npc-profile-art.mjs";
+import { registerFirearmIconHooks } from "./firearm-icons.mjs";
 
 const PACK = "jujutsu-compendium.arquetipos-e-taxonomias";
 const PREFIX = `Compendium.${PACK}.Item.`;
@@ -50,6 +51,7 @@ registerCatalogRepair("encyclopedia-icons", { packs: [PACK], refresh: refreshEnc
 
 export function registerCompendiumIconHooks(hooks = Hooks) {
   registerCatalogRepairHooks(hooks);
+  registerFirearmIconHooks(hooks);
   hooks.once("dnd5e.ready", () => refreshEncyclopediaIcons().catch(error => {
     console.error("Jujutsu: falha ao atualizar ícones da Enciclopédia.", error);
     ui.notifications.error("Não foi possível atualizar os ícones dos itens da Enciclopédia.");

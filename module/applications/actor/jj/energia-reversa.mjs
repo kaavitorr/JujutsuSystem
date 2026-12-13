@@ -1,3 +1,4 @@
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 
 /**
@@ -152,7 +153,7 @@ export async function escolherRecuperacaoReversa(actor) {
   if (!context.podeRecuperar) return recuperarEnergiaReversa(actor, 1);
   dialogos.add(actor);
   try {
-    const quantidade = await foundry.applications.api.DialogV2.wait({
+    const quantidade = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
       classes: ["dnd5e2", "jj2-document", "jj2-er-recovery-dialog"],
       window: { title: "Recuperar Energia Reversa" },
       content: `<div class="jj2-er-recovery-form">
@@ -179,7 +180,7 @@ export async function escolherRecuperacaoReversa(actor) {
         callback: (event, button, dialog) => Number(dialog.element.querySelector('[name="per"]').value) },
       { action: "cancel", label: "Cancelar", callback: () => null }],
       rejectClose: false, close: () => null
-    });
+    }));
     if (quantidade === null || quantidade === undefined) return false;
     return recuperarEnergiaReversa(actor, quantidade);
   } finally { dialogos.delete(actor); }

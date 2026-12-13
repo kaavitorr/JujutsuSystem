@@ -1,5 +1,6 @@
 import { generateIcon } from "../../utils.mjs";
 import ContextMenu5e from "../context-menu.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -429,9 +430,10 @@ export default function ApplicationV2Mixin(Base, { handlebars=true }={}) {
     /**
      * Render a confirm dialog as a child of this application.
      * @param {object} config  Configuration passed to DialogV2.confirm.
+     * @param {Document} [document]  Document supplying the Mangá palette.
      * @returns {Promise}
      */
-    _confirmDialog(config) {
+    _confirmDialog(config, document = this.actor ?? this.item ?? this.document) {
       const { promise, resolve } = Promise.withResolvers();
       const { yes={}, no={}, ...rest } = config;
       const app = new foundry.applications.api.DialogV2({
@@ -446,6 +448,7 @@ export default function ApplicationV2Mixin(Base, { handlebars=true }={}) {
         ],
         submit: result => resolve(result)
       });
+      app.addEventListener("render", () => mountMangaDialog(app, document));
       app.addEventListener("close", () => resolve(null), { once: true });
       this._renderChild(app);
       return promise;

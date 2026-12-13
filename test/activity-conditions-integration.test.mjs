@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { preventSizePushRoll } from "../module/systems/legacy2-size.mjs";
 import { rollConditionSave, activityConditionsSnapshot } from "../module/systems/activity-conditions.mjs";
+import { isCombatChatCard } from "../module/applications/actor/jj/combat-chat-card.mjs";
 
 let alternative = false;
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
@@ -36,12 +37,12 @@ const saveBody = saveSource.match(/static async #rollSave\(event, target, messag
 const nativeDamageSave = new Function("getSceneTargets", `return async function(event,target,message){${saveBody}}`)(() => []);
 const mixinSource = readFileSync(new URL("../module/documents/activity/mixin.mjs", import.meta.url), "utf8");
 const chatAction = mixinSource.match(/async onChatAction\(event, target, message\) \{([\s\S]*?)\n    \}/)[0];
-const NativeChatAction = new Function(`return class {
+const NativeChatAction = new Function("isCombatChatCard", `return class {
   ${chatAction}
   #consumeResource() { throw new Error("unexpected resource consumption"); }
   #refundResource() { throw new Error("unexpected resource refund"); }
   #placeTemplate() { throw new Error("unexpected template placement"); }
-}`)();
+}`)(isCombatChatCard);
 async function clickCondition(fixture) {
   const native = Object.assign(new NativeChatAction(), { id: "activity", metadata: { usage: { actions: { rollConditionSave } } },
     createConsumedFlag: () => null, item: { system: { activities: { get: () => fixture.activity } } } });

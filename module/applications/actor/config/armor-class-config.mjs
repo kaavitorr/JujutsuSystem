@@ -4,6 +4,10 @@ import Ruleset from "../../../systems/ruleset.mjs";
 import { armor2Configuration } from "../../../systems/legacy2-armor.mjs";
 
 const { StringField } = foundry.data.fields;
+const CR_LABEL = "JUJUTSU.ResistanceClass";
+const CR_OPTIONS = ["balanced", "simple", "custom"].map(value => ({
+  value, label: `${CR_LABEL}.Mode.${value}`
+}));
 
 /**
  * Configuration application for armor class calculation.
@@ -37,9 +41,13 @@ export default class ArmorClassConfig extends BaseConfigSheet {
   /*  Properties                                  */
   /* -------------------------------------------- */
 
+  get _usesResistanceClassConfig() {
+    return Ruleset.isV2() && ["character", "npc"].includes(this.document.type);
+  }
+
   /** @override */
   get title() {
-    return _loc("DND5E.ArmorClass");
+    return _loc(this._usesResistanceClassConfig ? `${CR_LABEL}.Label` : "DND5E.ArmorClass");
   }
 
   /* -------------------------------------------- */
@@ -48,11 +56,22 @@ export default class ArmorClassConfig extends BaseConfigSheet {
 
   /** @inheritDoc */
   async _prepareContext(options) {
+    const data = this.document.system.attributes.ac;
+    const source = this.document.system._source.attributes;
+    const resistanceClass = this._usesResistanceClassConfig ? Ruleset.resistanceClassConfiguration(this.document) : null;
+    const manual = this.document.type === "npc" ? Number(source.acOverride) : 0;
     return {
       ...await super._prepareContext(options),
-      data: this.document.system.attributes.ac,
+      data,
       fields: this.document.system.schema.fields.attributes.fields.ac.fields,
-      source: this.document.system._source.attributes.ac
+      source: source.ac,
+      resistanceClass: resistanceClass ? {
+        ...resistanceClass,
+        options: CR_OPTIONS,
+        isCustom: resistanceClass.mode === "custom",
+        armored: Boolean(data.equippedArmor),
+        overridden: Number.isFinite(data.override) || (Number.isFinite(manual) && manual > 0)
+      } : null
     };
   }
 
@@ -78,7 +97,7 @@ export default class ArmorClassConfig extends BaseConfigSheet {
    * @protected
    */
   async _prepareCalculationContext(context, options) {
-    if (Ruleset.isV2() && ["character", "npc"].includes(this.document.type) && context.data.equippedArmor) {
+    if (this._usesResistanceClassConfig && context.data.equippedArmor) {
       const armor = armor2Configuration(context.data.equippedArmor);
       if (armor.ability) context.ability = { label: `${armor.abilityLabel} (valor inteiro)`,
         value: Math.min(Number(this.document.system.abilities?.[armor.ability]?.value ?? 0), armor.limit ?? Infinity) };
@@ -105,7 +124,7 @@ export default class ArmorClassConfig extends BaseConfigSheet {
         });
       }
     }
-    if ( !context.data.override ) {
+    if ( !context.resistanceClass?.overridden && !context.data.override ) {
       for ( const bonus of this.document._prepareActiveEffectAttributions("system.attributes.ac.bonus") ) {
         if ( bonus.type !== "add" ) continue;
         context.calculations.push({
@@ -118,7 +137,13 @@ export default class ArmorClassConfig extends BaseConfigSheet {
       }
     }
 
-    context.formulaLabel = context.data.activeFormula?.label ?? context.data.label;
+    if ( context.resistanceClass?.overridden ) {
+      context.formulaLabel = `${CR_LABEL}.Override`;
+      context.formula = String(context.data.value);
+    } else {
+      context.formulaLabel = context.data.activeFormula?.label ?? context.data.label;
+      context.formula = context.data.formula;
+    }
 
     return context;
   }
@@ -133,6 +158,8 @@ export default class ArmorClassConfig extends BaseConfigSheet {
    * @protected
    */
   async _prepareConfigurationContext(context, options) {
+    if ( context.resistanceClass ) return context;
+
     context.customFormulas = (context.source.formulas ?? []).map((source, index) => ({
       source,
       fields: context.fields.formulas.element.fields,
@@ -193,6 +220,17 @@ export default class ArmorClassConfig extends BaseConfigSheet {
   /** @inheritDoc */
   _processFormData(event, form, formData) {
     const submitData = super._processFormData(event, form, formData);
+    if ( this._usesResistanceClassConfig ) {
+      const config = submitData.system?.legacy2?.resistanceClass;
+      if ( typeof config?.formula === "string" ) {
+        const formula = config.formula.trim();
+        if ( formula && !Ruleset.validateResistanceFormula(this.document, formula) ) {
+          ui.notifications.error(`${CR_LABEL}.InvalidFormula`, { localize: true });
+          delete config.formula;
+        } else config.formula = formula;
+      }
+      return submitData;
+    }
     for ( const formula of Object.values(submitData.system?.attributes?.ac?.formulas ?? {}) ) {
       for ( const field of ["armored", "shielded"] ) {
         formula[field] = formula[field] === "null" ? null : formula[field];

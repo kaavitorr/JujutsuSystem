@@ -1,3 +1,6 @@
+{{#if combatCard}}
+{{> "dnd5e.jj2-combat-damage" }}
+{{else}}
 <div class="chat-card">
 
     {{!-- Header --}}
@@ -27,4 +30,5 @@
 
 {{#if showTray}}
 <damage-application class="dnd5e2"></damage-application>
+{{/if}}
 {{/if}}

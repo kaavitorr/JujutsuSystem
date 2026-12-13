@@ -1,4 +1,5 @@
 import DocumentSheet5e from "../api/document-sheet.mjs";
+import { mountMangaDialog } from "./manga-dialog-theme.mjs";
 
 /**
  * Application for configuring the source data on actors and items.
@@ -40,6 +41,12 @@ export default class SourceConfig extends DocumentSheet5e {
   /* -------------------------------------------- */
   /*  Rendering                                   */
   /* -------------------------------------------- */
+
+  /** @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    mountMangaDialog(this, this.document);
+  }
 
   /** @inheritDoc */
   async _prepareContext(options) {

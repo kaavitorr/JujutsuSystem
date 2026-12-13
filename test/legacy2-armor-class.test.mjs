@@ -35,6 +35,69 @@ function armor(actor, { base = 8, ability = "wis", limit = null, type = "natural
   return item;
 }
 
+test("player and NPC resistance modes share the formula and count principal Agility twice in balanced mode", () => {
+  for (const type of ["character", "npc"]) {
+    const actor = fixture(type);
+    actor.system.abilities.dex.value = 7;
+    if (type === "character") actor.itemTypes.class = [{ getFlag: () => ({ atributoPrincipal: "dex" }) }];
+    else actor.items.push({ type: "archetype", system: { pesos: { dex: 12 } } });
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.value, 16);
+    assert.equal(actor.system.attributes.ac.formula, "10 + (@principal + @agi + @con) / 3");
+    actor.system.legacy2.resistanceClass = { mode: "simple" };
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.value, 15);
+    assert.equal(actor.system.attributes.ac.formula, "10 + (@principal + @con) / 2");
+  }
+});
+
+test("a custom resistance formula uses numeric actor data, keeps shield and effect bonuses, and falls back safely", t => {
+  const previous = globalThis.Roll;
+  t.after(() => { if (previous) globalThis.Roll = previous; else delete globalThis.Roll; });
+  const formulas = [
+    ["11 + (12 + 4) / 3 + 2", 18 + 1 / 3],
+    ["2 / 0", Infinity]
+  ];
+  globalThis.Roll = class {
+    constructor(formula) { this.formula = formula; }
+    get isDeterministic() { return this.formula !== "1d20 + 4"; }
+    evaluateSync(options) {
+      assert.deepEqual(options, { strict: true });
+      return { total: new Map(formulas).get(this.formula) };
+    }
+  };
+  for (const type of ["character", "npc"]) {
+    const actor = fixture(type);
+    actor.getRollData = () => ({ ...actor.system, situational: 2 });
+    const formula = "11 + (@principal + @abilities.con.value) / 3 + @situational";
+    actor.system.legacy2.resistanceClass = { mode: "custom", formula };
+    armor(actor, { base: 3, ability: "", type: "shield" });
+    actor.system.attributes.ac.bonus = -1;
+    assert.equal(Ruleset.validateResistanceFormula(actor, formula), true);
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.base, 18);
+    assert.equal(actor.system.attributes.ac.value, 20);
+    assert.equal(actor.system.attributes.ac.formula, formula);
+    if (type === "npc") {
+      actor.system._source.attributes.acOverride = 23;
+      prepare(actor);
+      assert.equal(actor.system.attributes.ac.value, 23);
+      delete actor.system._source.attributes.acOverride;
+    }
+    const item = armor(actor, { base: 12, ability: "" });
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.value, 14);
+    item.system.equipped = false;
+    for (const invalid of ["", "1d20 + @con", "2 / 0", "@missing", "@attributes.ac.value"]) {
+      actor.system.legacy2.resistanceClass.formula = invalid;
+      assert.equal(Ruleset.validateResistanceFormula(actor, invalid), false, invalid);
+      assert.equal(Ruleset.resistanceClassConfiguration(actor).valid, false, invalid);
+      prepare(actor);
+      assert.equal(actor.system.attributes.ac.value, 20);
+    }
+  }
+});
+
 test("equipped armor replaces the default resistance class in the real player and NPC preparation", () => {
   for (const type of ["character", "npc"]) {
     const actor = fixture(type); armor(actor);

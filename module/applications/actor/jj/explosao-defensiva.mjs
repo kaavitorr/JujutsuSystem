@@ -3,6 +3,7 @@
  * Explosão Defensiva — botão na sidebar, dialog, aplicação de dano.
  * Energia Reversa   — botão na sidebar, dialog, cura própria.
  */
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { rollModeAtual } from "../../../utils.mjs";
 
@@ -123,11 +124,11 @@ export async function onExplosaoDefensiva2(actor) {
   if (Ruleset.isRestringido(actor)) return onPhysicalImpulseDefense(actor);
   const pending = actor.getFlag("jujutsu-system", "explosaoDefensivaPendente");
   if (Number(pending?.reducao) > 0) {
-    const replace = await foundry.applications.api.DialogV2.confirm({
+    const replace = await foundry.applications.api.DialogV2.confirm(withMangaDialog(actor, {
       window: { title: "Explosão Defensiva ativa" },
       content: `<p>Você ainda tem <strong>${Number(pending.reducao)}</strong> de redução aguardando o próximo dano. Deseja substituí-la por uma nova rolagem? O novo uso terá seu próprio custo.</p>`,
       yes: { label: "Substituir" }, no: { label: "Manter redução" }
-    });
+    }));
     if (!replace) return;
   }
   const nivel = Ruleset.nivel(actor);
@@ -136,7 +137,7 @@ export async function onExplosaoDefensiva2(actor) {
   const maxDados = Math.min(limiteDados, available);
   if (!maxDados) { ui.notifications.warn("Energia refinada insuficiente para Explosão Defensiva."); return; }
 
-  const dados = await foundry.applications.api.DialogV2.wait({
+  const dados = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     classes: ["dnd5e2", "jj2-document", "jj2-defensive-burst"],
     position: { width: 400 },
     window: { title: "Explosão Defensiva" },
@@ -158,7 +159,7 @@ export async function onExplosaoDefensiva2(actor) {
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
   if ( !dados ) return;
   if (Number(actor.system.energy?.generated) < dados) { ui.notifications.warn("Energia refinada insuficiente para Explosão Defensiva."); return; }
 

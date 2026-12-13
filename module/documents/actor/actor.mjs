@@ -30,7 +30,7 @@ import * as Trait from "./trait.mjs";
 import ConditionData from "../../data/active-effect/condition.mjs";
 import { performValidatedCustomizationBatch } from "../../applications/actor/jj/legacy2-customization.mjs";
 import { preparePeculiarityDamage, preparePeculiarityRest } from "../../systems/peculiaridades-automacao.mjs";
-import { prepareLegacy2ResourceBases } from "../../systems/legacy2-resources.mjs";
+import { prepareLegacy2ResourceBases, legacy2LongRestWounds } from "../../systems/legacy2-resources.mjs";
 import { resetSizePreparation, preventSizePushRoll } from "../../systems/legacy2-size.mjs";
 import { handSealsRestUpdates } from "../../systems/legacy2-hand-seals.mjs";
 import { syncImportedHandSeals } from "../../systems/legacy2-hand-seal-hooks.mjs";
@@ -162,12 +162,20 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
   get conditionRollReductions() {
     if ( this._lazy.conditionRollReductions !== undefined ) return this._lazy.conditionRollReductions;
     const immunities = this.system.traits?.ci?.value ?? new Set();
-    return this._lazy.conditionRollReductions = this.statuses.difference(immunities).reduce((obj, status) => {
+    const reductions = this.statuses.difference(immunities).reduce((obj, status) => {
       const reduction = CONFIG.DND5E.conditionTypes[status]?.reduction?.rolls ?? 0;
       const levels = ConditionData.hasLevels(status) ? this.system.conditions[status] ?? 0 : 1;
       if ( reduction && levels ) obj[status] = -levels * reduction;
       return obj;
     }, {});
+    // Exaustão (2.0): −1 por nível nas rolagens d20, máximo −5 — no nível 6
+    // a penalidade numérica para e vale Energia Esgotada.
+    if ( this.statuses.has("jj-exausto") && !immunities.has("jj-exausto") ) {
+      const efeito = this.effects.find(e => e.statuses?.has("jj-exausto"));
+      const nivel = Number(efeito?.getFlag?.("jujutsu-system", "exaustoNivel")) || (efeito ? 1 : 0);
+      reductions["jj-exausto"] = -Math.min(5, nivel);
+    }
+    return this._lazy.conditionRollReductions = reductions;
   }
 
   /* -------------------------------------------- */
@@ -830,20 +838,33 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
       amount -= absorbed;
       reductions.push({ key, absorbed, consume: !protection.persistente });
     }
-    const shield = Ruleset.isV2() && amount > 0
-      ? absorbShieldDamage(this.system.armorPoints?.value, amount) : null;
-    const remaining = shield?.remaining ?? amount;
+    const pools = Ruleset.damagePools(this, damages, damages.amount, damages.amount - amount);
+    const shield = Ruleset.isV2() && pools.hp > 0
+      ? absorbShieldDamage(this.system.armorPoints?.value, pools.hp) : null;
+    const remaining = shield?.remaining ?? pools.hp;
     const deltaTemp = remaining > 0 ? Math.min(hp.temp, remaining) : 0;
     const deltaHP = Math.clamp(remaining - deltaTemp, -hp.damage + tempMax, hp.value - tempMax);
-    const updates = {
+    const updates = (pools.hp || temp || tempMax || !(pools.spirit || pools.trauma || pools.wounds)) ? {
       "system.attributes.hp.temp": hp.temp - deltaTemp,
       "system.attributes.hp.tempmax": hpSource.tempmax - tempMax,
       "system.attributes.hp.value": hp.value - deltaHP
-    };
+    } : {};
+    if (pools.spirit > 0) {
+      const current = Math.max(0, Number(this.system.legacy2?.espirito?.value) || 0);
+      updates["system.legacy2.espirito.value"] = Math.max(0, current - pools.spirit);
+    }
+    if (pools.trauma > 0) {
+      const trauma = Ruleset.applyTraumaDamage(this, pools.trauma);
+      if (trauma.added) updates["system.legacy2.trauma.value"] = trauma.value;
+    }
+    if (pools.wounds > 0) {
+      const wounds = Ruleset.applyWoundDamage(this, pools.wounds);
+      if (wounds.added) updates["system.legacy2.wounds.value"] = wounds.value;
+    }
     for (const reduction of reductions) if (reduction.consume) updates[`flags.jujutsu-system.-=${reduction.key}`] = null;
     if (shield?.spent) updates["system.armorPoints.value"] = shield.value;
 
-    if ( temp > updates["system.attributes.hp.temp"] ) updates["system.attributes.hp.temp"] = temp;
+    if ( temp > (updates["system.attributes.hp.temp"] ?? hp.temp) ) updates["system.attributes.hp.temp"] = temp;
 
     /**
      * A hook event that fires before damage is applied to an actor.
@@ -860,7 +881,9 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     // Delegate damage application to a hook
     // TODO: Replace this in the future with a better modifyTokenAttribute function in the core
     if ( Hooks.call("modifyTokenAttribute", {
-      attribute: "attributes.hp",
+      attribute: pools.hp || temp || tempMax ? "attributes.hp"
+        : pools.spirit ? "legacy2.espirito" : pools.trauma ? "legacy2.trauma"
+          : pools.wounds ? "legacy2.wounds" : "attributes.hp",
       value: amount,
       isDelta: false,
       isBar: true
@@ -2477,8 +2500,7 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
         const feridas = Math.max(0, Math.floor(Number(this.system.legacy2?.wounds?.value ?? 0)));
         let feridasFinais = feridas;
         if ( feridas > 0 ) {
-          const reducao = Math.max(1, Math.ceil(feridas * 0.2));
-          feridasFinais = Math.max(0, feridas - reducao);
+          feridasFinais = legacy2LongRestWounds(this);
           result.updateData["system.legacy2.wounds.value"] = feridasFinais;
         }
         // a Vida enche pelo teto APÓS a redução das Feridas (2 feridas = −1 PV máx)
@@ -2937,12 +2959,14 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     const rollData = this.getRollData({ deterministic: true });
     const ac = rollData.attributes.ac;
     const attribution = [];
+    const manual = Ruleset.isV2() && this.type === "npc" ? Number(this.system._source?.attributes?.acOverride) : 0;
+    const override = Number.isFinite(manual) && manual > 0 ? manual : ac.override;
 
-    if ( Number.isFinite(ac.override) ) {
+    if ( Number.isFinite(override) ) {
       attribution.push({
         label: _loc("DND5E.ARMORCLASS.Flat"),
         type: "override",
-        value: ac.override
+        value: override
       });
       return new PropertyAttribution(this, attribution, "attributes.ac", { title }).renderTooltip();
     }
@@ -2950,7 +2974,8 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     // Base AC Attribution
     let base = ac.base;
     const dataRgx = new RegExp(/@([a-z.0-9_-]+)/gi);
-    for ( const [match, term] of ac.formula.matchAll(dataRgx) ) {
+    const summedFormula = !(Ruleset.isV2() && ac.calc === "resistencia");
+    for ( const [match, term] of summedFormula ? ac.formula.matchAll(dataRgx) : [] ) {
       const value = String(foundry.utils.getProperty(rollData, term));
       if ( (term === "attributes.ac.armor") || (value === "0") ) continue;
       if ( Number.isNumeric(value) ) base -= Number(value);
@@ -2960,7 +2985,7 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
         value
       });
     }
-    const armorInFormula = ac.formula.includes("@attributes.ac.armor");
+    const armorInFormula = summedFormula && ac.formula.includes("@attributes.ac.armor");
     let label = ac.label || _loc("DND5E.PropertyBase");
     if ( armorInFormula ) label = this.armor?.name ?? _loc("DND5E.ARMORCLASS.Calculation.Unarmored");
     if ( base ) attribution.unshift({

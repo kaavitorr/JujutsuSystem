@@ -2,9 +2,10 @@
  * jj/damage-application.mjs
  * Aplicação de dano com a ordem de absorção do sistema:
  *   1. Reduções pendentes (Explosão Defensiva)
- *   2. Pontos de Armadura (Foco Defensivo)
- *   3. Pontos de Vida Temporários
- *   4. Pontos de Vida
+ *   2. Aplica as partes destinadas a Espírito, Trauma ou Feridas na 2.0.
+ *   3. Pontos de Armadura (Foco Defensivo)
+ *   4. Pontos de Vida Temporários
+ *   5. Pontos de Vida
  */
 import { aplicarCondicaoPorDano } from "../../../systems/condicoes-dano.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
@@ -21,12 +22,12 @@ import { preparePeculiarityDamage } from "../../../systems/peculiaridades-automa
  * @param {number}  amount   Quantidade bruta de dano
  * @param {object}  [options]
  * @param {string[]|string} [options.damageTypes]  Tipo(s) de dano (chaves do sistema).
- *          Na 2.0 o Escudo absorve dois pontos de qualquer dano por ponto gasto.
+ *          Escudo protege as partes destinadas aos PV.
  *          A exceção de dano Verdadeiro (force) é exclusiva da 1.0.
  * @param {boolean} [options.diretoNaVida]  Ignora escudo, armadura e pontos
  *          temporários: o dano vai direto nos Pontos de Vida (Efeito Colateral —
  *          Sobrecarga dos Seis Olhos, custo de técnica etc.).
- * @returns {Promise<{resist:number, reducao:number, armor:number, temp:number, hp:number}|null>}
+ * @returns {Promise<{resist:number, reducao:number, armor:number, temp:number, hp:number, spirit?:number, trauma?:number, wounds?:number}|null>}
  *          Resumo do que foi absorvido em cada camada, ou null se o ator não tem PV.
  */
 export async function applyDamageToActor(actor, amount, { damageTypes = [], damages, diretoNaVida = false, origin } = {}) {
@@ -49,6 +50,7 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
     }
   }
   let numericAdjustment = 0;
+  let damageParts = [];
   const cursedRules = cursedBenefitRules1(actor);
   if ((cursedRules.soulKnowledge || cursedRules.destinedVessel) && typeof actor.calculateDamage === "function") {
     const types = [...new Set((Array.isArray(damageTypes) ? damageTypes : [damageTypes]).filter(Boolean))];
@@ -70,7 +72,7 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
       ui.notifications.warn("Este card antigo não informa o dano por tipo. Role o dano novamente para aplicar as resistências.");
       return false;
     }
-    const parts = damages?.map(damage => ({type: damage.type, value: damage.value}))
+    const parts = damages?.map(damage => ({ ...damage }))
       ?? [{type: types[0], value: restante}];
     if (parts.some(damage => !Number.isFinite(damage.value) || damage.value < 0)
       || Math.abs(parts.reduce((sum, damage) => sum + damage.value, 0) - restante) > 0.000001) {
@@ -78,6 +80,7 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
       return false;
     }
     applyNumericResistances(actor, parts);
+    damageParts = parts;
     const adjusted = parts.reduce((sum, damage) => sum + damage.value, 0);
     numericAdjustment = restante - adjusted;
     restante = adjusted;
@@ -91,6 +94,7 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
 
   const updates = {};
   const log = { resist: 0, reducao: 0, armor: 0, temp: 0, hp: 0 };
+  const beforeReductions = restante;
 
   const armorAtual = actor.system?.armorPoints?.value ?? 0;
 
@@ -121,6 +125,24 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
     restante -= reduEscudo;
     log.reducao += reduEscudo;
     if ( !red.persistente ) updates["flags.jujutsu-system.-=reducaoDano"] = null;
+  }
+
+  const pools = Ruleset.damagePools(actor, damageParts, beforeReductions, beforeReductions - restante);
+  restante = pools.hp;
+  if (pools.spirit > 0) {
+    const current = Math.max(0, Number(actor.system.legacy2?.espirito?.value) || 0);
+    updates["system.legacy2.espirito.value"] = Math.max(0, current - pools.spirit);
+    log.spirit = Math.min(current, pools.spirit);
+  }
+  if (pools.trauma > 0) {
+    const trauma = Ruleset.applyTraumaDamage(actor, pools.trauma);
+    if (trauma.added) updates["system.legacy2.trauma.value"] = trauma.value;
+    log.trauma = trauma.added;
+  }
+  if (pools.wounds > 0) {
+    const wounds = Ruleset.applyWoundDamage(actor, pools.wounds);
+    if (wounds.added) updates["system.legacy2.wounds.value"] = wounds.value;
+    log.wounds = wounds.added;
   }
 
   // 2. Pontos de Armadura (Foco Defensivo) — a armadura TEM resistência: cada
@@ -178,6 +200,9 @@ export async function applyDamageToActor(actor, amount, { damageTypes = [], dama
   }
   if ( reduExpDef ) partes.push(`${pendingDefense?.physicalImpulse ? "Impulso Físico" : "Explosão Defensiva"} reduziu <strong>${reduExpDef}</strong>`);
   if ( reduEscudo ) partes.push(`Redução de Dano reduziu <strong>${reduEscudo}</strong>`);
+  if ( log.spirit > 0 ) partes.push(`Espírito perdeu <strong>${log.spirit}</strong>`);
+  if ( log.trauma > 0 ) partes.push(`Trauma aumentou em <strong>${log.trauma}</strong>`);
+  if ( log.wounds > 0 ) partes.push(`Feridas aumentaram em <strong>${log.wounds}</strong>`);
   if ( partes.length ) {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),

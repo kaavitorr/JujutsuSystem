@@ -1,0 +1,3042 @@
+/* The appearance picker is also available on the original sheet. */
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-appearance {
+  flex: none;
+  margin-inline: 6px;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-appearance select {
+  width: max-content;
+  min-height: 24px;
+  padding-inline: 6px 22px;
+  border-color: #a67bda;
+  background: #2c2337;
+  color: #f3eee3;
+  font: 700 12px/1.2 JJ2Condensed, sans-serif;
+}
+
+.jj2-ruptura .jj2-summary-overview {
+  display: contents;
+}
+
+.jj2-manga-sheet {
+  --jj2-manga-secondary: var(--jj2-gold);
+  --jj2-manga-resistance-positive: var(--jj2-manga-resist);
+  --jj2-manga-resistance-negative: var(--jj2-manga-vulnerable);
+  --jj2-manga-resistance-immune: var(--jj2-manga-immune);
+  --jj2-manga-immunity-field: light-dark(#f3e1b6, #32280f);
+}
+
+/* Palette shared by the actor sheet, character creation, specialization map, and dialogs. */
+:is(.dnd5e2.sheet.actor.character.jj2-ruptura, .jj2-skill-tree, .jj2t-dialog, .jj2-manga-dialog, .jj2-character-creation).jj2-manga-sheet {
+  --jj2-ink: #1e1827;
+  --jj2-raised: #30263b;
+  --jj2-paper: #f3eee3;
+  --jj2-muted: #d0c2da;
+  --jj2-purple: #a67bda;
+  --jj2-manga-border: #856ba0;
+  --jj2-manga-line: #a67bda66;
+  --jj2-manga-press: #140f1b;
+  --jj2-manga-field: #251d2e;
+  --jj2-manga-hover: #a67bda26;
+  --jj2-manga-band: repeating-linear-gradient(135deg, transparent 0 4px, #a67bda1c 4px 5px) right / 17% 100% no-repeat, #392c48;
+  --jj2-manga-dots: radial-gradient(#c3a9dc2b .55px, transparent .9px) 0 0 / 5px 5px;
+  --jj2-manga-hero: linear-gradient(108deg, #2c2338 36%, #523a68);
+  --jj2-manga-banner-art: linear-gradient(110deg, #473756, #745687);
+  --jj2-manga-banner-wash: linear-gradient(90deg, #342442b3, transparent 45%, #23182d59);
+  --jj2-manga-portrait: radial-gradient(at 65% 18%, #6b4e83, #392b49 75%);
+  --jj2-manga-rank-current: #38214e;
+  --jj2-manga-label: #c3a3e2;
+  --jj2-manga-resist: #a4d8c1;
+  --jj2-manga-vulnerable: #f2a5b0;
+  --jj2-manga-immune: #f0cb80;
+  color-scheme: dark;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet {
+  --jj2-profile-width: clamp(196px, 25%, 216px);
+  --jj2-tabs-width: 39.4px;
+  --jj2-tabs-gap: 12px;
+  min-width: min(500px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  min-height: min(700px, calc(100dvh - 16px));
+  max-height: calc(100dvh - 16px);
+  background: var(--jj2-ink);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet:is(.minimizing, .minimized) {
+  min-width: 0;
+  min-height: 0;
+}
+
+:is(.dnd5e2.sheet.actor.character.jj2-ruptura, .jj2-skill-tree, .jj2t-dialog, .jj2-manga-dialog, .jj2-character-creation).jj2-manga-sheet.jj2-manga-light {
+  --jj2-ink: #f2eaf3;
+  --jj2-raised: #fffafa;
+  --jj2-paper: #261b30;
+  --jj2-muted: #614f6d;
+  --jj2-purple: #65428a;
+  --jj2-gold: #765016;
+  --jj2-manga-border: #9782ab;
+  --jj2-manga-line: #65428a4a;
+  --jj2-manga-press: #62498247;
+  --jj2-manga-field: #f3ebf6;
+  --jj2-manga-hover: #65428a18;
+  --jj2-manga-band: repeating-linear-gradient(135deg, transparent 0 4px, #65428a26 4px 5px) right / 17% 100% no-repeat, #e8dbef;
+  --jj2-manga-dots: radial-gradient(#61497a26 .55px, transparent .9px) 0 0 / 5px 5px;
+  --jj2-manga-hero: linear-gradient(108deg, #f7edf6 36%, #bea6d7);
+  --jj2-manga-banner-art: linear-gradient(110deg, #d8c3e7, #a58bbc);
+  --jj2-manga-banner-wash: linear-gradient(90deg, #e4d5efa6, transparent 47%, #87669523);
+  --jj2-manga-portrait: radial-gradient(at 65% 18%, #e7d4f0, #b89ecf 80%);
+  --jj2-manga-rank-current: #e9dbf4;
+  --jj2-manga-label: #e4d2ef;
+  --jj-primary-soft: var(--jj2-purple);
+  --jj-border: var(--jj2-manga-border);
+  --jj-border-soft: var(--jj2-manga-line);
+  --jj2-manga-resist: #24604d;
+  --jj2-manga-vulnerable: #903e53;
+  --jj2-manga-immune: #78500d;
+  --input-background-color: var(--jj2-manga-field);
+  --input-text-color: var(--jj2-paper);
+  --input-border-color: var(--jj2-manga-border);
+  --button-text-color: var(--jj2-paper);
+  color-scheme: light;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet > .window-header {
+  --color-light-1: var(--jj2-paper);
+  background: var(--jj2-raised);
+  border-bottom: 1px solid var(--jj2-manga-border);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet:not(.minimized) > .window-header {
+  margin-block-end: 0;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-appearance select {
+  border-color: var(--jj2-manga-border);
+  background: var(--jj2-raised);
+  color: var(--jj2-paper);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .window-content {
+  container: jj2-manga-window / inline-size;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-block-start: 0;
+  gap: 10px;
+  padding: 8px;
+  background: var(--jj2-manga-dots), var(--jj2-ink);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 155px;
+  padding: 14px;
+  gap: 12px;
+  border: 1px solid var(--jj2-manga-border);
+  border-bottom: 3px solid var(--jj2-purple);
+  background: var(--jj2-manga-dots), var(--jj2-manga-hero);
+  box-shadow: 3px 3px 0 var(--jj2-manga-press);
+}
+
+.jj2-manga-sheet .jj2-hero::before {
+  content: none;
+}
+
+.jj2-manga-sheet .jj2-manga-banner {
+  position: absolute;
+  inset: 0 0 0 29%;
+  overflow: hidden;
+  clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
+  background: var(--jj2-manga-banner-art);
+  pointer-events: none;
+}
+
+.jj2-manga-sheet .jj2-manga-style-banner {
+  inset: 0 0 0 34%;
+}
+
+.jj2-manga-style-banner::after {
+  display: none;
+}
+
+.jj2-manga-banner img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.jj2-manga-banner::after {
+  position: absolute;
+  inset: 0;
+  background: var(--jj2-manga-banner-wash);
+  content: "";
+}
+
+.jj2-manga-sheet .jj2-hero-identity {
+  padding: 0;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-nameplate {
+  inline-size: fit-content;
+  max-inline-size: min(100%, 32rem);
+  margin: 0 0 5px;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-nameplate .document-name {
+  display: block;
+  box-sizing: border-box;
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding: 4px 9px;
+  border: 2px solid var(--jj2-manga-press);
+  border-radius: 0;
+  background: var(--jj2-raised);
+  box-shadow: 3px 4px 0 var(--jj2-manga-press);
+  font: italic 700 clamp(22px, 5.4cqi, 32px)/1.1 JJ2Condensed, sans-serif;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-nameplate input.document-name {
+  min-inline-size: min(4.5ch, 100%);
+  field-sizing: content;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-header-meta {
+  margin: 0;
+}
+
+.jj2-manga-sheet .jj2-header-meta > span {
+  background: var(--jj2-purple);
+  color: var(--jj2-ink);
+  padding: 3px 12px 3px 7px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-hero-actions {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: row;
+  align-self: center;
+  align-items: center;
+  gap: 10px;
+  padding-right: 3px;
+}
+
+.jj2-manga-sheet .jj2-rests {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+  padding: 0;
+
+  & > button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    border: 1px solid var(--jj2-manga-border);
+    box-shadow: 0 0 0 1px #17111e;
+  }
+
+  & > button:hover {
+    background: var(--jj2-raised);
+    border-color: var(--jj2-paper);
+  }
+}
+
+.jj2-manga-sheet .jj2-level {
+  background: var(--jj2-raised);
+}
+
+.jj2-manga-sheet .jj2-level-seal { color: var(--jj2-manga-secondary); }
+
+.jj2-manga-sheet .jj2-level span {
+  border-radius: 0;
+  background: var(--jj2-manga-secondary);
+  transform: translateX(-50%);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .sheet-body {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: visible;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .sheet-body .main-content {
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 11px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-sidebar {
+  padding: 0 3px 8px 0;
+  min-width: 0;
+  border: 0;
+  gap: 0;
+  background: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--jj2-purple) transparent;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .sidebar-collapser {
+  position: sticky;
+  display: grid;
+  place-items: center;
+  top: 0;
+  z-index: 4;
+  margin: 0 0 -26px auto;
+  width: 24px;
+  max-width: none;
+  height: 26px;
+  border: 1px solid var(--jj2-manga-border);
+  background: var(--jj2-manga-field);
+  color: var(--jj2-paper);
+}
+
+.jj2-manga-sheet .jj2-sidebar .jj2-hero-art {
+  flex: 0 0 auto;
+  min-height: 156px;
+  aspect-ratio: 5 / 6;
+  margin-bottom: 9px;
+  border: 2px solid var(--jj2-manga-border);
+  box-shadow: 2px 3px 0 var(--jj2-manga-press);
+  background: var(--jj2-manga-dots), var(--jj2-manga-portrait);
+}
+
+.jj2-manga-sheet .jj2-sidebar .jj2-portrait-toggle {
+  top: 6px;
+  left: 6px;
+  right: auto;
+}
+
+.jj2-manga-sheet .jj2-sidebar > :is(.jj2-shortcuts, .jj2-favorites, .jj2-ed-card) {
+  margin-top: 10px;
+  padding: 0;
+  border: 1px solid var(--jj2-manga-line);
+  border-inline-start: 2px solid var(--jj2-purple);
+  background: var(--jj2-raised);
+  box-shadow: 2px 3px 0 var(--jj2-manga-press);
+}
+
+.jj2-manga-sheet .jj2-sidebar {
+  & > :is(.jj2-shortcuts, .jj2-favorites) > h2 {
+    margin: 0;
+    padding: 6px 9px;
+    border-bottom: 1px solid var(--jj2-manga-border);
+    background: linear-gradient(114deg, var(--jj2-manga-label) 0 55%, transparent 55%), var(--jj2-manga-band);
+    color: #261b30;
+    font: italic 700 13px/1.2 JJ2Condensed, sans-serif;
+  }
+
+  & .jj2-shortcut {
+    min-height: 33px;
+    padding: 4px 8px;
+    border-radius: 0;
+    border-bottom-color: var(--jj2-manga-line);
+  }
+
+  & :is(.jj2-shortcut:last-child, .jj2-favorites li:last-child) { border-bottom: 0; }
+  & :is(.jj2-shortcut, .jj2-favorite-name):not(:disabled):hover { background: var(--jj2-manga-hover); }
+  & :is(.jj2-shortcut, .jj2-favorite-name):focus-visible { outline-offset: -2px; }
+  & .jj2-shortcut .jj2-action-cost {
+    padding-inline-start: 6px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+    color: var(--jj2-purple);
+  }
+  & .jj2-favorites li { padding-inline: 8px; border-bottom-color: var(--jj2-manga-line); }
+
+  & > .jj2-ed-card { border-inline-start-color: var(--jj2-gold); }
+  & .jj2-ed-btn {
+    min-height: 0;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    clip-path: none;
+  }
+  & .jj2-ed-btn:not(:disabled):hover { background: var(--jj2-manga-hover); }
+  & .jj2-ed-head {
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+  }
+  & .jj2-ed-head svg { color: var(--jj2-gold); }
+  & .jj2-ed-dice { padding: 7px 8px 9px; text-shadow: none; }
+}
+
+.jj2-manga-sheet .jj2-sidebar-footer {
+  display: none;
+}
+
+.jj2-manga-vitals {
+  padding: 8px;
+  border: 1px solid var(--jj2-manga-border);
+  border-inline-start: 2px solid var(--jj2-purple);
+  background: var(--jj2-raised);
+  box-shadow: 2px 3px 0 var(--jj2-manga-press);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-manga-vitals .jj2-hero-resources {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.jj2-manga-vitals :is(.jj2-resource-box, .jj2-box-foot) {
+  display: contents;
+}
+
+.jj2-manga-vitals .jj2-resource-box::before,
+.jj2-manga-vitals .jj2-resource-box::after {
+  content: none;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-manga-vitals .jj2-header-emblems {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.jj2-manga-vitals .jj2-header-emblems > :is(.jj2-action-ring, .jj2-shield) {
+  box-sizing: border-box;
+  width: 100%;
+  padding-bottom: 4px;
+  border: 1px solid var(--jj2-manga-line);
+  border-top: 2px solid currentColor;
+  background: var(--jj2-manga-band);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-manga-vitals .jj2-shield input { top: 20px; }
+
+.jj2-manga-sheet :is(.jj2-shield, .jj2-shield-toggle:not(:disabled):hover) { color: var(--jj2-manga-secondary); }
+
+.jj2-manga-sheet .jj2-shield-inset {
+  stroke: color-mix(in srgb, var(--jj2-manga-secondary) 30%, transparent);
+}
+
+.jj2-manga-vitals .jj2-header-hexes {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 7px;
+}
+
+.jj2-manga-vitals .jj2-hex {
+  width: 100%;
+}
+
+.jj2-manga-vitals .jj2-hex-shape {
+  height: auto;
+  padding: 0 6px 5px;
+  border: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-field);
+}
+
+.jj2-manga-vitals .jj2-hex-heading {
+  height: auto;
+  min-height: 21px;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-bottom: 1px solid var(--jj2-manga-line);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--hex-accent) 25%, var(--jj2-raised)) 0 55%, transparent 55%),
+    var(--jj2-manga-band);
+}
+
+.jj2-manga-vitals .jj2-hex-titulo { font: italic 700 13px/1.1 JJ2Condensed, sans-serif; }
+
+.jj2-manga-vitals .jj2-hex-shape::before,
+.jj2-manga-vitals .jj2-hex-frame {
+  display: none;
+}
+
+.jj2-manga-vitals .jj2-hex-corpo {
+  grid-template-rows: auto 6px auto;
+}
+
+.jj2-manga-vitals .jj2-hex-primary {
+  grid-template-columns: minmax(0, 1fr) auto max-content;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-manga-vitals .jj2-hex .jj2-hex-atual,
+.jj2-manga-vitals :is(.jj2-hex-divider, .jj2-hex-max) {
+  height: 18px;
+  font: 700 14px/18px JJ2Condensed, sans-serif;
+}
+
+.jj2-manga-vitals .jj2-hex-max { color: var(--jj2-muted); }
+
+.jj2-manga-vitals .jj2-hex[data-resource="hex-vida"] {
+  --hex-accent: #90c6a5;
+  --hex-sub-accent: #e5a0a1;
+}
+
+.jj2-manga-vitals .jj2-hex[data-resource="hex-energia"] {
+  --hex-accent: var(--jj2-purple);
+  --jj2-refinement-column: 56px;
+  --jj2-refinement-badge-size: 46px;
+
+  & .jj2-hex-shape {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--jj2-refinement-column);
+    gap: 4px 8px;
+  }
+
+  & .jj2-hex-heading {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto var(--jj2-refinement-column);
+    isolation: isolate;
+    background: color-mix(in srgb, var(--hex-accent) 10%, var(--jj2-manga-field));
+  }
+
+  & .jj2-hex-heading::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--jj2-refinement-column) + 5px) 0 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--hex-accent) 28%, var(--jj2-raised));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    pointer-events: none;
+  }
+
+  & .jj2-hex-heading .jj2-config { grid-column: 2; margin-inline-end: 10px; }
+  & .jj2-hex-accessory-title { grid-area: 1 / 3; text-align: center; }
+  & .jj2-hex-corpo { align-self: center; grid-template-rows: auto 6px; }
+
+  & .jj2-refine-compact { position: relative; }
+  & .jj2-refine-compact::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -4px;
+    width: 1px;
+    background: var(--jj2-manga-line);
+    pointer-events: none;
+  }
+
+  & .jj2-refine-compact .jj2-resource-heading { display: none; }
+
+  & .jj2-resource-current {
+    appearance: textfield;
+    /* The illustrated center sits slightly below and left of the image center. */
+    translate: -1px 2px;
+  }
+}
+
+.jj2-manga-vitals .jj2-refine-compact { justify-self: center; }
+.jj2-manga-vitals .jj2-stamina-emblem {
+  grid-column: 1 / -1;
+
+  & .jj2-resource-current {
+    /* Use the center of the illustrated interior with the stamina badge's own row height. */
+    translate: -1px 2px;
+  }
+}
+
+.jj2-manga-vitals .jj2-refine-compact .jj2-resource-heading {
+  display: flex;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-manga-vitals .jj2-resource-sigil:is([data-resource="refinement"], [data-resource="stamina"]) {
+  height: auto;
+  gap: 4px;
+
+  & .jj2-resource-values { flex: none; height: var(--jj2-refinement-badge-size, 48px); }
+  & .jj2-refine-sigil {
+    top: 0;
+    width: var(--jj2-refinement-badge-size, 46px);
+    height: var(--jj2-refinement-badge-size, 46px);
+  }
+  & .jj2-refine-sigil .jj2-aura-sigil {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff)
+      drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
+  }
+  & .jj2-resource-values > input {
+    top: 50%;
+    height: 20px;
+    color: #fff;
+    font-size: 16px;
+    line-height: 20px;
+    text-shadow: 0 1px 2px #000;
+  }
+}
+
+.jj2-manga-sheet[data-jj2-manga-palette="purple"] .jj2-manga-vitals .jj2-refine-sigil .jj2-aura-sigil {
+  content: url("../assets/ficha/badges-refinamento/estrategista.webp");
+}
+
+.jj2-manga-vitals .jj2-hex-meter {
+  height: 6px;
+  background: var(--jj2-manga-hover);
+}
+
+.jj2-manga-vitals .jj2-hex-meter-sub { height: 3px; margin-inline-start: 0; }
+
+.jj2-manga-vitals .jj2-hex-meter > span {
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, #ffffff40 3px 4px);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-tabs-nav {
+  position: absolute;
+  inset: 0 auto auto calc(100% + var(--jj2-tabs-gap));
+  width: var(--jj2-tabs-width);
+  max-height: 100%;
+  min-height: 0;
+  z-index: 1;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0 1px 3px;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet[data-jj2-tabs-dock="left"] .jj2-tabs-nav {
+  inset: 0 calc(100% + var(--jj2-tabs-gap)) auto auto;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet[data-jj2-tabs-dock="inside"] {
+  & .sheet-body {
+    grid-template-columns: minmax(0, 1fr) var(--jj2-tabs-width);
+    gap: 8px;
+  }
+
+  & .jj2-tabs-nav {
+    grid-area: 1 / 2;
+    position: static;
+  }
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-tabs-nav > .item {
+  padding: 0;
+  height: 35.7px;
+  border: 1px solid var(--jj2-manga-border);
+  background: var(--jj2-raised);
+  box-shadow: 1px 2px 0 var(--jj2-manga-press);
+  transform: none;
+}
+
+.jj2-manga-sheet .jj2-tabs-nav > .item svg { transform: none; }
+
+.jj2-manga-sheet .jj2-tabs-nav .jj2-manga-tab-icon {
+  width: 25.5px;
+  height: 25.5px;
+  border: 0;
+  object-fit: contain;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-tabs-nav > .item:is(:hover, .active) {
+  background: var(--jj2-purple);
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-tabs-nav > .item.active::before {
+  inset: 5px auto 5px 2px;
+  background: var(--jj2-manga-press);
+}
+
+@container jj2-manga-window (max-width: 540px) {
+  .dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet {
+    & .window-content .sheet-body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 7px;
+    }
+
+    & .window-content .jj2-tabs-nav {
+      grid-area: 1 / 1;
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      width: 100%;
+      overflow: visible;
+    }
+
+    & .window-content .main-content {
+      grid-area: 2 / 1;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 7px;
+    }
+
+    & .jj2-sidebar {
+      grid-area: 1 / 1;
+      max-block-size: min(180px, 22dvh);
+    }
+
+    & .jj2-sidebar .jj2-hero-art {
+      min-height: 0;
+      height: 76px;
+      aspect-ratio: auto;
+    }
+
+    & .jj2-sidebar .sidebar-collapser { padding: 0; }
+    & .sidebar-collapser svg { transform: rotate(90deg); }
+    &.sidebar-collapsed .sidebar-collapser { margin-block-end: 0; }
+    &.sidebar-collapsed .sidebar-collapser svg { transform: rotate(-90deg); }
+
+    & .jj2-attributes { grid-area: 2 / 1; }
+    & .tab-body { grid-area: 3 / 1; }
+  }
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .jj2-attributes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.jj2-manga-sheet .jj2-attributes .jj2-ability {
+  min-height: 67px;
+  clip-path: none;
+  border: 1px solid var(--jj2-manga-press);
+  background: var(--jj2-manga-dots), var(--jj2-raised);
+  box-shadow: 2px 3px 0 var(--jj2-manga-press);
+}
+
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="str"] { --ability-accent: #f2a5a8; }
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="dex"] { --ability-accent: #f4c386; }
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="con"] { --ability-accent: #a7d4b4; }
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="int"] { --ability-accent: #a2d8d4; }
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="wis"] { --ability-accent: #c8afea; }
+.jj2-manga-sheet :is(.jj2-ability, .jj2c-attribute)[data-ability="cha"] { --ability-accent: #eceb9e; }
+
+.jj2-manga-sheet .jj2-ability .jj2-ability-heading {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, #ffffff39 6px 7px) right / 24% 100% no-repeat, var(--ability-accent);
+  color: #201728;
+}
+
+.jj2-manga-sheet .jj2-ability > strong { color: var(--ability-accent); }
+
+.jj2-manga-sheet .jj2-ability .jj2-ability-label {
+  justify-content: space-between;
+  gap: 3px;
+  padding-inline: 4px;
+  background: var(--jj2-manga-field);
+  border-color: var(--jj2-manga-line);
+  color: var(--jj2-paper);
+  font-size: 10px;
+}
+
+.jj2-ability-base { display: none; }
+.jj2-manga-sheet .jj2-ability-base { display: inline; }
+.jj2-manga-sheet .jj2-ability-label > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jj2-manga-sheet .jj2-atributos-total {
+  --budget-accent: var(--jj2-manga-secondary);
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto minmax(48px, 1fr);
+  grid-template-rows: 23px;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 0 6px;
+  clip-path: none;
+  border-color: var(--jj2-manga-secondary-line, var(--jj2-manga-line));
+  background: var(--jj2-manga-secondary-field, var(--jj2-manga-field));
+  box-shadow: none;
+}
+
+.jj2-manga-sheet .jj2-atributos-total.excesso { --budget-accent: light-dark(#913b33, #e47768); }
+.jj2-manga-sheet .jj2-budget-value { min-height: 0; }
+.jj2-manga-sheet .jj2-budget-value strong { font-size: 16px; }
+.jj2-manga-sheet .jj2-budget-meter { height: 5px; padding: 0; }
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body > .jj2-summary.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  container: jj2-manga-summary / inline-size;
+}
+
+.jj2-manga-sheet .jj2-summary-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.jj2-manga-sheet .jj2-summary .jj2-panel {
+  background: var(--jj2-raised);
+  box-shadow: 3px 3px 0 var(--jj2-manga-press);
+}
+
+.jj2-manga-sheet .jj2-summary :is(.jj2-saves, .jj2-identity-grid, .jj2-combat-metrics) { margin: 0; }
+
+.jj2-manga-sheet .jj2-summary .jj2-saves {
+  padding: 0 6px 6px;
+  border: 1px solid var(--jj2-manga-border);
+}
+
+.jj2-manga-sheet .jj2-saves .jj2-saves-heading {
+  margin: 0 -6px 6px;
+  padding: 4px 8px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  background: var(--jj2-manga-band);
+}
+
+.jj2-manga-sheet .jj2-saves .jj2-proficiency-points {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.jj2-manga-sheet .jj2-saves .jj2-proficiency-points output {
+  min-width: 24px;
+  height: 20px;
+  font-size: 13px;
+}
+
+.jj2-manga-sheet .jj2-saves > ul { gap: 4px; }
+.jj2-manga-sheet .jj2-saves .jj2-rank-row {
+  min-height: 31px;
+  padding: 3px 4px;
+  gap: 2px 5px;
+  align-items: center;
+  background: var(--jj2-manga-field);
+  border: 1px solid var(--jj2-manga-line);
+}
+
+.jj2-manga-sheet .jj2-saves .jj2-rank-line { display: contents; }
+.jj2-manga-sheet .jj2-saves .jj2-rank-line > strong { grid-area: 1 / 2; height: 20px; }
+.jj2-manga-sheet .jj2-saves .jj2-rank-line > .jj2-dots { grid-area: 2 / 1 / 3 / -1; }
+.jj2-manga-sheet .jj2-saves .jj2-dot.selected > span {
+  box-shadow: 0 0 0 1px var(--jj2-ink), 0 0 0 2px var(--jj2-manga-secondary);
+}
+.jj2-manga-sheet .jj2-saves .jj2-rank-name a { overflow-wrap: anywhere; }
+.jj2-manga-sheet .jj2-identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body .jj2-summary .jj2-identity-grid {
+  --identity-label: var(--jj2-manga-label);
+
+  & :is(.jj2-main-style > .class, .jj2-origin-card, .jj2-identity-style) {
+    display: grid;
+    grid-template-rows: auto minmax(34px, 1fr);
+    align-items: center;
+    gap: 5px 7px;
+    min-height: 64px;
+    padding: 0 7px 6px;
+    border: 1px solid var(--identity-line, var(--jj2-manga-border)) !important;
+    border-inline-start: 2px solid var(--identity-accent) !important;
+    border-radius: 0;
+    background: var(--identity-dots, var(--jj2-manga-dots)), var(--identity-surface, var(--jj2-raised)) !important;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press) !important;
+  }
+
+  & :is(.jj2-main-style > .class, .jj2-origin-card, .jj2-identity-style)::after { content: none; }
+  & .jj2-main-style > .class {
+    grid-template-columns: 34px minmax(0, 1fr) 34px 24px;
+    max-width: none;
+  }
+  & .jj2-main-style .underlay { display: none; }
+  & .jj2-identity-style { grid-template-columns: 34px minmax(0, 1fr) 24px; }
+
+  & .jj2-origin-card {
+    --identity-accent: var(--jj2-manga-secondary);
+    --identity-label: color-mix(in srgb, var(--identity-accent) 46%, #f5eee1);
+    --identity-field: var(--jj2-manga-secondary-field);
+    --identity-surface: var(--jj2-manga-secondary-surface);
+    --identity-line: var(--jj2-manga-secondary-line);
+    --identity-dots: var(--jj2-manga-secondary-dots);
+    grid-template-columns: 34px minmax(0, 1fr) 18px;
+  }
+
+  & .jj2-manga-identity-heading {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    align-self: start;
+    min-height: 18px;
+    margin-inline: -7px;
+    padding-inline: 7px;
+    border-bottom: 1px solid var(--identity-line, var(--jj2-manga-line));
+    background: linear-gradient(112deg, var(--identity-label) 0 66%, transparent 66%),
+      repeating-linear-gradient(135deg, transparent 0 4px, var(--identity-line, var(--jj2-manga-line)) 4px 5px),
+      var(--identity-field, var(--jj2-manga-field));
+    color: #271f2b;
+    font: italic 700 11px/1 JJ2Condensed, sans-serif;
+    letter-spacing: .45px;
+    text-transform: uppercase;
+  }
+
+  & :is(.icons, .jj2-identity-icon) {
+    width: 34px;
+    height: 34px;
+    padding: 2px;
+    overflow: visible;
+    border: 1px solid var(--identity-accent);
+    border-radius: 0;
+    background: var(--identity-field, var(--jj2-manga-field));
+    color: var(--identity-accent);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+
+  & :is(.icons, .jj2-identity-icon) > img {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+
+  & .jj2-identity-icon > svg { width: 20px; height: 20px; }
+  & :is(.name-stacked, .jj2-origin-content) { gap: 2px; }
+  & :is(.jj2-main-style .title, .jj2-origin-content strong, .jj2-identity-style strong) {
+    color: var(--jj2-paper);
+    font: italic 700 16px/1.1 JJ2Condensed, sans-serif;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+  }
+
+  & .jj2-main-style .level {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    gap: 2px;
+    padding: 2px;
+    border-color: var(--jj2-manga-border) !important;
+    background: var(--jj2-manga-field) !important;
+    clip-path: none;
+  }
+
+  & .jj2-main-style .level > :is(span, select) { height: auto; }
+  & :is(.jj2-main-style, .jj2-identity-style) .jj2-config {
+    position: static;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 28px;
+    padding: 3px;
+    border: 1px solid var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--identity-accent);
+  }
+
+  & :is(.jj2-main-style, .jj2-identity-style) .jj2-config:is(:hover, :focus-visible),
+  & .jj2-origin-card:is(:hover, :focus-visible) { border-color: var(--identity-accent) !important; }
+  & .jj2-origin-card .jj2-identity-open { width: 18px; opacity: 1; }
+  & .jj2-identity-entry:has(> .jj2-identity-remove) .jj2-manga-identity-heading {
+    min-height: 29px;
+    padding-inline-end: 31px;
+  }
+}
+
+.jj2-manga-sheet .jj2-summary .jj2-combat-metrics {
+  gap: 7px;
+
+  & > :is(.jj2-metric-movement, .jj2-engagement) {
+    --metric-accent: var(--jj2-manga-secondary);
+    --metric-field: var(--jj2-manga-secondary-field);
+    --metric-line: var(--jj2-manga-secondary-line);
+  }
+
+  & > .jj2-metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 19px minmax(25px, 1fr) minmax(20px, auto);
+    height: auto;
+    min-height: 68px;
+    padding: 0 7px 4px;
+    border: 1px solid var(--metric-line, var(--jj2-manga-border));
+    background: var(--metric-field, var(--jj2-manga-field));
+    clip-path: none;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+
+  & > .jj2-metric::before {
+    width: 30px;
+    height: 18px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  }
+
+  & > .jj2-metric::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 25px;
+    width: 14px;
+    height: 18px;
+    clip-path: polygon(9px 0, 13px 0, 4px 100%, 0 100%);
+    background: var(--metric-accent);
+    pointer-events: none;
+  }
+
+  & > .jj2-metric > svg {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: start;
+    width: 13px;
+    height: 13px;
+    margin-inline-start: -2px;
+    color: var(--jj2-ink);
+  }
+
+  & :is(.jj2-metric > strong, .jj2-engagement > input) {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    min-height: 25px;
+    height: auto;
+    font-size: 25px;
+    text-shadow: none;
+  }
+
+  & .jj2-metric-movement > strong { flex-wrap: wrap; align-content: center; }
+  & .jj2-metric > strong small { align-self: baseline; margin: 0 0 0 3px; }
+  & .jj2-engagement > input {
+    width: min(100%, 5ch);
+    padding-inline: 3px;
+    margin-inline-start: -3px;
+    border-bottom-color: var(--metric-accent);
+    background: color-mix(in srgb, var(--metric-accent) 11%, transparent);
+    text-align: start;
+  }
+
+  & .jj2-metric > .jj2-config {
+    position: static;
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: 19px;
+    min-width: 0;
+    height: 19px;
+    padding: 2px;
+    border-color: var(--metric-line, var(--jj2-manga-line));
+    background: var(--metric-field, var(--jj2-manga-field));
+  }
+
+  & .jj2-metric > .jj2-metric-label {
+    display: block;
+    grid-area: 3 / 1 / 4 / -1;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--jj2-muted);
+    font-size: 10px;
+    text-align: start;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  & > button.jj2-metric:not(:disabled):hover {
+    border-color: var(--metric-accent);
+    background: color-mix(in srgb, var(--metric-accent) 12%, var(--metric-field, var(--jj2-manga-field)));
+  }
+  & > .jj2-metric:focus-within {
+    outline: 1px solid var(--metric-accent);
+    outline-offset: -3px;
+  }
+}
+
+@container jj2-manga-summary (max-width: 380px) {
+  .jj2-manga-sheet .jj2-summary .jj2-combat-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .jj2-manga-sheet .jj2-summary .jj2-combat-metrics > .jj2-metric { grid-column: span 2; }
+  .jj2-manga-sheet .jj2-summary .jj2-combat-metrics > :is(.jj2-engagement, .jj2-metric-technique-dc) { grid-column: span 3; }
+}
+
+.dnd5e2.sheet.actor.jj2-ruptura.jj2-manga-sheet .jj2-resistances {
+  --res-purple: var(--jj2-purple);
+  --res-green: var(--jj2-manga-resistance-positive);
+  --res-red: var(--jj2-manga-resistance-negative);
+  --res-gold: var(--jj2-manga-resistance-immune);
+  container: jj2-manga-resistances / inline-size;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--jj2-manga-border);
+  border-inline-start: 2px solid var(--jj2-purple);
+  background: var(--jj2-raised);
+  box-shadow: 3px 3px 0 var(--jj2-manga-press);
+
+  & .jj2-resistances-heading {
+    position: static;
+    display: block;
+    background: var(--jj2-manga-band);
+    border-bottom: 1px solid var(--jj2-manga-border);
+  }
+
+  & .jj2-resistances-heading h2 {
+    min-height: 32px;
+    width: fit-content;
+    padding: 5px 24px 5px 9px;
+    border: 0;
+    background: var(--jj2-manga-label);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    color: #261b30;
+    font-size: 16px;
+  }
+
+  & .jj2-resistances-heading svg { color: inherit; }
+
+  & .jj2-resistance-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    gap: 6px;
+    padding: 7px;
+  }
+
+  & :is(.jj2-resistance-row, .jj2-resistance-row.editing) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(16px, auto) minmax(23px, auto);
+    align-items: center;
+    gap: 3px;
+    padding: 0 6px 5px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--res-accent);
+    background: var(--jj2-manga-field);
+  }
+
+  & .jj2-resistance-row:not(.positive, .negative, .immune) { --res-accent: var(--jj2-manga-border); }
+
+  & .jj2-resistance-row:is(.positive, .negative, .immune) {
+    background: linear-gradient(105deg, color-mix(in srgb, var(--res-accent) 11%, transparent), transparent 70%), var(--jj2-manga-field);
+  }
+
+  & :is(.jj2-resistance-row, .jj2-resistance-row.editing) .jj2-resistance-name {
+    grid-area: 1 / 1;
+    display: flex;
+    gap: 5px;
+    height: auto;
+    min-width: 0;
+    margin-inline: -6px;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: linear-gradient(113deg, color-mix(in srgb, var(--res-accent) 14%, var(--jj2-raised)) 0 74%,
+      transparent 74%), var(--jj2-raised);
+  }
+
+  & .jj2-resistance-type-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--res-accent);
+  }
+
+  & .jj2-resistance-name h3 {
+    padding: 0;
+    color: var(--jj2-paper);
+    text-align: start;
+    font: 700 13px/1.15 JJ2Condensed, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.jj2-resistance-row, .jj2-resistance-row.editing) .jj2-resistance-meter {
+    grid-area: 2 / 1;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 3px;
+    height: auto;
+  }
+
+  & .jj2-resistance-left { --res-track: var(--res-red); }
+  & .jj2-resistance-right { --res-track: var(--res-green); }
+  & .jj2-resistance-half {
+    height: 4px;
+    background: var(--jj2-manga-resistance-track, color-mix(in srgb, var(--res-track) 30%, var(--jj2-manga-field)));
+  }
+  & .jj2-resistance-half::before {
+    top: -2px;
+    height: 8px;
+    background: var(--jj2-manga-resistance-track, color-mix(in srgb, var(--res-track) 45%, var(--jj2-manga-border)));
+  }
+  & .jj2-resistance-fill { top: 0; height: 100%; }
+
+  & .jj2-resistance-center {
+    width: auto;
+    height: auto;
+  }
+
+  & :is(.jj2-resistance-score, .jj2-resistance-center input) {
+    box-sizing: border-box;
+    min-width: 33px;
+    max-width: 76px;
+    padding: 3px 5px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-ink);
+    color: var(--jj2-muted);
+    text-align: center;
+    font: 700 14px/1.1 JJ2Condensed, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  & .jj2-resistance-row:is(.positive, .negative, .immune) :is(.jj2-resistance-score, .jj2-resistance-center input) {
+    border-color: color-mix(in srgb, var(--res-accent) 55%, transparent);
+    background: repeating-linear-gradient(135deg, transparent 0 4px, #ffffff09 4px 5px), var(--jj2-ink);
+    color: var(--res-accent);
+  }
+
+  & .immune .jj2-resistance-score { font-size: 11px; }
+
+  & .jj2-resistance-center input {
+    width: 46px;
+    height: 25px;
+    color: var(--jj2-paper);
+  }
+
+  & .jj2-resistance-immunity {
+    grid-area: 3 / 1;
+    justify-self: start;
+    color: var(--jj2-muted);
+    font-size: 11px;
+  }
+
+  & .jj2-resistance-immunity span { display: inline; }
+  & .jj2-resistance-immunity input {
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2-resistance-immunity input:checked {
+    border-color: var(--res-gold);
+    background: var(--jj2-manga-immunity-field);
+  }
+
+  & .jj2-resistance-keys {
+    margin: 0;
+    padding: 5px 8px;
+    border-top: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    font-size: 11px;
+  }
+}
+
+@container jj2-manga-resistances (max-width: 450px) {
+  .dnd5e2.sheet.actor.jj2-ruptura.jj2-manga-sheet .jj2-resistances .jj2-resistance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container jj2-manga-resistances (max-width: 265px) {
+  .dnd5e2.sheet.actor.jj2-ruptura.jj2-manga-sheet .jj2-resistances .jj2-resistance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tab titles for the native lists are shown in both manga palettes. */
+.jj2-manga-only-heading {
+  display: none;
+}
+
+.jj2-manga-sheet :is(
+  .jj2-manga-only-heading, .jj2-skills-heading, .jj2-effects-heading, .jj2-features-heading, .jj2-extras-heading,
+  .jj2-personalization > .jj2-page-heading, .jj2-feitico .jj2-feitico-heading
+) {
+  background: var(--jj2-manga-band);
+  border-color: var(--jj2-manga-border);
+  border-inline-start-color: var(--jj2-purple);
+  box-shadow: 3px 3px 0 var(--jj2-manga-press);
+}
+
+.jj2-manga-sheet .jj2-manga-only-heading {
+  display: flex;
+  margin-block-end: 12px;
+}
+
+.jj2-manga-sheet :is(.jj2-page-heading h2, .jj2-feitico-emblem) > .jj2-manga-tab-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  object-fit: contain;
+}
+
+.jj2-manga-sheet .window-content .jj2-extra-resources {
+  & .jj2-extras-heading { margin-block-end: 10px; }
+  & .jj2-extra-resource-grid { align-items: start; gap: 10px; }
+
+  & :is(.jj2-energia-reversa, .jj2-extra-fulgor) {
+    --resource-accent: var(--jj2-manga-secondary);
+    --resource-field: var(--jj2-manga-secondary-field);
+    --resource-surface: var(--jj2-manga-secondary-surface);
+    --resource-line: var(--jj2-manga-secondary-line);
+    --resource-band: var(--jj2-manga-secondary-band);
+  }
+
+  & .jj2-extra-card {
+    gap: 8px;
+    padding: 0 10px 10px;
+    border: 1px solid var(--resource-line, var(--jj2-manga-line));
+    border-inline-start: 3px solid var(--resource-accent);
+    background: var(--resource-surface, var(--jj2-raised));
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2-special-resource::before,
+  & .jj2-special-resource::after { content: none; }
+
+  & .jj2-extra-card > header {
+    min-height: 36px;
+    margin-inline: -10px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--resource-line, var(--jj2-manga-border));
+    background: linear-gradient(114deg, color-mix(in srgb, var(--resource-accent) 24%, var(--resource-surface, var(--jj2-raised)))
+      0 66%, transparent 66%), var(--resource-band, var(--jj2-manga-band));
+  }
+
+  & .jj2-extra-card h3 { font-size: 15px; }
+  & .jj2-extra-card-icon {
+    width: 26px;
+    height: 25px;
+    border: 1px solid var(--resource-line, var(--jj2-manga-line));
+    border-inline-start-color: var(--resource-accent);
+    background: var(--resource-field, var(--jj2-manga-field));
+    transform: none;
+  }
+  & .jj2-extra-card-icon svg { width: 16px; height: 16px; transform: none; }
+  & .jj2-extra-card .jj2-config:not(:disabled):hover { color: var(--resource-accent); }
+
+  & :is(.jj2-er-balance, .jj2-fulgor-status, .jj2-seis-state) {
+    min-height: 0;
+    margin: 0;
+    padding: 7px 8px;
+    border-inline-start: 2px solid var(--resource-accent);
+    background: var(--resource-field, var(--jj2-manga-field));
+  }
+
+  & .jj2-er-balance { align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+  & .jj2-er-balance > :is(strong, span),
+  & .jj2-er-uses .jj2-special-btn > b { color: var(--resource-accent); }
+  & .jj2-er-balance > strong { font-size: 32px; }
+  & .jj2-er-balance > strong small { color: var(--jj2-muted); font-size: 14px; }
+  & .jj2-er-balance > div strong { padding: 0; background: none; }
+  & .jj2-er-round { flex-wrap: wrap; gap: 4px; }
+  & .jj2-er-round i {
+    border-color: var(--resource-line, var(--jj2-manga-line));
+    background: var(--resource-field, var(--jj2-manga-field));
+  }
+  & .jj2-er-round i.used { background: var(--resource-accent); }
+  & .jj2-er-round strong { color: var(--jj2-paper); background: var(--resource-field, var(--jj2-manga-hover)); }
+  & .jj2-extra-counter { margin: 0; }
+  & .jj2-extra-activity { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+
+  & :is(.jj2-special-meter, .jj2-extra-meter) {
+    height: 7px;
+    border: 1px solid var(--resource-line, var(--jj2-manga-line));
+    background: var(--resource-field, var(--jj2-manga-hover));
+    transform: none;
+  }
+  & :is(.jj2-special-meter, .jj2-extra-meter) > span {
+    background: repeating-linear-gradient(105deg, transparent 0 24px, var(--resource-field, var(--jj2-manga-field)) 24px 26px),
+      var(--resource-accent);
+  }
+
+  & .jj2-fulgor-status strong { color: var(--jj2-muted); }
+  & .jj2-extra-fulgor.active {
+    box-shadow: 3px 3px 0 var(--jj2-manga-press), inset 0 0 28px color-mix(in srgb, var(--resource-accent) 10%, transparent);
+  }
+  & .jj2-extra-fulgor.active .jj2-fulgor-status {
+    background: color-mix(in srgb, var(--resource-accent) 14%, var(--resource-field, var(--jj2-manga-field)));
+  }
+  & .jj2-extra-fulgor.active .jj2-fulgor-status strong { color: var(--resource-accent); }
+
+  & .jj2-seis-emblem {
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-raised);
+  }
+  & .jj2-seis-olhos[data-mode="full"] .jj2-seis-emblem {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-rank-current);
+  }
+  & .jj2-seis-bonuses {
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2-seis-bonuses > div + div { border-inline-start-color: var(--jj2-manga-line); }
+  & .jj2-special-hint { min-height: 0; }
+
+  & .jj2-extra-card > footer { margin: 0; }
+  & :is(.jj2-extras-heading, .jj2-extra-card > footer) .jj2-action {
+    border-radius: 0;
+    background: var(--resource-field, var(--jj2-manga-field));
+  }
+  & .jj2-extras-heading .jj2-action { border-color: var(--jj2-manga-border); }
+  & .jj2-extra-card > footer .jj2-action[aria-pressed="true"] {
+    color: var(--jj2-ink);
+    background: var(--resource-accent);
+  }
+
+  & .jj2-special-resource .jj2-special-btn:not(.jj2-er-recover, [aria-pressed="true"]),
+  & .jj2-special-resource :is(.jj2-er-uses, .jj2-seis-modes) .jj2-special-btn:not([aria-pressed="true"]) {
+    border-color: var(--resource-line, var(--jj2-manga-line));
+    background: var(--resource-field, var(--jj2-manga-field));
+  }
+  & .jj2-special-resource .jj2-er-uses .jj2-special-btn[data-pontos="1"] {
+    background: color-mix(in srgb, var(--resource-accent) 12%, var(--resource-field, var(--jj2-manga-field)));
+  }
+  & .jj2-special-resource .jj2-er-recover {
+    border-color: var(--resource-accent);
+    background: var(--resource-accent);
+    color: var(--jj2-ink);
+    clip-path: none;
+  }
+  & .jj2-er-recover > :is(svg, b) { color: inherit; }
+  & .jj2-special-resource .jj2-er-recover:disabled {
+    border-color: var(--resource-line, var(--jj2-manga-line));
+    background: var(--resource-field, var(--jj2-manga-field));
+    color: var(--jj2-muted);
+    opacity: 1;
+  }
+  & :is(.jj2-action, .jj2-special-resource .jj2-special-btn):not(:disabled, .jj2-er-recover, [aria-pressed="true"]):hover {
+    border-color: var(--resource-accent, var(--jj2-purple));
+    background: color-mix(in srgb, var(--resource-accent, var(--jj2-purple)) 16%, var(--resource-field, var(--jj2-manga-field)));
+  }
+  & .jj2-special-resource .jj2-er-recover:not(:disabled):hover {
+    background: color-mix(in srgb, var(--resource-accent) 90%, var(--jj2-paper));
+  }
+}
+
+/* Lists keep the Foundry search, column sizing, expansion and item controls. */
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body
+  :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-skills, .jj2-effects-page)
+  :is(.items-section, .spellcasting.card, .encumbrance.card, .jj2-panel, .jj-conditions-section, .attunement, item-list-controls search) {
+  --dnd5e-inventory-border: 1px solid var(--jj2-manga-line);
+  --item-control-interactive-color: var(--jj2-purple);
+  /* The base 2.0 stylesheet sets these panel properties as important. */
+  background: var(--jj2-raised) !important;
+  border-color: var(--jj2-manga-line) !important;
+  border-inline-start-color: var(--jj2-purple) !important;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body
+  :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-effects-page)
+  :is(.items-section > .items-header, .spellcasting.card > .header, .jj-cond-header) {
+  background: var(--jj2-manga-band) !important;
+  border-bottom-color: var(--jj2-manga-border) !important;
+}
+
+.jj2-manga-sheet :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-effects-page) .items-header .item-header {
+  color: var(--jj2-muted);
+}
+
+.jj2-manga-sheet :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-effects-page) item-list-controls input::placeholder {
+  color: var(--jj2-muted);
+  opacity: 1;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body
+  :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-effects-page) .items-section .item-row:hover {
+  background: var(--jj2-manga-hover);
+}
+
+.jj2-manga-sheet :is([data-tab="spells"], [data-tab="inventory"], .jj2-features, .jj2-effects-page)
+  .item-row .name-stacked > .title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body :is([data-tab="spells"], [data-tab="inventory"]) {
+  & .items-header h3 { font-size: 15px; }
+  & .items-section .item:nth-child(odd) > .item-row:not(:hover, :focus-within) {
+    background: color-mix(in srgb, var(--jj2-manga-field) 58%, var(--jj2-raised));
+  }
+  & .items-section .item-row:focus-within { background: var(--jj2-manga-hover); }
+  & .items-section .item-row .item-image { border-color: var(--jj2-manga-line); border-radius: 0; }
+  & .items-section .item-description > .wrapper {
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--jj2-manga-field);
+  }
+  & .card .info > div {
+    min-width: 0;
+    border-inline-end-color: var(--jj2-manga-line);
+  }
+  & .card .info .label { color: var(--jj2-muted); text-align: center; }
+  & .card .info .value { color: var(--jj2-paper); font: 700 16px/1.15 JJ2Condensed, sans-serif; }
+}
+
+/* Techniques share the native inventory controls and column priorities. */
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body [data-tab="spells"] {
+  & > .jj2-manga-only-heading {
+    align-items: stretch;
+    min-height: 42px;
+    margin-block-end: 9px;
+    padding: 0 8px 0 0;
+  }
+
+  & > .jj2-manga-only-heading h2 {
+    padding: 5px 24px 5px 10px;
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    font-size: 20px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+
+  & > .jj2-manga-only-heading h2 svg { color: inherit; }
+  & .jj2-technique-dc-summary {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: 7px;
+    margin-inline-start: auto;
+    color: var(--jj2-paper);
+    font: 700 11px/1 JJ2Condensed, sans-serif;
+  }
+
+  & .jj2-technique-dc-summary output {
+    min-width: 28px;
+    padding: 4px 7px;
+    text-align: center;
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    font: italic 700 17px/1 JJ2Condensed, sans-serif;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+
+  & > .top {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block-end: 9px;
+  }
+
+  & > .top:not(:has(.spellcasting)) { display: none; }
+  & .spellcasting.card { flex: 1 1 13rem; min-width: 0; }
+  & .top > .spellcasting.card > .header {
+    min-height: 29px;
+    padding: 4px 8px;
+    border-bottom-color: var(--jj2-manga-line) !important;
+  }
+
+  & .spellcasting.card .header h3 { min-width: 0; overflow-wrap: anywhere; }
+  & .spellcasting.card .info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
+    gap: 4px;
+    padding: 5px;
+  }
+
+  & .spellcasting.card .info > div {
+    justify-content: center;
+    gap: 3px;
+    min-height: 39px;
+    padding: 4px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+
+  & .spellcasting.card .info > .save {
+    border-inline-start: 2px solid var(--jj2-manga-secondary);
+    background: var(--jj2-manga-secondary-field, var(--jj2-manga-rank-current));
+  }
+
+  & .inventory-element, & .spells-list { gap: 8px; }
+  & .inventory-element .middle item-list-controls search {
+    --filter-control-color: var(--jj2-muted);
+    --filter-control-active-color: var(--jj2-manga-secondary);
+    min-height: 38px;
+    background: linear-gradient(114deg, var(--jj2-manga-hover) 0 23%, transparent 23%), var(--jj2-manga-field) !important;
+    border-color: var(--jj2-manga-border) !important;
+    border-inline-start-color: var(--jj2-purple) !important;
+  }
+
+  & item-list-controls search .controls {
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    padding-inline: 5px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+  }
+
+  & item-list-controls search .filter-control:not([hidden]) {
+    min-width: 24px;
+    min-height: 25px;
+    border: 1px solid transparent;
+    border-radius: 0;
+  }
+
+  & item-list-controls search .filter-control.active {
+    border-color: var(--jj2-manga-secondary-line, var(--jj2-manga-line));
+    background: var(--jj2-manga-secondary-field, var(--jj2-raised));
+    color: var(--jj2-manga-secondary);
+  }
+
+  & :is(.filter-control, .item-control):focus-visible {
+    outline: 2px solid var(--jj2-manga-secondary);
+    outline-offset: -2px;
+  }
+
+  & .spells-list > .items-section.card {
+    --item-control-color: var(--jj2-muted);
+    --item-control-interactive-color: var(--jj2-paper);
+    --item-control-active-color: var(--jj2-manga-secondary);
+    margin: 0;
+    border-color: var(--jj2-manga-border) !important;
+    border-inline-start-color: var(--jj2-purple) !important;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press) !important;
+  }
+
+  & .spells-list > .items-section > .items-header {
+    min-height: 32px;
+    padding-block: 0;
+    background: var(--jj2-manga-band) !important;
+  }
+
+  & .items-section .items-header > h3 {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 4px 15px 4px 8px;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--jj2-purple) 18%, transparent)
+      calc(100% - 12px), transparent calc(100% - 12px));
+    font-size: 15px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  & .items-section .items-header .item-header {
+    min-width: 0;
+    padding-inline: 2px;
+    color: var(--jj2-paper);
+    overflow-wrap: anywhere;
+  }
+
+  & .items-section .item-list > .item > .item-row { min-height: 42px; }
+  & .items-section .item-row > .item-name {
+    min-width: 0;
+    gap: 6px;
+    padding: 4px 5px;
+  }
+
+  & .items-section .item-row .name-stacked { min-width: 0; }
+  & .items-section .item-row .name-stacked > .title {
+    color: var(--jj2-paper);
+    font: 700 15px/1.13 JJ2Condensed, sans-serif;
+  }
+
+  & .items-section .item-row .name-stacked > .subtitle {
+    color: var(--jj2-muted);
+    overflow-wrap: anywhere;
+  }
+
+  & .items-section .item-row .item-name > .item-image {
+    border-radius: 0;
+    background-color: var(--jj2-manga-field);
+  }
+
+  & .items-section .item-name > .concentration {
+    inset: 4px auto 4px 5px;
+    color: var(--jj2-manga-secondary);
+  }
+
+  & .items-section .item-name > .tags {
+    flex-wrap: wrap;
+    justify-content: end;
+    max-inline-size: min(40%, 68px);
+    gap: 3px;
+    opacity: 1;
+  }
+
+  & .items-section .item-name > .tags > span {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    --icon-size: 12px;
+    --icon-fill: var(--jj2-manga-secondary);
+  }
+
+  & .items-section .item-detail { color: var(--jj2-paper); }
+  & .items-section .item-detail.empty::after,
+  & .items-section .item-range .unit,
+  & .items-section .item-uses .max { color: var(--jj2-muted); }
+  & .items-section .item-roll .ability,
+  & .items-section .item-uses .separator,
+  & .items-section .item-uses i.fa-bolt { color: var(--jj2-manga-secondary); }
+
+  & .items-section .item-school { --icon-fill: var(--jj2-manga-secondary); }
+  & .items-section .item-row .item-range { font: 700 13px/1.1 JJ2Condensed, sans-serif; }
+  & .items-section .item-row .item-time .condensed {
+    max-inline-size: 100%;
+    padding: 3px 0;
+    color: var(--jj2-paper);
+    font-size: 11px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  & .items-section .item-roll .value {
+    min-width: 22px;
+    padding: 2px 3px;
+    border: 1px solid var(--jj2-manga-secondary-line, var(--jj2-manga-line));
+    background: var(--jj2-manga-secondary-field, var(--jj2-manga-field));
+    color: var(--jj2-paper);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .items-section .item-row > .item-controls {
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 3px;
+    padding: 3px 2px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+  }
+
+  & .items-section .item-row > .item-controls:has(> [data-action="edit"]) {
+    display: grid;
+    grid-template-columns: repeat(2, 24px);
+    justify-content: center;
+  }
+
+  & .items-section .item-controls > button {
+    position: static;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    min-width: 0;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+  }
+
+  & .items-section .item-controls:has(> [data-action="edit"]) > button { width: 24px; }
+  & .items-section .item-controls > button:not(:disabled):hover {
+    border-color: var(--jj2-manga-secondary);
+    color: var(--jj2-paper);
+  }
+
+  & .items-section .activity-row {
+    padding-inline-start: 17px;
+    border-color: var(--jj2-manga-line);
+  }
+
+  & .items-section .activity-row::before {
+    content: "";
+    inset: 0 auto auto 7px;
+    width: 8px;
+    height: 16px;
+    border-inline-start: 1px solid var(--jj2-manga-border);
+    border-block-end: 1px solid var(--jj2-manga-border);
+  }
+
+  & .items-section .activity-row .name-stacked > .title { font-size: 13px; }
+  & .items-section .item-description > .wrapper { margin-block-start: 0; }
+
+  & .jj2-techniques-empty {
+    margin: 8px 0 0;
+    padding: 12px 9px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-muted);
+  }
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body [data-tab="inventory"] {
+  & > .jj2-manga-only-heading {
+    min-height: 42px;
+    align-items: stretch;
+    padding: 0;
+  }
+
+  & > .jj2-manga-only-heading h2,
+  & .jj2-encumbrance-heading > span {
+    padding: 5px 24px 5px 10px;
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+
+  & > .jj2-manga-only-heading h2 { font-size: 20px; }
+  & > .jj2-manga-only-heading h2 svg { color: inherit; }
+
+  & .top { gap: 10px; }
+  & .encumbrance.card { flex: 1 1 13rem; min-width: 0; }
+  & .jj2-encumbrance-heading {
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+    font: italic 700 15px/1 JJ2Condensed, sans-serif;
+  }
+  & .jj2-encumbrance-heading > span { display: inline-block; }
+  & .encumbrance > .meter { min-height: 26px; margin: 7px 8px 0; border: 1px solid var(--jj2-manga-line); }
+  & .encumbrance .info {
+    gap: 5px;
+    padding: 6px 8px 8px;
+    background: transparent;
+  }
+  & .encumbrance .info > div {
+    justify-content: center;
+    gap: 2px;
+    min-height: 36px;
+    padding: 3px 4px;
+    border: 1px solid var(--jj2-manga-line);
+    border-block-start-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .encumbrance .info .value { font-size: 17px; }
+  & :is(.encumbrance, .containers) .meter {
+    background: var(--jj2-manga-field);
+    border-radius: 0;
+  }
+  & :is(.encumbrance, .containers) .meter.progress::before {
+    border: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 4px, var(--jj2-manga-line) 4px 5px),
+      color-mix(in srgb, var(--jj2-purple) 36%, var(--jj2-manga-field));
+    box-shadow: none;
+  }
+  & .encumbrance .meter .label { color: var(--jj2-paper); }
+  & .encumbrance .meter .label :is(.value, .max) { text-shadow: none; }
+  & .encumbrance .meter .label > i { color: var(--jj2-purple); }
+  & .containers:not(:has(.container)) { display: none; }
+  & .containers .container {
+    border: 1px solid var(--jj2-manga-border);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+  & .containers .container:is(:hover, :focus-within) { border-color: var(--jj2-purple); }
+  & .containers .container a img { border-radius: 0; }
+  & .containers .container .equipped {
+    border-color: var(--jj2-gold);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-gold);
+    box-shadow: none;
+  }
+  & section.currency {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-gold);
+    background: var(--jj2-manga-field);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+  & section.currency :is(.jj-yen-input, button[data-action="currency"]) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-variant-numeric: tabular-nums;
+  }
+  & section.currency button[data-action="currency"] {
+    margin: 0;
+    padding-inline: 8px;
+    border-inline-end: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+    color: var(--jj2-gold);
+  }
+  & section.currency button[data-action="currency"]:hover { background: var(--jj2-manga-hover); }
+  & section.currency :is(.jj-yen-input, button[data-action="currency"]):focus-visible {
+    outline: 1px solid var(--jj2-gold);
+    outline-offset: -2px;
+  }
+  & section.currency .jj-yen-input:focus { background: var(--jj2-manga-hover); }
+
+  & .inventory-element .middle { gap: 7px; }
+  & .middle :is(item-list-controls search, .attunement) { min-height: 36px; }
+  & item-list-controls search .controls {
+    gap: 2px;
+    padding-inline-start: 4px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+  }
+  & item-list-controls search .filter-control { min-width: 22px; min-height: 24px; }
+  & item-list-controls search .filter-control.active {
+    background: var(--jj2-manga-field);
+    color: var(--jj2-gold);
+  }
+  & .middle .attunement {
+    flex: none;
+    gap: 5px;
+    padding-inline: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .middle .attunement .value {
+    min-width: 20px;
+    padding: 3px 4px;
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    text-align: center;
+  }
+  & .middle .attunement input.max {
+    height: 22px;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+
+  & .items-section > .items-header { min-height: 36px; padding-block: 0; }
+  & .items-section > .items-header h3 {
+    align-self: stretch;
+    isolation: isolate;
+    padding: 5px 16px 5px 9px;
+    color: #261b30;
+    overflow-wrap: anywhere;
+  }
+  & .items-section > .items-header h3::before {
+    content: "";
+    position: absolute;
+    inset: 0 5px 0 0;
+    z-index: -1;
+    background: var(--jj2-manga-label);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    pointer-events: none;
+  }
+  & .items-header .item-header { color: var(--jj2-paper); }
+  & .items-section .item-list > .item { border-bottom-color: var(--jj2-manga-line); }
+}
+
+.jj2-manga-sheet .jj2-features {
+  & .jj2-features-heading .jj2-action { max-width: 100%; }
+  & item-list-controls search { margin-block-end: 8px; }
+  & .item-row .item-name :is(.title, .subtitle) { line-height: 1.25; }
+  & .item-row .item-name .title { font-size: 14px; }
+}
+
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body .jj2-personalization {
+  container: jj2-manga-personalization / inline-size;
+
+  &.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+  }
+
+  & > .jj2-page-heading {
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+
+  & > .jj2-page-heading h2 {
+    min-height: 42px;
+    max-width: 100%;
+    padding: 6px 24px 6px 10px;
+    background: var(--jj2-manga-label);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    color: #261b30;
+    font-size: 19px;
+  }
+
+  & > .jj2-page-heading h2 svg { color: inherit; }
+
+  & :is(.jj2-intensive-training, .jj2-physical-panel, .jj2-customization-panel) {
+    --personal-accent: var(--jj2-purple);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--jj2-manga-border);
+    border-inline-start: 2px solid var(--personal-accent);
+    background: var(--jj2-raised);
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2-intensive-training {
+    isolation: isolate;
+    grid-template-rows: minmax(42px, auto) auto;
+    gap: 8px;
+    padding: 0 8px 8px;
+  }
+
+  & .jj2-intensive-training::before {
+    content: "";
+    grid-area: 1 / 1 / 2 / -1;
+    z-index: -1;
+    align-self: stretch;
+    margin-inline: -8px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+    pointer-events: none;
+  }
+
+  & .jj2-training-title { gap: 7px; }
+  & .jj2-training-title strong { font-size: 16px; overflow-wrap: anywhere; }
+
+  & .jj2-training-title .jj2-training-emblem {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    clip-path: none;
+  }
+
+  & .jj2-training-title svg { width: 16px; height: 16px; }
+
+  & .jj2-training-bonuses { gap: 6px; }
+  & .jj2-training-bonuses > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 4px 7px;
+    border: 1px solid var(--training-line, var(--jj2-manga-line));
+    border-inline-start: 2px solid var(--training-accent);
+    background: var(--training-field, var(--jj2-manga-field));
+    white-space: normal;
+  }
+
+  & .jj2-training-bonuses > .jj2-training-refinement {
+    --training-accent: var(--jj2-manga-secondary);
+    --training-field: var(--jj2-manga-secondary-field);
+    --training-line: var(--jj2-manga-secondary-line);
+  }
+
+  & .jj2-training-bonuses small { color: var(--jj2-paper); font-size: 12px; overflow-wrap: anywhere; }
+  & .jj2-training-bonuses .jj2-config {
+    width: 24px;
+    height: 24px;
+    border-color: var(--training-line, var(--jj2-manga-line));
+    background: var(--training-field, var(--jj2-manga-field));
+  }
+
+  & .jj2-intensive-training > .jj2-action {
+    min-height: 28px;
+    border-color: var(--jj2-manga-secondary);
+    background: var(--jj2-manga-secondary);
+    color: var(--jj2-ink);
+    font: 700 12px/1 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+    clip-path: none;
+  }
+
+  & .jj2-intensive-training > .jj2-action:hover:not(:disabled) {
+    border-color: var(--jj2-paper);
+    background: var(--jj2-paper);
+  }
+
+  & .jj2-customization-panel[data-jj2-customization="jj-flaws"] { --personal-accent: var(--jj2-manga-resistance-negative); }
+  & .jj2-customization-panel[data-jj2-customization="jj-peculiarities"] { --personal-accent: var(--jj2-manga-secondary); }
+
+  & .jj2-customization-inventory { display: block; min-width: 0; }
+  & .jj2-customization-sections { display: grid; gap: 8px; }
+
+  & :is(.jj2-physical-panel > h3, .jj2-customization-heading) {
+    min-height: 36px;
+    margin: 0;
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: linear-gradient(112deg, color-mix(in srgb, var(--personal-accent) 16%, var(--jj2-raised))
+      0 58%, transparent 58%), var(--jj2-manga-band);
+  }
+
+  & :is(.jj2-physical-panel > h3, .jj2-customization-heading h3) {
+    gap: 6px;
+    min-width: 0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.jj2-physical-panel > h3, .jj2-customization-heading h3) svg {
+    width: 16px;
+    height: 16px;
+    color: var(--personal-accent);
+  }
+
+  & .jj2-physical-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 7px;
+  }
+
+  & .jj2-physical-fields > label {
+    gap: 0;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+
+  & .jj2-physical-fields > label > span:first-child {
+    padding: 4px 7px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: linear-gradient(110deg, var(--jj2-manga-hover) 0 82%, transparent 82%);
+    font-size: 10px;
+  }
+
+  & :is(.jj2-physical-fields input, .jj2-physical-value) {
+    min-height: 29px;
+    padding: 5px 7px;
+    border: 0;
+    background: none;
+    font: 700 13px/1.3 JJ2Condensed, sans-serif;
+  }
+
+  & .jj2-customization-heading { gap: 5px 7px; }
+  & .jj2-customization-heading h3 { flex: 1 1 120px; }
+  & .jj2-customization-count {
+    flex: none;
+    min-width: 28px;
+    padding: 3px 6px;
+    background: var(--personal-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .jj2-customization-heading .jj2-action {
+    min-height: 26px;
+    border: 1px solid var(--personal-accent);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    font-size: 11px;
+  }
+
+  & .jj2-customization-heading .jj2-action:hover:not(:disabled) {
+    background: var(--personal-accent);
+    color: var(--jj2-ink);
+  }
+
+  & .jj2-customization-items { gap: 5px; padding: 7px; }
+  & .jj2-customization-items > .jj2-customization-item {
+    min-width: 0;
+    margin: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start-color: var(--personal-accent);
+    background: var(--jj2-manga-field);
+  }
+
+  & .jj2-customization-item:focus-within { border-color: var(--personal-accent); }
+  & .jj2-customization-row { gap: 5px; }
+  & .jj2-customization-name {
+    justify-content: flex-start;
+    gap: 7px;
+    height: auto;
+    min-height: 32px;
+    padding-block: 2px;
+    border-radius: 0;
+  }
+  & .jj2-customization-name img {
+    width: 32px;
+    height: 32px;
+    padding: 2px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-raised);
+  }
+  & .jj2-customization-name strong { font: 700 14px/1.2 JJ2Condensed, sans-serif; }
+
+  & .jj2-customization-controls {
+    flex: none;
+    gap: 3px;
+    padding-inline-start: 4px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+  }
+  & .jj2-customization-controls button {
+    width: 25px;
+    height: 25px;
+    border-color: var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-raised);
+  }
+  & .jj2-customization-controls button:hover:not(:disabled) { color: var(--personal-accent); border-color: var(--personal-accent); }
+
+  & .jj2-customization-activities { margin: 5px 0 0; padding-block-start: 5px; border-top: 1px solid var(--jj2-manga-line); }
+  & .jj2-customization-activities button {
+    max-width: 100%;
+    min-height: 26px;
+    border-color: var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-raised);
+    font: 700 12px/1.2 JJ2Condensed, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .jj2-customization-activities svg { flex: none; color: var(--personal-accent); }
+  & .jj2-customization-item .item-summary { border-top-color: var(--jj2-manga-line); }
+
+  & .jj2-customization-empty {
+    grid-template-columns: 24px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 3px 8px;
+    margin: 7px;
+    padding: 7px 8px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    text-align: start;
+  }
+  & .jj2-customization-empty svg { grid-row: 1 / span 2; width: 20px; height: 20px; color: var(--personal-accent); }
+  & .jj2-customization-empty :is(span, small) { grid-column: 2; }
+  & .jj2-customization-empty small { font-size: 10px; }
+
+  & :is(input, button):focus-visible { outline: 1px solid var(--personal-accent, var(--jj2-purple)); outline-offset: 1px; }
+}
+
+@container jj2-manga-personalization (max-width: 390px) {
+  .dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body .jj2-personalization {
+    & .jj2-physical-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .jj2-training-bonuses { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+/* Inherited spell, rank track, and manifestation panels. */
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body > .jj2-feitico {
+  container: jj2-manga-feitico / inline-size;
+  gap: 10px;
+
+  & .jj2-feitico-heading {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 8px 10px;
+    border-radius: 0;
+    background: linear-gradient(114deg, var(--jj2-manga-hover) 0 60%, transparent 60%), var(--jj2-manga-band);
+  }
+
+  & .jj2-feitico-emblem {
+    width: 34px;
+    height: 42px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-purple);
+    transform: none;
+  }
+  & .jj2-feitico-emblem svg { width: 22px; height: 22px; }
+  & .feitico-name-field { gap: 4px; }
+  & .feitico-name-field label { color: var(--jj2-paper); font-size: 14px; }
+
+  & .feitico-name-input {
+    height: 32px;
+    border-color: var(--jj2-manga-line);
+    border-bottom-color: var(--jj2-purple);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    font-size: 21px;
+  }
+  & .feitico-molde-actions { flex-wrap: wrap; gap: 4px; padding-top: 4px; }
+
+  & .feitico-save-template-btn {
+    gap: 4px;
+    padding-inline: 7px;
+    color: var(--jj2-paper);
+    white-space: normal;
+  }
+  & .feitico-save-template-btn:last-child { color: var(--jj2-manga-secondary); }
+
+  & :is(.feitico-rank-panel, .feitico-slot-card) {
+    min-width: 0;
+    padding: 0 8px 8px;
+    border: 1px solid var(--jj2-manga-border);
+    border-inline-start: 2px solid var(--jj2-purple);
+    border-radius: 0;
+    background: var(--jj2-raised);
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .feitico-rank-current {
+    gap: 3px 9px;
+    margin: 0 -8px 7px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+  }
+  & .feitico-rank-label { font-weight: 700; }
+  & .feitico-rank-value {
+    color: var(--jj2-paper);
+    text-shadow: none;
+    overflow-wrap: anywhere;
+  }
+  & .feitico-rank-primary {
+    align-self: center;
+    padding: 2px 5px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-muted);
+    white-space: nowrap;
+  }
+
+  & .feitico-rank-track { grid-template-columns: repeat(auto-fit, minmax(min(100%, 64px), 1fr)); }
+  & .feitico-rank-node {
+    --rank-accent: var(--jj2-purple);
+    justify-content: flex-start;
+    padding: 5px 3px;
+    gap: 4px;
+    border: 1px solid var(--jj2-manga-line);
+    border-top: 2px solid var(--rank-accent);
+    background: var(--jj2-manga-field);
+  }
+  & .feitico-rank-node.current {
+    --rank-accent: var(--jj2-manga-secondary);
+    border-color: var(--rank-accent);
+    background: var(--jj2-manga-dots), var(--jj2-manga-rank-current);
+    transform: none;
+  }
+  & .feitico-rank-node.locked { opacity: 1; filter: none; }
+  & .feitico-rank-node.locked:not(.current) {
+    border-style: dashed;
+    border-top-width: 1px;
+  }
+  & .feitico-rank-node-reqs {
+    color: var(--rank-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  & .feitico-rank-node.current .feitico-rank-node-reqs { color: var(--rank-accent); }
+  & :is(.feitico-rank-node-name, .feitico-rank-ability) {
+    max-width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  & .feitico-slots { gap: 10px; }
+  & .feitico-slot-card {
+    --slot-accent: var(--jj2-purple);
+    gap: 7px;
+    border-inline-start-color: var(--slot-accent);
+  }
+  & .feitico-slot-card.blocked {
+    --slot-accent: var(--jj2-manga-vulnerable);
+    border-inline-start-color: var(--slot-accent);
+  }
+  & .feitico-slot-label-row {
+    margin-inline: -8px;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: linear-gradient(114deg, color-mix(in srgb, var(--slot-accent) 17%, var(--jj2-raised)) 0 62%,
+      transparent 62%), var(--jj2-manga-band);
+  }
+  & .feitico-slot-label { min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+  & .feitico-blocked-badge {
+    flex: none;
+    padding: 2px 4px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & :is(.feitico-blocked-badge, .jj2-feitico-lock, .feitico-req-chip.unmet .feitico-req-chip-status) {
+    color: var(--jj2-manga-vulnerable);
+  }
+  & .feitico-manif-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 5px 6px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & :is(.feitico-manif-row, .feitico-tecnica-chip):not(.blocked):is(:hover, :focus-within) {
+    border-color: var(--jj2-purple);
+  }
+  & .feitico-manif-info { min-width: 0; }
+  & :is(.feitico-manif-name, .feitico-manif-sub) { white-space: normal; overflow-wrap: anywhere; }
+  & .feitico-manif-portrait {
+    width: 40px;
+    height: 42px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-raised);
+  }
+  & .feitico-manif-portrait-edit svg { width: 16px; height: 16px; }
+
+  & .feitico-req-chips { gap: 4px; }
+  & :is(.feitico-req-chip, .feitico-req-level) {
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & .feitico-req-chip.met { box-shadow: none; }
+  & :is(.feitico-req-chip.met, .feitico-req-chip.unmet) .feitico-req-chip-status {
+    background: color-mix(in srgb, currentColor 14%, var(--jj2-manga-field));
+  }
+  & .feitico-req-chip.met .feitico-req-chip-status { color: var(--jj2-manga-resistance-positive); }
+  & .feitico-req-chip.unmet {
+    border-color: color-mix(in srgb, var(--jj2-manga-vulnerable) 55%, var(--jj2-manga-field));
+  }
+  & .feitico-req-level { width: 32px; }
+
+  & .feitico-manif-empty {
+    gap: 6px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .feitico-manif-empty > svg { width: 17px; height: 17px; color: var(--jj2-purple); }
+
+  & .feitico-tecnicas-row {
+    padding: 0 6px 6px;
+    gap: 6px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2-feitico-techniques-heading {
+    margin-inline: -6px;
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-band);
+  }
+  & .feitico-tecnicas-label { color: var(--jj2-paper); overflow-wrap: anywhere; }
+
+  & .feitico-tecnicas-cols {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 6px;
+  }
+  & .feitico-tecnicas-col:empty { display: none; }
+
+  & .feitico-tecnica-chip {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    padding: 5px;
+    border-color: var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--jj2-raised);
+  }
+  & .feitico-tecnica-chip.blocked {
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    border-inline-start-color: var(--jj2-manga-vulnerable);
+  }
+  & .feitico-tecnica-chip img { width: 26px; height: 28px; border-color: var(--jj2-manga-line); }
+  & .feitico-tecnica-chip-actions { grid-column: -2 / -1; }
+  & .feitico-tecnica-chip-actions button { width: 23px; height: 26px; min-height: 26px; padding: 3px; }
+  & .feitico-tecnica-chip-actions button svg { width: 13px; height: 13px; }
+  & .jj2-feitico-lock { display: grid; place-items: center; }
+
+  & :is(.feitico-save-template-btn, .feitico-action, .feitico-tecnica-chip-actions button,
+    .feitico-tecnica-add-chip, .feitico-manif-create-btn, .feitico-req-add-chip) {
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & button:not(:disabled):hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover);
+    color: var(--jj2-paper);
+  }
+  & button:is(.feitico-action-danger, [data-action="feitico-unassign-tecnica"]):not(:disabled):hover {
+    color: var(--jj2-manga-vulnerable);
+  }
+  & :is(input, button):focus-visible {
+    outline: 2px solid var(--jj2-manga-secondary);
+    outline-offset: 1px;
+  }
+  & .feitico-drop-zone:not(:is(.blocked, .blocked *)).drag-hover {
+    border-color: var(--jj2-manga-secondary);
+    background-color: color-mix(in srgb, var(--jj2-manga-secondary) 12%, var(--jj2-manga-field));
+    box-shadow: inset 0 0 0 1px var(--jj2-manga-secondary);
+  }
+}
+
+@container jj2-manga-feitico (min-width: 540px) {
+  .dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body > .jj2-feitico {
+    & .jj2-feitico-heading { grid-template-columns: 34px minmax(0, 1fr) auto; }
+    & .feitico-molde-actions { grid-column: auto; padding-top: 0; }
+  }
+}
+
+@container jj2-manga-feitico (max-width: 340px) {
+  .dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body > .jj2-feitico {
+    & .feitico-manif-row { grid-template-columns: 40px minmax(0, 1fr); }
+    & .feitico-manif-actions { grid-column: 1 / -1; justify-self: end; }
+    & .feitico-rank-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    & .feitico-tecnica-chip-actions { grid-column: 2 / -1; }
+  }
+}
+
+.jj2-manga-sheet .jj2-skills {
+  & .jj2-skills-points-count output { background: var(--jj2-purple); }
+
+  & .jj2-skill-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  & :is(.jj2-skill-group, .jj2-weapons-panel) { min-width: 0; padding: 0; }
+  & .jj2-weapons-panel { margin-block-start: 12px; }
+  & .jj2-weapons { margin: 0; padding: 0; }
+
+  & :is(.jj2-skill-group-heading, .jj2-weapons-panel > h2) {
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--jj2-manga-border);
+  }
+
+  & .jj2-skill-group-heading {
+    align-items: stretch;
+    padding-block: 0;
+    padding-inline-start: 0;
+    background: var(--jj2-manga-band);
+  }
+
+  & .jj2-skill-group-heading h3 {
+    padding: 5px 24px 5px 10px;
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    font-size: 16px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+
+  & .jj2-skill-group-heading h3 svg { color: inherit; }
+  & .jj2-skill-group-heading > span {
+    align-self: center;
+    color: var(--jj2-paper);
+    font-size: 9px;
+  }
+
+  & .jj2-weapons-panel > h2 { display: flex; align-items: center; background: var(--jj2-manga-band); }
+
+  & .jj2-proficiency-row {
+    grid-template-columns: 26px clamp(7.5rem, 31%, 11rem) minmax(42px, max-content) minmax(0, 1fr);
+    column-gap: 6px;
+    min-height: 44px;
+    padding: 4px 9px;
+    border-color: var(--jj2-manga-line);
+  }
+
+  & .jj2-proficiency-row:nth-child(odd) {
+    background: color-mix(in srgb, var(--jj2-manga-field) 58%, var(--jj2-raised));
+  }
+
+  & .jj2-proficiency-row:is(:hover, :focus-within) { background: var(--jj2-manga-hover); }
+
+  & .jj2-proficiency-icon {
+    width: 26px;
+    height: 26px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+
+  & .jj2-proficiency-row:has(.jj2-dot.selected) .jj2-proficiency-icon {
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-rank-current);
+  }
+
+  & .jj2-proficiency-icon svg { width: 16px; height: 16px; }
+
+  & .jj2-proficiency-info { gap: 3px; overflow-wrap: anywhere; }
+  & .jj2-proficiency-info > a { align-self: flex-start; }
+  & .jj2-proficiency-info > div { flex-wrap: wrap; gap: 3px; }
+  & .jj2-proficiency-info > div > span { border-color: var(--jj2-manga-line); }
+
+  & .jj2-proficiency-bonus {
+    min-width: 42px;
+    height: 27px;
+    padding-inline: 9px;
+    background: var(--jj2-purple);
+    font: italic 700 16px/1 JJ2Condensed, sans-serif;
+    filter: none;
+    text-shadow: none;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+
+  & .jj2-proficiency-bonus::before {
+    inset: 1px;
+    background: var(--jj2-manga-field);
+    clip-path: inherit;
+  }
+  & .jj2-proficiency-bonus::after { content: none; }
+
+  & .jj2-proficiency-progress {
+    padding: 0 3px;
+    border: 0;
+    border-inline: 1px solid var(--jj2-manga-line);
+    background: transparent;
+  }
+
+  & .jj2-proficiency-progress .jj2-dot::before { height: 2px; background: var(--jj2-manga-border); }
+  & .jj2-proficiency-progress .jj2-dot.filled::before { background: var(--jj2-purple); }
+  & .jj2-proficiency-progress .jj2-dot > span {
+    width: 13px;
+    height: 13px;
+    border-color: var(--jj2-manga-border);
+  }
+  & .jj2-proficiency-progress .jj2-dot.selected > span {
+    box-shadow: 0 0 0 2px var(--jj2-manga-field), 0 0 0 3px var(--jj2-manga-secondary);
+  }
+  & :is(.jj2-proficiency-info > a, .jj2-dot):focus-visible {
+    outline: 1px solid var(--jj2-manga-secondary);
+    outline-offset: 1px;
+  }
+  & .jj2-dot:focus-visible { outline-offset: -2px; }
+}
+
+/* Effects use the native list, with category rails and readable condition states. */
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-sheet .tab-body .jj2-effects-page {
+  --effect-secondary: var(--jj2-manga-secondary);
+  --effect-secondary-field: var(--jj2-manga-secondary-field, var(--jj2-manga-field));
+  --effect-secondary-surface: var(--jj2-manga-secondary-surface, var(--jj2-raised));
+  --effect-secondary-line: var(--jj2-manga-secondary-line, var(--jj2-manga-line));
+  --effect-secondary-band: var(--jj2-manga-secondary-band, var(--jj2-manga-band));
+  container: jj2-effects / inline-size;
+
+  & .jj2-effects-heading {
+    min-height: 42px;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 0 8px 0 0;
+  }
+
+  & .jj2-effects-heading h2 {
+    align-self: stretch;
+    min-height: 40px;
+    padding: 5px 33px 5px 10px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%);
+    background: var(--jj2-manga-label);
+    color: #261b30;
+    font-size: 20px;
+  }
+
+  & .jj2-effects-heading h2 svg { color: inherit; }
+  & .jj2-effects-heading output {
+    padding: 3px 8px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+    font-size: 17px;
+  }
+
+  & .jj2-fulgor-box {
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0 9px 9px;
+    border: 1px solid var(--effect-secondary-line);
+    border-inline-start: 3px solid var(--effect-secondary);
+    background: var(--effect-secondary-surface);
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2-fulgor-heading {
+    min-height: 35px;
+    gap: 7px;
+    margin-inline: -9px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--effect-secondary-line);
+    background: linear-gradient(112deg, color-mix(in srgb, var(--effect-secondary) 16%, transparent) 62%, transparent 62%),
+      var(--effect-secondary-band);
+    color: var(--effect-secondary);
+  }
+
+  & .jj2-fulgor-heading > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+  }
+
+  & .jj2-fulgor-heading h3 { font-size: 16px; }
+  & .jj2-fulgor-heading > svg {
+    box-sizing: content-box;
+    width: 15px;
+    height: 15px;
+    flex: none;
+    padding: 4px;
+    border: 1px solid var(--effect-secondary-line);
+    background: var(--effect-secondary-field);
+  }
+
+  & .jj2-fulgor-settings {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 6px;
+  }
+
+  & .jj2-fulgor-settings label {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 2px 6px;
+    padding: 5px 6px 5px 8px;
+    border: 1px solid var(--effect-secondary-line);
+    background: var(--effect-secondary-field);
+    color: var(--jj2-paper);
+    font-weight: 700;
+  }
+
+  & .jj2-fulgor-settings input {
+    grid-area: 1 / 2 / 3 / 3;
+    width: 100%;
+    height: 30px;
+    padding: 0 2px;
+    border: 1px solid var(--effect-secondary-line);
+    border-radius: 0;
+    background: var(--effect-secondary-surface);
+    color: var(--effect-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .jj2-fulgor-settings input:disabled { opacity: 1; }
+  & .jj2-fulgor-settings small { grid-column: 1; font-weight: 400; }
+  & .jj2-fulgor-hint { max-width: 70ch; font-size: 11px; }
+  & .jj2-fulgor-controls { gap: 5px; }
+  & .jj2-fulgor-box button {
+    border: 1px solid var(--effect-secondary-line);
+    border-radius: 0;
+    background: var(--effect-secondary-field);
+    color: var(--jj2-paper);
+  }
+
+  & .jj2-fulgor-box :is(.jj2-fulgor-testar, .jj2-fulgor-zona.active) {
+    border-color: var(--effect-secondary);
+    background: var(--effect-secondary);
+    color: var(--jj2-ink);
+  }
+
+  & .jj2-fulgor-box button:not(:disabled):hover { border-color: var(--effect-secondary); }
+  & .jj2-fulgor-box :is(.jj2-fulgor-testar, .jj2-fulgor-zona.active):not(:disabled):hover {
+    background: color-mix(in srgb, var(--effect-secondary) 86%, var(--jj2-paper));
+  }
+
+  & item-list-controls { margin-bottom: 8px; }
+  & item-list-controls > search {
+    --filter-control-color: var(--jj2-muted);
+    --filter-control-active-color: var(--effect-secondary);
+    min-height: 34px;
+    padding-inline: 7px;
+    border: 1px solid var(--jj2-manga-border) !important;
+    border-inline-start: 3px solid var(--jj2-purple) !important;
+    border-radius: 0;
+    background: var(--jj2-manga-field) !important;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press) !important;
+  }
+
+  & item-list-controls > search:focus-within { border-color: var(--jj2-purple) !important; }
+  & item-list-controls > search input {
+    min-width: 0;
+    color: var(--jj2-paper);
+    font-size: 12px;
+  }
+
+  & item-list-controls > search input::placeholder { color: var(--jj2-muted); }
+  & item-list-controls > search input:is(:hover, :focus-visible) { box-shadow: none; }
+
+  & .effects-list { gap: 8px; }
+  & .effects-list > .items-section[data-effect-type] {
+    --effect-state: var(--jj2-purple);
+    margin-bottom: 0;
+    border: 1px solid var(--jj2-manga-border) !important;
+    border-inline-start: 3px solid var(--effect-state) !important;
+    border-radius: 0;
+    background: var(--jj2-raised) !important;
+    box-shadow: 2px 2px 0 var(--jj2-manga-press) !important;
+  }
+
+  & .effects-list > .items-section[data-effect-type="passive"] {
+    --effect-state: var(--effect-secondary);
+    --effect-band: var(--effect-secondary-band);
+  }
+
+  & .effects-list > .items-section:is([data-effect-type="inactive"], [data-effect-type="suppressed"]) {
+    --effect-state: var(--jj2-muted);
+  }
+
+  & :is(.effects-list > .items-section > .items-header, .jj-cond-header) {
+    min-height: 34px;
+    padding: 5px 8px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--jj2-manga-line) !important;
+    background: linear-gradient(112deg, color-mix(in srgb, var(--effect-state, var(--jj2-purple)) 12%, transparent) 58%, transparent 58%),
+      var(--effect-band, var(--jj2-manga-band)) !important;
+  }
+
+  & .effects-list .items-header > h3,
+  & .jj-cond-header strong {
+    color: var(--jj2-paper) !important;
+    font: italic 700 15px/1.15 JJ2Condensed, sans-serif !important;
+    letter-spacing: .2px !important;
+  }
+
+  & .effects-list .item-list > .item { border-color: var(--jj2-manga-line); }
+  & .effects-list .item-list > .item:nth-child(even) {
+    background: color-mix(in srgb, var(--jj2-manga-field) 45%, var(--jj2-raised));
+  }
+
+  & .effects-list .item-row {
+    min-height: 43px;
+    gap: 7px;
+    padding: 4px 7px;
+  }
+
+  & .effects-list .item-row:is(:hover, :focus-within) { background: var(--jj2-manga-hover); }
+  & .effects-list .item-row > .effect-name { gap: 7px; }
+  & .effects-list .effect-name .title {
+    color: var(--jj2-paper);
+    font: 700 14px/1.2 JJ2Condensed, sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & .effects-list .item-image {
+    width: 30px;
+    height: 30px;
+    border-color: var(--jj2-manga-line);
+    background: light-dark(color-mix(in srgb, var(--jj2-paper) 82%, var(--jj2-raised)), var(--jj2-manga-field));
+  }
+
+  & .effects-list .effect-detail {
+    flex: 0 1 23%;
+    width: 23%;
+    min-width: 46px;
+    color: var(--jj2-muted);
+  }
+
+  & .effects-list .effect-detail.empty { flex-basis: 0; min-width: 0; }
+  & .effects-list .effect-source { color: var(--jj2-muted); }
+  & .effects-list .effect-source a { color: var(--effect-state); }
+  & .effects-list .duration.pill {
+    flex: none;
+    padding-inline: 4px;
+    border: 1px solid var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--effect-state);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .effects-list .effect-controls {
+    gap: 3px;
+    padding: 0;
+  }
+
+  & .effects-list .effect-controls button {
+    position: static;
+    width: 23px;
+    height: 26px;
+    padding: 3px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-muted);
+  }
+
+  & .effects-list .effect-controls button.active {
+    border-color: var(--effect-secondary-line);
+    background: var(--effect-secondary-field);
+    color: var(--effect-secondary);
+  }
+
+  & .effects-list .effect-controls button:not(:disabled):hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover);
+    color: var(--jj2-paper);
+  }
+
+  & .effects-list .effect-controls [data-action="delete"]:not(:disabled):hover {
+    border-color: var(--jj2-manga-resistance-negative);
+    color: var(--jj2-manga-resistance-negative);
+  }
+
+  & .effects-list .item-description > .wrapper {
+    border-top: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--effect-state);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+
+  & .effects-list .riders:not(:empty) {
+    margin-inline-start: 10px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+  }
+
+  & .jj-conditions-section {
+    margin: 12px 0 0;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  & .jj-cond-header { gap: 7px; }
+  & .jj-cond-custom-btn {
+    min-height: 25px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper) !important;
+  }
+
+  & .jj-cond-custom-btn svg { color: inherit !important; }
+  & .jj-cond-custom-btn:not(:disabled):hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover);
+  }
+
+  & .jj-cond-grupo + .jj-cond-grupo { border-color: var(--jj2-manga-line); }
+  & .jj-cond-grupo-titulo {
+    gap: 6px;
+    padding: 7px 8px 0;
+    color: var(--jj2-purple);
+    letter-spacing: .3px;
+  }
+
+  & .jj-cond-grupo-titulo::after {
+    background: linear-gradient(90deg, var(--jj2-manga-line), transparent);
+  }
+
+  & .jj-cond-grupo .jj-cond-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+    gap: 4px;
+    padding: 4px 8px 7px;
+  }
+
+  & .jj-cond-item {
+    min-height: 34px;
+    gap: 5px;
+    padding: 4px 5px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+
+  & .jj-cond-item > span { overflow-wrap: anywhere; }
+  & .jj-cond-item:not(.active, :disabled):hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover);
+  }
+
+  & .jj-cond-item.active,
+  & .jj-cond-item.active:not(:disabled):hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-rank-current);
+    color: var(--jj2-paper);
+    box-shadow: inset 2px 0 0 var(--jj2-purple);
+  }
+
+  & .jj-cond-item.active > svg { color: var(--jj2-purple); }
+  & .jj-cond-item > .jj2-condition-state {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border: 1px solid var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-ink);
+  }
+
+  & .jj-cond-item.active > .jj2-condition-state {
+    display: grid;
+    border-color: var(--jj2-purple);
+    background: var(--jj2-purple);
+  }
+
+  & .jj-cond-item:not(.active) > .jj2-condition-state svg { visibility: hidden; }
+  & .jj-cond-item .jj-cond-nivel {
+    min-width: 15px;
+    margin-left: 0;
+    padding-inline: 2px;
+    border: 1px solid var(--jj2-manga-line);
+    border-radius: 0;
+    background: var(--jj2-manga-field) !important;
+    color: var(--jj2-purple) !important;
+  }
+
+  & .jj-cond-item:disabled { opacity: 1; }
+  & .jj-cond-escapar {
+    width: calc(100% - 16px);
+    margin: 0 8px 7px;
+    border-color: var(--jj2-manga-border);
+    border-radius: 0;
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+
+  & .jj-cond-escapar:hover {
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover);
+  }
+
+  & :is(.jj-cond-item, .jj-cond-custom-btn, .jj-cond-escapar, .effect-controls button, .jj2-fulgor-box :is(button, input)):focus-visible {
+    outline: 2px solid var(--jj2-purple);
+    outline-offset: -2px;
+  }
+}
+
+@container jj2-effects (max-width: 420px) {
+  .jj2-manga-sheet .jj2-effects-page .effects-list .item-row > .effect-name { flex-wrap: wrap; }
+}
+
+/* Light palette for native actor controls and panels inherited from the 2.0 sheet. */
+.dnd5e2.sheet.actor.character.jj2-ruptura.jj2-manga-light {
+
+  & :is(input, select, textarea)::placeholder { color: var(--jj2-muted); }
+  & select option { color: var(--jj2-paper); background: var(--jj2-raised); }
+  & .jj2-level-number strong { text-shadow: none; }
+  & .jj2-portrait-switch { background: var(--jj2-manga-field); border-color: var(--jj2-manga-border); }
+  & .jj2-portrait-toggle input:checked + .jj2-portrait-switch::after { background: var(--jj2-ink); }
+
+  & :is(.jj2-nameplate .document-name, .jj2-ability > strong,
+    .jj2-budget-value strong, .jj2-skills .jj2-proficiency-bonus) { text-shadow: none; }
+  & .jj2-ability > strong { color: color-mix(in srgb, var(--ability-accent) 24%, var(--jj2-paper)); }
+  & .jj2-ability-stepper button { color: var(--jj2-purple); opacity: 1; }
+  & .jj2-ability-stepper button:disabled { opacity: .35; }
+  & .jj2-tabs-nav > .item:hover { color: var(--jj2-ink); }
+  & .jj2-tabs-nav > .item:focus-visible { outline-color: var(--jj2-gold); }
+
+  & :is(.jj2-action-core-disc, .jj2-shield-plate, .jj2-save-seal-outer) { fill: var(--jj2-manga-field); }
+  & .jj2-shield-inset { stroke: var(--jj2-manga-secondary); }
+  & .jj2-save-seal { color: var(--jj2-manga-border); }
+  & .jj2-save-seal-inner { stroke: var(--jj2-manga-border); }
+  & :is(.jj2-alternative-save-rank, .jj2-action-total span, .jj2-hex-max, .jj2-favorite-name strong) {
+    color: var(--jj2-muted);
+  }
+  & .jj2-saves .jj2-rank-line > strong { color: var(--jj2-paper); }
+  & .jj2-saves .jj2-rank-line > strong::before { background: var(--jj2-manga-field); }
+  & .jj2-dot > span { border-color: var(--jj2-manga-border); }
+  & .jj2-proficiency-progress .jj2-dot:not(.filled) > span { background: var(--jj2-manga-field); }
+  & .jj2-proficiency-bonus::before { background: var(--jj2-manga-field); border-color: var(--jj2-manga-border); }
+
+  & .jj2-budget-meter {
+    background: var(--jj2-manga-hover);
+  }
+
+  & .jj2-manga-vitals .jj2-hex[data-resource="hex-vida"] {
+    --hex-accent: var(--jj2-manga-resist);
+    --hex-sub-accent: var(--jj2-manga-vulnerable);
+  }
+  & .jj2-manga-vitals .jj2-hex[data-resource="hex-espirito"] {
+    --hex-accent: var(--jj2-purple);
+    --hex-sub-accent: #935386;
+  }
+
+  & :is(.jj2-resistance-keys summary, .jj2-resistance-keys code) { color: var(--jj2-purple); }
+
+  & .tab-body :is(.items-section, .jj2-panel, .spellcasting.card, .encumbrance.card,
+    .jj2-builder-entry, .jj2-training-config, .textbox, .jj-conditions-section, .classes .pill-lg,
+    item-list-controls search, .filter-element search, .attunement, .tab[data-tab="biography"] > .bottom) {
+    --dnd5e-inventory-border: 1px solid var(--jj2-manga-line);
+    --item-control-color: var(--jj2-muted);
+    --filter-control-color: var(--jj2-muted);
+    background: var(--jj2-raised) !important;
+    border-color: var(--jj2-manga-line) !important;
+    border-inline-start-color: var(--jj2-purple) !important;
+    box-shadow: 3px 3px 0 var(--jj2-manga-press) !important;
+  }
+
+  & .tab-body :is(.items-section > header, .items-section > .items-header, .spellcasting.card > .header, .jj-cond-header) {
+    background: var(--jj2-manga-band) !important;
+    border-bottom-color: var(--jj2-manga-border) !important;
+  }
+
+  & .tab-body .items-section .item-list > .item { border-color: var(--jj2-manga-line); }
+  & .tab-body :is(.items-header .item-header, .items-section .name-stacked .subtitle, .encumbrance .info .label) {
+    color: var(--jj2-muted);
+  }
+  & .tab-body :is(.classes .pill-lg .level, .jj2-identity-grid .jj2-main-style .level) {
+    background: var(--jj2-manga-field) !important;
+  }
+  & :is(.jj2-identity-grid :is(.icons, .jj2-identity-icon),
+    .tab-body .encumbrance .info, .tab-body .item-description > .wrapper,
+    .tab-body :is(.editor, prose-mirror, .textbox textarea)) {
+    background: var(--jj2-manga-field);
+    border-color: var(--jj2-manga-line);
+  }
+
+  & .window-content .jj2-action:not(.jj2-features-heading *, .jj2-personalization *, .jj2-extra-resources *) {
+    background: var(--jj2-manga-field);
+    border-color: var(--jj2-manga-line);
+  }
+
+}

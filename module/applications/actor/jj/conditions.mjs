@@ -9,9 +9,12 @@
  * A ficha 2.0 mostra só a versão 2.0 (cards agrupados por categoria);
  * a ficha 1.0 continua com a lista antiga.
  */
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { applyJJTextTooltips } from "./tooltips.mjs";
 import { legacy2ConditionIcon } from "./legacy2-condition-icons.mjs";
 import { acoesTetoEfetivo } from "./legacy2-sheet.mjs";
+import Ruleset from "../../../systems/ruleset.mjs";
+import { conditionRollAdvantages } from "../../../systems/legacy2-condition-rolls.mjs";
 import { sizeGrappleEffectImmune } from "../../../systems/legacy2-size.mjs";
 import { MODIFICADORES_MOVIMENTO } from "../../../systems/condicoes-dano.mjs";
 import { conditionSourceActorUuid } from "../../../systems/legacy2-condition-rolls.mjs";
@@ -29,7 +32,7 @@ import { temPeculiaridade, imunidadeCondicao } from "../../../systems/peculiarid
 export const MODIFICADORES_CONDICOES = {
   "jj-acelerado":    [{ key: "system.legacy2.actions.max", mode: 2, value: 2 }],
   "jj-atordoado":    [{ key: "system.legacy2.actions.max", mode: 2, value: -4 }],
-  "jj-concussao":    [{ key: "system.legacy2.actions.max", mode: 2, value: -2 }],
+  "jj-concussao":    [{ key: "system.legacy2.actions.max", mode: 2, value: -1 }],
   "jj-incapacitado": [{ key: "system.legacy2.actions.max", mode: 2, value: -2 }],
   "jj-sonolento":    [{ key: "system.legacy2.actions.max", mode: 2, value: -1 }],
   "jj-paralisado":   [{ key: "system.legacy2.actions.max", mode: 5, value: 0 }],
@@ -67,11 +70,11 @@ export const JJ_CONDITIONS = [
   { id: "jj-enfeiticado",     label: "Enfeitiçado",      icon: "fas fa-wand-sparkles",     desc: "Não pode atacar quem a enfeitiçou. Quem enfeitiçou tem vantagem em testes sociais.",                               reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.24HWsBJxkRfUj0It" },
   { id: "jj-enfurecido",      label: "Enfurecido",       icon: "fas fa-fire-flame-curved", desc: "Ataca fonte da fúria com desvantagem. Dano corpo-a-corpo +1d4. Dura 1 minuto.",                                   reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.IUGCnR8QkoGA6ctr" },
   { id: "jj-energia-esgotada",label: "Energia Esgotada", icon: "fas fa-battery-empty",     desc: "Não pode usar nenhuma habilidade ou técnica. Também está Letárgica.",                                              reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.S9EiUtSjRVrJqAK8" },
-  { id: "jj-estremecido",     label: "Estremecido",      icon: "fas fa-person-trembling",  desc: "Desvantagem em ataques. Não pode usar técnicas com concentração. Deslocamento custa 2×.",                          reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.sSPiyuksW97O34QI" },
-  { id: "jj-exausto",         label: "Exausto",          icon: "fas fa-tired",             desc: "−2 em rolagens d20. −1,5m de deslocamento. Acumulável até 6 níveis — clique: +1 nível; clique-direito: −1.",                                      reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.jUQ0Ojn7NsJcygkg" },
+  { id: "jj-estremecido",     label: "Estremecido",      icon: "fas fa-person-trembling",  desc: "Desvantagem em ataques. Não pode manter concentração (falha automática ao tentar). Deslocamento custa 2×. Técnicas custam +3 PA.",                          reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.sSPiyuksW97O34QI" },
+  { id: "jj-exausto",         label: "Exausto",          icon: "fas fa-tired",             desc: "−1 por nível nas rolagens d20 (máx. −5) e −2 m por nível no deslocamento (máx. −10). Nível 6: Energia Esgotada. Acumulável até 6 níveis — clique: +1 nível; clique-direito: −1.",                                      reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.jUQ0Ojn7NsJcygkg" },
   { id: "jj-envenenado",      label: "Envenenado",       icon: "fas fa-skull-crossbones",  desc: "Desvantagem em ataques e testes. Após 1 dia, Salv. CON CD 15 para encerrar.",                                     reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.64NP2kxSF8mfti6U" },
   { id: "jj-hipotermico",     label: "Hipotérmico",      icon: "fas fa-temperature-low",   desc: "Desvantagem em Salv. Agi, testes e ataques. Encerra com Medicina CD 10 ou Sobrev. CD 17.",                        reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.m27RYswlWudR9DFt" },
-  { id: "jj-impedido",        label: "Impedido",         icon: "fas fa-ban",               desc: "Deslocamento 0. Ataques contra têm vantagem; seus ataques têm desvantagem.",                                       reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.TY0bMiK70ov78CLz" },
+  { id: "jj-impedido",        label: "Impedido",         icon: "fas fa-ban",               desc: "Deslocamento 0. Sem ações com movimento. 2 desvantagens em ataques. Técnicas custam +4 PA. Escapar: teste de Atletismo na CD de remoção (12 + Força de quem impediu; 17 fixo em objetos e estruturas).",                                       reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.TY0bMiK70ov78CLz" },
   { id: "jj-incapacitado",    label: "Incapacitado",     icon: "fas fa-circle-xmark",      desc: "Não pode realizar ações ou reações.",                                                                               reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.fiVKmMfElwun0dCb" },
   { id: "jj-inconsciente",    label: "Inconsciente",     icon: "fas fa-moon",              desc: "Incapacitado, imóvel, sem ciência. Falha For/Agi. Ataques têm vantagem. Crit a 1,5m.",                            reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.k2u92af7x9UErMYA" },
   { id: "jj-invisivel",       label: "Invisível",        icon: "fas fa-ghost",             desc: "Impossível de ver sem técnicas especiais. Seus ataques têm vantagem; ataques contra têm desvantagem.",             reference: "Compendium.jujutsu-system.conteudo.JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.X9PdPvCaP6CZH6ez" },
@@ -114,7 +117,7 @@ export const JJ2_CONDITION_GROUPS = [
   { nome: "AÇÕES", desc: "Condições relacionadas aos Pontos de Ação do personagem.", condicoes: [
     { id: "jj-atordoado", label: "Atordoado", icon: "fas fa-stars", desc: "−4 Pontos de Ação. Deslocamento 3 m. Falha em For e Agi. Ataques têm vantagem.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.oqZQ2ajKLMQLIUE9" },
     { id: "jj-bebado", label: "Bêbado", icon: "fas fa-beer-mug-empty", desc: "Desvantagem em Testes e Salvaguardas de Agilidade. Sem ações com Reação. Encerra com Salv. CON.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.ucEuHySKUtbpHHVE" },
-    { id: "jj-concussao", label: "Concussão", icon: "fas fa-circle-exclamation", desc: "−2 Pontos de Ação. Desvantagem em testes e Salvaguardas de Agilidade.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.rXIVqoktPZpDzkeu" },
+    { id: "jj-concussao", label: "Concussão", icon: "fas fa-circle-exclamation", desc: "−1 Ponto de Ação. Desvantagem em testes e salvaguardas de Reflexo (Agilidade). Técnicas de aspecto ou memórias custam +3 PA.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.rXIVqoktPZpDzkeu" },
     { id: "jj-desorientado", label: "Desorientado", icon: "fas fa-arrows-spin", desc: "Consome 1 PA adicional em ações que usam PA.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.v3an1hjrqSTIVYRF" },
     { id: "jj-incapacitado", label: "Incapacitado", icon: "fas fa-circle-xmark", desc: "−2 Pontos de Ação. Consome 1 PA adicional em ações e técnicas com Reação.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.t2FWlx8UCukoyPAY" },
     { id: "jj-sonolento", label: "Sonolento", icon: "fas fa-bed", desc: "−1 Ponto de Ação. Desvantagem em Salv. Agi e Sab. Máx. 1 ataque ou técnica de dano.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.DPzjW24I9zyTVGDm" },
@@ -125,16 +128,16 @@ export const JJ2_CONDITION_GROUPS = [
     { id: "jj-desidratado", label: "Desidratado", icon: "fas fa-droplet-slash", desc: "Deslocamento ÷2. 1 nível de exaustão por hora e −1 Ponto de Ação no turno. Encerra com 500 ml de água.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.ta87A3Hi6qKbcfby" },
     { id: "jj-empoderado", label: "Empoderado", icon: "fas fa-fist-raised", desc: "Ataques corpo-a-corpo +1 passo. Não perde PA ao errar técnica. Imune a terreno difícil.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.j7PBrhnyA6S16YdE" },
     { id: "jj-energia-esgotada", label: "Energia Esgotada", icon: "fas fa-battery-empty", desc: "Não pode usar habilidades ou técnicas. Também está Letárgico.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.dzLhwYGLXaSph2NZ" },
-    { id: "jj-exausto", label: "Exausto", icon: "fas fa-tired", desc: "−2 em rolagens d20 e −1,5 m de deslocamento. Efeito Colateral reduz só 2 PA/nível. Acumulável até 6 níveis — clique: +1; clique-direito: −1.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.1NYdKYXZYPT3fXCH" },
+    { id: "jj-exausto", label: "Exausto", icon: "fas fa-tired", desc: "−1/nível nas rolagens d20 (máx. −5) e −2 m/nível no deslocamento (máx. −10). Efeito Colateral reduz só 2 PA/nível. Nível 6: Energia Esgotada. Acumulável até 6 — clique: +1; clique-direito: −1.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.1NYdKYXZYPT3fXCH" },
     { id: "jj-hipotermico", label: "Hipotérmico", icon: "fas fa-temperature-low", desc: "1 desvantagem em Salvaguardas e Testes de Agilidade e em jogadas de ataque. Trata com Medicina CD 10 ou Sobrevivência CD 17.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.Upq7sAxjKe0iRf4o" },
     { id: "jj-sufocado", label: "Sufocado", icon: "fas fa-lungs-virus", desc: "Sem palavras e desvantagem em Salv. Agi. Após 1 + mod. CON turnos, Teste CON CD 10 (+2/turno) ou desmaia.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.nhSU998IvHDrIhpZ" }
   ] },
   { nome: "MOVIMENTO", desc: "Condições relacionadas ao deslocamento do personagem.", condicoes: [
     { id: "jj-acelerado", label: "Acelerado", icon: "fas fa-forward-fast", desc: "+2 Pontos de Ação (máx. 8) e +10 m de deslocamento. Custo dobra com duração prolongada.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.wsnVHxfuvmLPXb9q" },
     { id: "jj-caido", label: "Caído", icon: "fas fa-person-falling", desc: "Só rasteja (1 m extra por metro). Desvantagem em ataques e ataques a distância contra ele têm... Encerra levantando com 1 Ação.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.oY0bnrEa1qpajUGM" },
-    { id: "jj-estremecido", label: "Estremecido", icon: "fas fa-person-trembling", desc: "Desvantagem em ataques, sem concentração e deslocamento custa 1,5 m extra.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.aVZzLjrVJCW8jOOK" },
-    { id: "jj-impedido", label: "Impedido", icon: "fas fa-ban", desc: "Sem ações com movimento; 1 desvantagem em ataques. Escapa com Atletismo na CD de remoção (12 + For ou 17 fixo).", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.KsXjzgsk9ue34GfF" },
-    { id: "jj-lento", label: "Lento", icon: "fas fa-person-walking-with-cane", desc: "−10 m de deslocamento no turno e 1 m extra de custo por metro.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.3EJ9bs9STptwXPb9" },
+    { id: "jj-estremecido", label: "Estremecido", icon: "fas fa-person-trembling", desc: "Desvantagem em ataques; não pode manter concentração (falha automática); deslocamento custa o dobro; técnicas custam +3 PA.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.aVZzLjrVJCW8jOOK" },
+    { id: "jj-impedido", label: "Impedido", icon: "fas fa-ban", desc: "Sem ações com movimento; 2 desvantagens em ataques; técnicas +4 PA. Escapa com Atletismo na CD de remoção (12 + Força de quem impediu, ou 17 fixo).", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.KsXjzgsk9ue34GfF" },
+    { id: "jj-lento", label: "Lento", icon: "fas fa-person-walking-with-cane", desc: "−8 m de deslocamento no turno e custo dobrado por metro; técnicas custam +3 PA.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.3EJ9bs9STptwXPb9" },
     { id: "jj-voando", label: "Voando", icon: "fas fa-dove", desc: "Movimento de voo igual ao padrão. Só pode ser alvejado a distância ou por voadores.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.BtU6X5YifQ1uVGPl" },
     { id: "jj-letargico", label: "Letárgico", icon: "fas fa-person-walking", desc: "Deslocamento ÷2 e dano de ataques ÷2 (exceto armas de fogo).", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.5BLuQfwPZzgkG3l9" },
     { id: "jj-pesado", label: "Pesado", icon: "fas fa-weight-hanging", desc: "Deslocamento ÷2 e desvantagem em ataques corpo-a-corpo.", reference: "JournalEntry.ZI4IYTRv7YQVnMpf.JournalEntryPage.0VeVeEoqu054mdYO" }
@@ -225,7 +228,7 @@ export async function applyGameCondition(actor, condId, { origin, duration, star
     if (sourceActor) await existing.update({ origin, "flags.jujutsu-system.conditionSourceActor": sourceActor });
     if (condId === "jj-exausto") {
       const level = Math.min(6, (Number(existing.getFlag?.("jujutsu-system", "exaustoNivel")) || 1) + 1);
-      await existing.update({ changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -1.5 * level }],
+      await existing.update({ changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -2 * Math.min(level, 5) }],
         "flags.jujutsu-system.exaustoNivel": level });
     }
     return true;
@@ -237,6 +240,7 @@ export async function applyGameCondition(actor, condId, { origin, duration, star
     flags: { "jujutsu-system": { ...flags, isJujutsuCondition: true, ...(sourceActor ? { conditionSourceActor: sourceActor } : {}),
       ...(condId === "jj-exausto" ? { exaustoNivel: 1 } : {}) } }
   }]);
+  if ( condId === "jj-estremecido" ) await quebrarConcentracao(actor);
   if (condId === "jj-desidratado") {
     await actor.setFlag("jujutsu-system", "desidratadoDesde", Math.floor(game.time?.worldTime ?? 0));
     await actor.setFlag("jujutsu-system", "desidratadoHoras", 0);
@@ -255,6 +259,13 @@ export async function applyGameCondition(actor, condId, { origin, duration, star
  * lancaria "ActiveEffect does not exist".
  */
 const remocoesEmCurso = new WeakSet();
+/** Estremecido não pode manter concentração: encerra a concentração atual. */
+async function quebrarConcentracao(actor) {
+  const efeitos = [...(actor.concentration?.effects ?? [])];
+  for ( const efeito of efeitos ) await actor.endConcentration?.(efeito.id);
+  if ( efeitos.length ) ui.notifications.info(`${actor.name} perdeu a concentração (Estremecido).`);
+}
+
 async function apagarEfeitoSemCorrida(actor, efeito) {
   if ( !efeito ) return;
   if ( remocoesEmCurso.has(efeito) ) return; // outro clique já está removendo
@@ -318,7 +329,7 @@ export function injectJJConditions(element, actor) {
   /* ── Condições de Movimento: deslocamento ───────────────────────────────────
    * ÷2: Desidratado, Estremecido (custo dobrado), Letárgico e Pesado ·
    * ÷4: Caído (só rastejar com custo dobrado) · 0: Agarrado e Impedido ·
-   * fixo 3 m: Atordoado · −10 m: Lento · −1,5 m: Exausto. */
+   * fixo 3 m: Atordoado · −10 m: Lento · −2 m/nível: Exausto (máx. −10). */
 
 
   /* ── Preservar a posição de scroll ao ligar/desligar uma condição ─────────
@@ -390,7 +401,12 @@ export function injectJJConditions(element, actor) {
     <div class="jj-cond-grupo" data-grupo="${grupo.nome}">
       <div class="jj-cond-grupo-titulo" data-tooltip="${grupo.desc}" data-tooltip-direction="UP">${grupo.nome}</div>
       <div class="jj-cond-grid">${grupo.condicoes.map(itemHTML).join("")}</div>
-    </div>`).join("")}` : `
+    </div>`).join("")}
+    ${actor.isOwner !== false && activeStatuses.has("jj-impedido") ? `
+    <button type="button" class="jj-cond-escapar ${donoEditor ? "always-interactive" : ""}" data-acao-escapar
+      data-tooltip="Ação “Escapar”: teste de Atletismo contra a CD de remoção (12 + Força de quem impediu; 17 fixo em objetos e estruturas). Em caso de sucesso, a condição Impedido é removida." data-tooltip-direction="UP">
+      <i class="fas fa-person-running"></i> Escapar (Atletismo)
+    </button>` : ""}` : `
     <div class="jj-cond-header">
       <span>Condições</span>
       <button class="jj-cond-custom-btn" title="Condição customizada">
@@ -430,15 +446,16 @@ export function injectJJConditions(element, actor) {
         return;
       }
       const scroll = guardarScroll();
-      // Exausto: ACUMULÁVEL — cada clique adiciona +1 nível (máx. 6),
-      // −1,5 m de deslocamento por nível.
+      // Exausto: ACUMULÁVEL — cada clique adiciona +1 nível (máx. 6):
+      // −1 nas rolagens d20 e −2 m de deslocamento por nível (penalidades
+      // param no nível 5; nível 6 = Energia Esgotada).
       if ( condId === "jj-exausto" && isActive ) {
         const existente = actor.effects.find(e => e.statuses?.has(condId));
         const nivel = Number(existente?.getFlag?.("jujutsu-system", "exaustoNivel") ?? 1);
         if ( nivel >= 6 ) { ui.notifications.info("Exausto já está no máximo de 6 níveis."); return; }
         const novoNivel = nivel + 1;
         await existente.update({
-          changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -(1.5 * novoNivel) }],
+          changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -(2 * Math.min(novoNivel, 5)) }],
           "flags.jujutsu-system.exaustoNivel": novoNivel
         });
         return;
@@ -451,13 +468,15 @@ export function injectJJConditions(element, actor) {
           changes:  cambiosCondicao(condId),
           flags:    { "jujutsu-system": { isJujutsuCondition: true, ...(condId === "jj-exausto" ? { exaustoNivel: 1 } : {}) } }
         }]);
+        // Estremecido: não pode manter concentração — quebra a atual.
+        if ( condId === "jj-estremecido" ) await quebrarConcentracao(actor);
         // Desidratado: inicia a contagem de horas para a exaustão (1/hora).
         if ( condId === "jj-desidratado" ) {
           await actor.setFlag("jujutsu-system", "desidratadoDesde", Math.floor(game.time?.worldTime ?? 0));
           await actor.setFlag("jujutsu-system", "desidratadoHoras", 0);
         }
         // Condição de Ação: as ações atuais caem pro teto imediatamente
-        // (Paralisado zera; Atordoado −4; Concussão/Incapacitado −2; Sonolento −1).
+        // (Paralisado zera; Atordoado −4; Incapacitado −2; Concussão −1; Sonolento −1).
         if ( MODIFICADORES_CONDICOES[condId] ) {
           const current = Number(actor.system?.legacy2?.actions?.value) || 0;
           await actor.update({ "system.legacy2.actions.value": Math.min(current, acoesTetoEfetivo(actor)) });
@@ -488,20 +507,49 @@ export function injectJJConditions(element, actor) {
         const novoNivel = nivel - 1;
         if ( novoNivel <= 0 ) await apagarEfeitoSemCorrida(actor, existente);
         else await existente.update({
-          changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -(1.5 * novoNivel) }],
+          changes: [{ key: "system.attributes.movement.walk", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: -(2 * Math.min(novoNivel, 5)) }],
           "flags.jujutsu-system.exaustoNivel": novoNivel
         });
       });
     });
   });
 
+  // Impedido: ação "Escapar" — teste de Atletismo contra a CD de remoção
+  // (12 + Força de quem aplicou a condição; 17 fixo para objetos/estruturas).
+  section.querySelectorAll("[data-acao-escapar]").forEach(btn => btn.addEventListener("click", async () => {
+    if ( modern && actor.isOwner === false ) return;
+    const efeito = actor.effects.find(e => e.statuses?.has("jj-impedido"));
+    if ( !efeito ) return;
+    const referencia = efeito.flags?.["jujutsu-system"]?.conditionSourceActor ?? efeito.origin ?? "";
+    const origem = referencia ? globalThis.fromUuidSync?.(referencia, { strict: false }) : null;
+    const atorOrigem = origem?.documentName === "Actor" ? origem
+      : (origem?.parent?.documentName === "Actor" ? origem.parent : (origem?.actor ?? null));
+    const valido = !!atorOrigem && ["character", "npc"].includes(atorOrigem.type);
+    const cd = valido ? 12 + (Number(atorOrigem.system?.abilities?.str?.value) || 0) : 17;
+    const fonte = valido ? atorOrigem.name : "objetos e estruturas";
+    const forca = Number(actor.system?.abilities?.str?.value) || 0;
+    const degrau = Number(actor.system?.legacy2?.skills?.ath) || 0;
+    const { vantagens, desvantagens } = conditionRollAdvantages(actor, { kind: "check", ability: "str", skill: "ath" });
+    const net = Ruleset.netAdvantageBonus(vantagens, desvantagens);
+    const rolagem = new Roll(`1d20 + ${forca} + ${degrau} + ${net}`);
+    await rolagem.evaluate();
+    const sucesso = rolagem.total >= cd;
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      flavor: `<strong>Escapar</strong> (Atletismo) — CD ${cd} (${fonte})`,
+      content: sucesso ? `<p>${actor.name} se liberta!</p>` : `<p>${actor.name} continua Impedido.</p>`,
+      rolls: [rolagem]
+    });
+    if ( sucesso ) await apagarEfeitoSemCorrida(actor, efeito);
+  }));
+
   // Botão condição customizada
   section.querySelector(".jj-cond-custom-btn").addEventListener("click", async () => {
     if ( modern && actor.isOwner === false ) return;
-    const name = await foundry.applications.api.DialogV2.wait({
+    const name = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
       window: { title: "Condição Customizada" },
       content: `<div style="padding:8px 0">
-        <label style="display:block;margin-bottom:6px;font-size:12px;color:#aaa">Nome:</label>
+        <label style="display:block;margin-bottom:6px;font-size:12px;color:var(--jj2-manga-dialog-muted, #aaa)">Nome:</label>
         <input type="text" id="jj-custom-cond" placeholder="Ex: Marcado, Maldito..." style="width:100%">
       </div>`,
       buttons: [
@@ -519,7 +567,7 @@ export function injectJJConditions(element, actor) {
       ],
       rejectClose: false,
       close: () => null
-    });
+    }));
     if ( !name ) return;
     guardarScroll();
     await actor.createEmbeddedDocuments("ActiveEffect", [{

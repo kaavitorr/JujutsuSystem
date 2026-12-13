@@ -1,4 +1,4 @@
-/** Classification of existence defines NPC life and actions, independently of its profiles. */
+/** Classification of existence defines NPC life, Spirit and actions, independently of its profiles. */
 export const NPC_CLASSIFICATIONS = Object.freeze({
   lacaio: Object.freeze({ label: "Lacaio", hpMultiplier: 0.5, actions: 4 }),
   normal: Object.freeze({ label: "Normal", hpMultiplier: 1, actions: 6 }),

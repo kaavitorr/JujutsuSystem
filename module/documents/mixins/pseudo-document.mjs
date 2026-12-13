@@ -1,4 +1,5 @@
 import CreateDocumentDialog from "../../applications/create-document-dialog.mjs";
+import { withMangaDialog } from "../../applications/shared/manga-dialog-theme.mjs";
 import EmbeddableDocumentMixin from "./embeddable.mjs";
 
 const COPIED_METHODS = [
@@ -283,7 +284,7 @@ export default function PseudoDocumentMixin(Base) {
         yes: { callback: this.delete.bind(this) }
       }, options);
       if ( sheet ) return sheet._confirmDialog(config);
-      return foundry.applications.api.DialogV2.confirm(config);
+      return foundry.applications.api.DialogV2.confirm(withMangaDialog(this.item, config));
     }
 
     /* -------------------------------------------- */

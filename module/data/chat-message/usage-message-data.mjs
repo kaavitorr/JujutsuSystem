@@ -4,6 +4,7 @@ import SourceReferenceField from "./fields/source-reference-field.mjs";
 import TargetsField from "./fields/targets-field.mjs";
 import { alternativeSavesEnabled, alternativeSaveDefinition } from "../../systems/legacy2-alternative-saves.mjs";
 import { conditionButtonAvailable, conditionChatButtons } from "../../systems/activity-conditions.mjs";
+import { isCombatChatCard, isHubCombatChatEnabled } from "../../applications/actor/jj/combat-chat-card.mjs";
 
 const {
   ArrayField, BooleanField, DocumentIdField, HTMLField, NumberField, ObjectField, SchemaField, StringField
@@ -227,7 +228,8 @@ export default class UsageMessageData extends ItemMessageData {
       this._prepareButtonGroups(context);
     }
     if ( this.activity.name ) context.subtitle = this.activity.name;
-    if ( game.settings.get("jujutsu-system", "chatCardSummary") ) {
+    if ( game.settings.get("jujutsu-system", "chatCardSummary")
+      && !(this.parent.isContentVisible && isHubCombatChatEnabled() && isCombatChatCard(this.parent)) ) {
       context.summaries = (await Promise.all(this.parent.getAssociatedRolls()
         .filter(m => m.visible)
         .map(async m => {
@@ -275,6 +277,8 @@ export default class UsageMessageData extends ItemMessageData {
         hidden = (visibility === "gm") && !game.user.isGM;
         hidden ||= !isCreator || activity?.shouldHideChatButton(button, this.parent);
       }
+      if ( ["rollAttack", "rollDamage"].includes(action) && this.parent.flags?.["jujutsu-system"]?.combatCard
+        && isCombatChatCard(this.parent) ) hidden ||= !game.user.isGM && !this.actor?.isOwner;
       if (action === "rollConditionSave") {
         hidden ||= !conditionButtonAvailable(this.parent);
         const current = conditionChatButtons(this.parent.flags?.["jujutsu-system"]?.activityConditions)

@@ -1,3 +1,4 @@
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 
 /**
@@ -173,12 +174,12 @@ export async function chooseJJScale({ actor, activity, baseLabel = "" }) {
   // Sem escala configurada ou sem incrementos possíveis → segue sem diálogo
   if ( !data.available || data.maxIncrementos <= 0 ) return { incrementos: 0 };
 
-  const escolha = await foundry.applications.api.DialogV2.wait({
+  const escolha = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title: "⚡ Escala de Energia" },
     content: `
-      <div style="padding:8px 0; font-size:13px; color:#ccc; line-height:1.6;">
+      <div style="padding:8px 0; font-size:13px; color:var(--jj2-manga-dialog-text, #ccc); line-height:1.6;">
         <p style="margin:0 0 8px;">Gastar ${data.poolLabel} para escalar (cada ${data.cost} = +${data.formula})?</p>
-        <p style="margin:0 0 6px; font-size:12px; color:#aaa;">
+        <p style="margin:0 0 6px; font-size:12px; color:var(--jj2-manga-dialog-muted, #aaa);">
           ${data.poolLabel} disponível: <strong>${data.disponivel}</strong>
           ${data.maxPA > 0 ? `&nbsp;|&nbsp; limite: <strong>${data.maxPA}</strong>` : ""}
         </p>
@@ -198,7 +199,7 @@ export async function chooseJJScale({ actor, activity, baseLabel = "" }) {
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
 
   if ( escolha === null || escolha === undefined ) return null; // cancelado
   return { incrementos: Math.max(0, Math.floor(escolha)) };

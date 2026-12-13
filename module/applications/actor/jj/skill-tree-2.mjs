@@ -2,9 +2,12 @@ import ApplicationV2Mixin from "../../api/application-v2-mixin.mjs";
 import {
   obterGrafo, invalidarGrafo, adquiridas, concedidas, possuidas, aprender, esquecer,
   conceder, revogarConcessao, sincronizarEspecializacoes,
-  avaliarNo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, slotRestritoPara, ORDEM_CATEGORIAS, CORES_CATEGORIA
+  avaliarNo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, slotRestritoPara, ORDEM_CATEGORIAS, CORES_CATEGORIA,
+  documentoEstilo
 } from "../../../systems/especializacoes-2.mjs";
+import { watchMangaTheme } from "./character-sheet-appearance.mjs";
 import { ICONES_CATEGORIA, origensRequisito, contagensRequisito, construirMapaCategoria } from "./skill-tree-map-2.mjs";
+import { clampSkillTreeZoom, skillTreeFitZoom } from "./skill-tree-viewport-2.mjs";
 
 /** Mapa de caminhos: one category at a time, real artwork, persistent details. */
 export default class SkillTreeApp extends ApplicationV2Mixin(foundry.applications.api.ApplicationV2) {
@@ -51,6 +54,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
   #listeners = [];
 
+  #stopMangaTheme = null;
+
   constructor(actor, options = {}) { super(options); this.#actor = actor; }
 
   get actor() { return this.#actor; }
@@ -64,7 +69,7 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     await sincronizarEspecializacoes(actor, this.#grafo);
     const aprendidas = adquiridas(actor);
     const concedidasLista = concedidas(actor);
-    const possuidasLista = [...concedidasLista, ...aprendidas];
+    const possuidasLista = possuidas(actor);
     this.#categoria ??= this.#grafo.categorias[0]?.nome ?? ORDEM_CATEGORIAS[0];
     const categoria = this.#grafo.categorias.find(c => c.nome === this.#categoria)
       ?? { nome: this.#categoria, caminhos: [] };
@@ -82,11 +87,12 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
       const av = avaliarNo(actor, no);
       const concedida = concedidasLista.includes(no.nome);
       const contagem = (no.requisitos ?? []).flatMap(r => contagensRequisito(r, possuidasLista, this.#grafo.porNome))[0];
-      return { ...no, ...av, estadoLabel: concedida ? "Concedida" : labels[av.estado], concedida,
+      const concessaoDoMestre = actor.getFlag("jujutsu-system", "especializacoesConcedidas")?.includes(no.nome);
+      return { ...no, ...av, estadoLabel: concedida ? "Concedida" : labels[av.estado], concedida, concessaoDoMestre,
         selecionado: no.nome === this.#selecionado,
         exigido: exigidos.has(no.nome), contagem,
         livre: !(no.requisitos?.length),
-        dica: av.estado === "adquirido" ? (concedida ? "Concedida pelo Mestre (não gasta escolha)" : "Habilidade aprendida")
+        dica: av.estado === "adquirido" ? (concedida ? "Concedida sem gastar escolha" : "Habilidade aprendida")
           : [...av.pendencias.map(p => p.texto), ...av.informativos].join("; ") || "Disponível" };
     });
     const porNome = new Map(nos.map(n => [n.nome, n]));
@@ -129,9 +135,15 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
   _onRender(context, options) {
     super._onRender(context, options);
+    this.#stopMangaTheme?.();
+    this.#stopMangaTheme = this.#watchMangaTheme(this.element);
     this.#montarInteracoes();
     if ( this.#centrar ) { this.#panX = 0; this.#panY = 0; this.#zoom = 1; this.#centrar = false; }
     this.#aplicarTransform();
+  }
+
+  #watchMangaTheme(element) {
+    return watchMangaTheme(element, () => documentoEstilo(this.#actor));
   }
 
   #aplicarTransform() {
@@ -141,8 +153,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     if ( label ) label.textContent = `${Math.round(this.#zoom * 100)}%`;
   }
 
-  #zoomEm(zoom, x, y) {
-    const novo = Math.min(1.75, Math.max(0.2, zoom));
+  #zoomEm(zoom, x, y, viewport) {
+    const novo = clampSkillTreeZoom(zoom, viewport, this.#mapa);
     const fator = novo / this.#zoom;
     this.#panX = x - (x - this.#panX) * fator;
     this.#panY = y - (y - this.#panY) * fator;
@@ -160,7 +172,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
       if ( !viewport ) return;
       event.preventDefault();
       const rect = viewport.getBoundingClientRect();
-      this.#zoomEm(this.#zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1), event.clientX - rect.left, event.clientY - rect.top);
+      this.#zoomEm(this.#zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
+        event.clientX - rect.left, event.clientY - rect.top, viewport);
     };
     const down = event => {
       const viewport = event.target.closest(".jj2m-viewport");
@@ -228,16 +241,17 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     this.#aplicarTransform();
   }
 
-  static #onAmpliar() { const v = this.element?.querySelector(".jj2m-viewport"); if ( v ) this.#zoomEm(this.#zoom * 1.2, v.clientWidth / 2, v.clientHeight / 2); }
+  static #onAmpliar() { const v = this.element?.querySelector(".jj2m-viewport"); if ( v ) this.#zoomEm(this.#zoom * 1.2, v.clientWidth / 2, v.clientHeight / 2, v); }
 
-  static #onReduzir() { const v = this.element?.querySelector(".jj2m-viewport"); if ( v ) this.#zoomEm(this.#zoom / 1.2, v.clientWidth / 2, v.clientHeight / 2); }
+  static #onReduzir() { const v = this.element?.querySelector(".jj2m-viewport"); if ( v ) this.#zoomEm(this.#zoom / 1.2, v.clientWidth / 2, v.clientHeight / 2, v); }
 
   static #onCentralizar() { this.#zoom = 1; this.#panX = 0; this.#panY = 0; this.#aplicarTransform(); }
 
   static #onAjustar() {
     const v = this.element?.querySelector(".jj2m-viewport");
-    if ( !v || !this.#mapa ) return;
-    this.#zoom = Math.min(1, Math.max(0.2, Math.min(v.clientWidth / this.#mapa.largura, v.clientHeight / this.#mapa.altura)));
+    const zoom = skillTreeFitZoom(v, this.#mapa);
+    if ( !zoom ) return;
+    this.#zoom = zoom;
     this.#panX = (v.clientWidth - this.#mapa.largura * this.#zoom) / 2;
     this.#panY = (v.clientHeight - this.#mapa.altura * this.#zoom) / 2;
     this.#aplicarTransform();
@@ -293,6 +307,7 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
     const conexoes = [];
     await new Promise(resolve => {
+      let stopMangaTheme;
       const dlg = new foundry.applications.api.DialogV2({
         classes: ["jj2t-dialog"],
         window: { title: `Requisitos — ${nome}` },
@@ -347,6 +362,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
         },
         render: (event, dialog) => {
           const el = dialog.element;
+          stopMangaTheme?.();
+          stopMangaTheme = this.#watchMangaTheme(el);
 
           // ── Conexões do nó (esconder/mostrar linhas) ──
           const ocultas = foundry.utils.deepClone(game.settings.get("jujutsu-system", "especializacoesOcultas") ?? {});
@@ -403,7 +420,10 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
             bindRemover(el);
           });
         },
-        close: () => { resolve(); }
+        close: () => {
+          stopMangaTheme?.();
+          resolve();
+        }
       });
       dlg.render({ force: true });
     });
@@ -522,17 +542,26 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
    * @param html
    */
   async #confirmarManga(titulo, html) {
-    return await foundry.applications.api.DialogV2.wait({
-      classes: ["jj2t-dialog"],
-      window: { title: titulo },
-      content: html,
-      buttons: [
-        { action: "sim", label: "Sim", icon: "fa-solid fa-check", default: true },
-        { action: "nao", label: "Não", icon: "fa-solid fa-xmark" }
-      ],
-      rejectClose: false,
-      close: () => null
-    }) === "sim";
+    let stopMangaTheme;
+    try {
+      return await foundry.applications.api.DialogV2.wait({
+        classes: ["jj2t-dialog"],
+        window: { title: titulo },
+        content: html,
+        buttons: [
+          { action: "sim", label: "Sim", icon: "fa-solid fa-check", default: true },
+          { action: "nao", label: "Não", icon: "fa-solid fa-xmark" }
+        ],
+        render: (_event, dialog) => {
+          stopMangaTheme?.();
+          stopMangaTheme = this.#watchMangaTheme(dialog.element);
+        },
+        rejectClose: false,
+        close: () => null
+      }) === "sim";
+    } finally {
+      stopMangaTheme?.();
+    }
   }
 
   /* ── Lifecycle ─────────────────────────────────────────────────────────── */
@@ -545,6 +574,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
   }
 
   _onClose(options) {
+    this.#stopMangaTheme?.();
+    this.#stopMangaTheme = null;
     for ( const [alvo, ev, fn] of this.#listeners ) alvo.removeEventListener(ev, fn);
     this.#listeners = [];
     this.#montado = false;

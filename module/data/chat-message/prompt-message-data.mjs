@@ -1,5 +1,7 @@
 import ChatMessageDataModel from "../abstract/chat-message-data-model.mjs";
 import { createRollLabel, roll } from "../../enrichers.mjs";
+import { combatRollMessage, isHubCombatChatEnabled, runCombatCardRoll } from "../../applications/actor/jj/combat-chat-card.mjs";
+import Ruleset from "../../systems/ruleset.mjs";
 
 const { ArrayField, BooleanField, NumberField, StringField, TypedSchemaField } = foundry.data.fields;
 
@@ -78,6 +80,14 @@ export default class PromptMessageData extends ChatMessageDataModel {
     template: "systems/jujutsu-system/templates/chat/prompt-card.hbs"
   }, { inplace: false }));
 
+  get #combatSave() {
+    return !this.broadcast && this.parent.flags?.["jujutsu-system"]?.combatCard === "save";
+  }
+
+  #ownsCombatSave(actor) {
+    return !!actor && (actor.isOwner || game.user.isGM);
+  }
+
   /* -------------------------------------------- */
   /*  Rendering                                   */
   /* -------------------------------------------- */
@@ -91,13 +101,32 @@ export default class PromptMessageData extends ChatMessageDataModel {
 
   /** @override */
   async _prepareContext(options) {
-    const isCreator = game.user.isGM || this.parent.getAssociatedActor()?.isOwner || this.parent.isAuthor;
+    const combatSave = this.#combatSave;
+    if ( combatSave && !this.parent.isContentVisible ) return {};
+    const actor = this.parent.getAssociatedActor();
+    const canRollCombatSave = combatSave && this.#ownsCombatSave(actor)
+      && !this.parent.getAssociatedRolls("save").length;
+    if ( combatSave && isHubCombatChatEnabled() ) {
+      const button = this.buttons[0];
+      const alternative = actor && Ruleset.alternativeSave(actor, button?.ability);
+      const ability = alternative?.label ?? CONFIG.DND5E.abilities[button?.ability]?.label ?? "";
+      return {
+        combatCard: {
+          name: actor?.name ?? this.parent.speaker.alias,
+          img: actor?.img,
+          title: _loc("DND5E.SavePromptTitle", { ability }),
+          canRoll: canRollCombatSave && button?.type === "save"
+        }
+      };
+    }
+    const isCreator = game.user.isGM || actor?.isOwner || this.parent.isAuthor;
     return {
       buttons: this.buttons.map((button, index) => ({
         index,
         action: button.type === "endConcentration" ? "endConcentration" : "roll",
         hidden: ((button.visibility === "gm") && !game.user.isGM)
-          || ((button.visibility === "creator") && !isCreator),
+          || ((button.visibility === "creator") && !isCreator)
+          || (combatSave && !canRollCombatSave),
         label: {
           hidden: createRollLabel({ ...button, hideDC: true, icon: true }),
           value: createRollLabel({ ...button, icon: true })
@@ -145,9 +174,24 @@ export default class PromptMessageData extends ChatMessageDataModel {
   static async #roll(event, target) {
     const button = this.#getButton(target);
     if ( !button ) return;
+    const actor = this.broadcast ? null : this.parent.getAssociatedActor();
+    if ( this.#combatSave && (!this.parent.isContentVisible || !this.#ownsCombatSave(actor) || button.type !== "save") ) return;
     target.disabled = true;
     try {
-      await roll({ ...button, actor: this.broadcast ? null : this.parent.getAssociatedActor() }, event);
+      if ( this.#combatSave ) {
+        const config = { ability: button.ability, event };
+        if ( Number.isFinite(button.dc) ) config.target = button.dc;
+        const message = combatRollMessage(this.parent);
+        message.data.speaker = this.parent.speaker;
+        if ( this.parent.flags["jujutsu-system"].combatSaveRollMode === "blind" ) {
+          message.rollMode = "blind";
+          message.data.blind = true;
+        }
+        return await runCombatCardRoll(this.parent, "save", () => actor.rollSavingThrow(
+          config, {}, message
+        ));
+      }
+      await roll({ ...button, actor }, event);
     } finally {
       target.disabled = false;
     }

@@ -1,4 +1,4 @@
-import { HAND_SEALS_ID, HAND_SEALS_VERSION, HAND_SEALS_DESCRIPTION, isHandSeals, isSealPathAbility,
+import { HAND_SEALS_ID, HAND_SEALS_RULES_VERSION, HAND_SEALS_DESCRIPTION, HAND_SEALS_REQUIREMENT, isHandSeals, isSealPathAbility,
   handSealAbilities, handSealProgressUpdates } from "./legacy2-hand-seals.mjs";
 import { updateEnergyShieldTree } from "./legacy2-energy-shield-tree.mjs";
 import { updatePhysicalSpecializations, syncImportedPhysicalSpecializations } from "./legacy2-physical-specializations.mjs";
@@ -11,14 +11,19 @@ const activeGM = world => world.user?.isGM && (!world.users?.activeGM || world.u
 const eligibleActor = (actor, world) => editionTwo(world) && ["character", "npc"].includes(actor?.type) && actor.isOwner !== false;
 const canSync = (actor, world, userId) => eligibleActor(actor, world)
   && (world.users?.activeGM ? world.users.activeGM.id === world.user?.id : world.user?.id === userId);
-const needsDescription = item => isHandSeals(item) && Number(item.flags?.[NS]?.[MARKER] ?? 0) < HAND_SEALS_VERSION;
-const descriptionPatch = () => ({ "system.description.value": HAND_SEALS_DESCRIPTION, [`flags.${NS}.${MARKER}`]: HAND_SEALS_VERSION });
+const needsDescription = item => isHandSeals(item) && Number(item.flags?.[NS]?.[MARKER] ?? 0) < HAND_SEALS_RULES_VERSION;
+const descriptionPatch = item => ({
+  "system.description.value": HAND_SEALS_DESCRIPTION,
+  "system.requirements": HAND_SEALS_REQUIREMENT,
+  ...(item.flags?.[NS]?.especializacao ? { [`flags.${NS}.especializacao.requisitos`]: [HAND_SEALS_REQUIREMENT] } : {}),
+  [`flags.${NS}.${MARKER}`]: HAND_SEALS_RULES_VERSION
+});
 
 function syncActor(actor, world, options = {}, localImport = false) {
   const previous = pending.get(actor) ?? Promise.resolve();
   const task = previous.catch(() => {}).then(async () => {
     if (!(localImport ? eligibleActor(actor, world) && actor.isOwner : canSync(actor, world, world.user?.id))) return;
-    const descriptions = Array.from(actor.items ?? []).filter(needsDescription).map(item => ({ _id: item.id ?? item._id, ...descriptionPatch() }));
+    const descriptions = Array.from(actor.items ?? []).filter(needsDescription).map(item => ({ _id: item.id ?? item._id, ...descriptionPatch(item) }));
     if (descriptions.length) await actor.updateEmbeddedDocuments("Item", descriptions, { handSealsSync: true });
     const updates = handSealProgressUpdates(actor, options);
     if (Object.keys(updates).length) await actor.update(updates, { handSealsSync: true });
@@ -40,10 +45,10 @@ export async function refreshHandSealRules(world = game) {
   const pack = world.packs?.get(PACK), item = await pack?.getDocument(HAND_SEALS_ID);
   if (needsDescription(item)) {
     const locked = pack.locked;
-    try { if (locked) await pack.configure({ locked: false }); await item.update(descriptionPatch()); }
+    try { if (locked) await pack.configure({ locked: false }); await item.update(descriptionPatch(item)); }
     finally { if (locked) await pack.configure({ locked: true }); }
   }
-  for (const item of world.items ?? []) if (needsDescription(item)) await item.update(descriptionPatch());
+  for (const item of world.items ?? []) if (needsDescription(item)) await item.update(descriptionPatch(item));
   const actors = new Set(world.actors ?? []);
   for (const scene of world.scenes ?? []) for (const token of scene.tokens ?? []) if (!token.actorLink && token.actor) actors.add(token.actor);
   for (const actor of actors) {

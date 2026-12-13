@@ -167,7 +167,7 @@ test("every style and Power Origin combination resolves initial compendium refer
     combinations++;
   }
   assert.equal(styles.length, 5);assert.equal(origins.length, 12);
-  assert.equal(combinations, 84);assert.equal(blocked, 1);
+  assert.equal(combinations, 84);assert.equal(blocked, 7);
 });
 
 for (const style of styles) for (const path of creationPathOptions(style).length ? creationPathOptions(style) : [null])
@@ -222,7 +222,7 @@ for(const primary of creationPrimaryOptions(style))for(const alternate of [false
 
 test("all five styles complete every compatible origin, path, primary and save-rule variation",()=>{
   assert.deepEqual(Object.fromEntries(completedByStyle),{
-    Restringido:44,Lutador:48,Sentinela:24,Especialista:24,Estrategista:48
+    Restringido:44,Lutador:44,Sentinela:22,Especialista:22,Estrategista:44
   });
-  assert.equal([...completedByStyle.values()].reduce((sum,count)=>sum+count,0),188);
+  assert.equal([...completedByStyle.values()].reduce((sum,count)=>sum+count,0),176);
 });

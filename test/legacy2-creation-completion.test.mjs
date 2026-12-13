@@ -32,6 +32,12 @@ test("invalid allocations and stale style budgets are rejected before any commit
   const changed=structuredClone(style);changed.flags["jujutsu-system"].legacy2.proficiencias.armas=2;
   await assert.rejects(completion.prepareCreationCompletion(f.actor,f.draft,f.catalog,{resolve:async uuid=>uuid===style.uuid?changed:species,idFactory:f.idFactory}));
 });
+test("completion skips a retired legendary modifier in an old draft", async () => {
+  const f = fixture();
+  f.draft.customization["jj-legendary-modifiers"] = ["Compendium.test.Item.retired"];
+  const plan = await completion.prepareCreationCompletion(f.actor, f.draft, f.catalog, f);
+  assert.equal(plan.create.length, 2);
+});
 test("mandatory level-zero species grants are preserved and deduplicated",async()=>{
   assert.equal(typeof completion.prepareCreationCompletion,"function");
   const f=fixture(),origin=structuredClone(species);

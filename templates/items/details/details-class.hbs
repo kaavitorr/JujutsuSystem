@@ -22,6 +22,16 @@
                    value="{{ legacy2.vidaBase }}" min="0" placeholder="0">
         </div>
     </div>
+    {{#if showSpirit}}
+    <div class="form-group">
+        <label>Pontos de Espírito Base</label>
+        <div class="form-fields">
+            <input type="number" name="flags.jujutsu-system.legacy2.espiritoBase"
+                   value="{{ legacy2.espiritoBase }}" min="0" placeholder="0">
+        </div>
+        <p class="hint">Espírito máximo do personagem = (nível + Presença) × este valor.</p>
+    </div>
+    {{/if}}
     <div class="form-group">
         <label>Energia Base</label>
         <div class="form-fields">

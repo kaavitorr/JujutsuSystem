@@ -21,6 +21,14 @@ test("conditions snapshot keeps the technique DC and is independent of later edi
   assert.equal(api.activityConditionsSnapshot(activity("save")).dc, 17);
   assert.equal(api.activityConditionsSnapshot({ type: "attack", conditions: [] }), null);
 });
+test("automatic condition resistance falls back to principal and Constitution before the legacy attribute DC", () => {
+  const a = activity();
+  a.item.actor = {
+    type: "character",
+    system: { abilities: { str: { value: 8, dc: 12 }, con: { value: 3 } } }
+  };
+  assert.equal(api.activityConditionsSnapshot(a).dc, 15.5);
+});
 test("attack requires a recorded hit on that exact token; miss, unknown AC and an unrelated target never unlock conditions", () => {
   const snapshot = api.activityConditionsSnapshot(activity());
   const roll = isMiss => ({ system: { evaluatedTargets: [{ ...descriptor, isMiss }] } });
@@ -138,9 +146,10 @@ test("native damage saving throws keep the exact targeted token as speaker", asy
 test("manual attack rolls from a usage card retain their origin so their hit unlocks condition resistance", () => {
   const source = readFileSync(new URL("../module/documents/activity/attack.mjs", import.meta.url), "utf8");
   const body = source.match(/static #rollAttack\(event, target, message\) \{([\s\S]*?)\n  \}/)[1];
-  const click = new Function("event", "target", "message", body);
+  const click = new Function("isCombatChatCard", "event", "target", "message", body);
   let origin;
-  click.call({ rollAttack: (config, dialog, message) => { origin = message?.data?.system?.origin; } }, {}, {}, { id: "usage-with-condition" });
+  click.call({ rollAttack: (config, dialog, message) => { origin = message?.data?.system?.origin; } },
+    () => false, {}, {}, { id: "usage-with-condition" });
   assert.equal(origin, "usage-with-condition");
 });
 test("a hidden technique DC is still used for resistance without being included in its public flavor", async () => {

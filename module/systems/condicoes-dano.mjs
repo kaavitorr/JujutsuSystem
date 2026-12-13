@@ -3,17 +3,18 @@
  * Automação das Condições de Dano (Capítulo 8.3):
  *  - Crítico de 20 natural (ou ativar o Fulgor Negro) com um tipo de dano
  *    dispara uma Salvaguarda no alvo (Constituição; Sabedoria para Entropia
- *    e Confuso) contra CD 10 + atributo principal do atacante.
+ *    e Confuso) contra a CD do atacante.
  *  - Falhando, o alvo recebe a condição associada como efeito com duração em
  *    rodadas (aplicar de novo apenas reseta a duração — não acumula).
  *  - A ação "Remover" (2 ⬢⬢ + Teste de Sabedoria/Medicina) remove antes do
  *    tempo contra a mesma CD da salvaguarda.
  */
 import Ruleset from "./ruleset.mjs";
+import { techniqueDifficulty } from "./legacy2-technique-dc.mjs";
 import { temPeculiaridade, imunidadeCondicao } from "./peculiaridades-data.mjs";
 import { statusesParaCondicao } from "../applications/actor/jj/conditions.mjs";
 
-/** CD base da salvaguarda: 10 + atributo principal do atacante. */
+/** CD usada quando não há atacante. */
 const CD_BASE = 10;
 
 /** Tipo de dano (chaves do dnd5e) → condição de dano do Capítulo 8.3. */
@@ -47,10 +48,11 @@ export const MODIFICADORES_MOVIMENTO = Object.freeze({
   "jj-caido":       [{ key: "system.attributes.movement.walk", mode: 3, value: 0.25 }],
   "jj-desidratado": [{ key: "system.attributes.movement.walk", mode: 3, value: 0.5 }],
   "jj-estremecido": [{ key: "system.attributes.movement.walk", mode: 3, value: 0.5 }],
-  "jj-exausto":     [{ key: "system.attributes.movement.walk", mode: 2, value: -1.5 }],
+  "jj-exausto":     [{ key: "system.attributes.movement.walk", mode: 2, value: -2 }],
   "jj-impedido":    [{ key: "system.attributes.movement.walk", mode: 4, value: 0 }],
   "jj-letargico":   [{ key: "system.attributes.movement.walk", mode: 3, value: 0.5 }],
-  "jj-lento":       [{ key: "system.attributes.movement.walk", mode: 2, value: -10 }],
+  "jj-lento":       [{ key: "system.attributes.movement.walk", mode: 2, value: -8 },
+                   { key: "system.attributes.movement.walk", mode: 3, value: 0.5 }],
   "jj-pesado":      [{ key: "system.attributes.movement.walk", mode: 3, value: 0.5 }]
 });
 
@@ -74,11 +76,15 @@ const TTL = 10 * 60 * 1000;
 export function registrarGatilhoDano(alvo, { tipos = [], atacante = null, fulgor = false } = {}) {
   const id = alvo?.id ?? alvo?.uuid;
   if ( !id ) return;
-  const chave = Ruleset.atributoPrincipal?.(atacante) ?? "str";
-  const valor = Number(atacante?.system?.abilities?.[chave]?.value ?? 0);
+  let cd = CD_BASE;
+  if ( atacante && Ruleset.isV2() ) cd = techniqueDifficulty(atacante, Ruleset).value;
+  else if ( atacante ) {
+    const chave = Ruleset.atributoPrincipal(atacante);
+    cd += Number(atacante.system?.abilities?.[chave]?.value ?? 0);
+  }
   _gatilhos.set(id, {
     tipos: tipos.map(t => String(t).toLowerCase()),
-    cd: CD_BASE + valor,
+    cd,
     atacante: atacante?.name ?? "?", atacanteUuid: atacante?.uuid ?? null, fulgor: !!fulgor,
     expira: Date.now() + TTL
   });
@@ -164,7 +170,9 @@ export async function aplicarCondicaoDano(alvo, condKey, { cd = CD_BASE, atacant
     : cond.rodadas ? ` — duração resetada para ${cond.rodadas} rodada(s)` : " (permanece até removida)";
   const componentes = [cond.status, ...cond.extra].filter(status => !imunidadeCondicao(alvo, status));
   if ( existente ) {
-    await existente.update({ duration: duracao,
+    const cdAtualizada = Ruleset.isV2() && existente.getFlag?.("jujutsu-system", "condicaoDano")
+      ? { "flags.jujutsu-system.condicaoDano.cd": cd } : {};
+    await existente.update({ duration: duracao, ...cdAtualizada,
       ...(atacanteUuid ? { origin: atacanteUuid, "flags.jujutsu-system.conditionSourceActor": atacanteUuid } : {}) });
     ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: alvo }),
       content: `☠️ <strong>${alvo.name}</strong> sofre novamente <strong>${cond.label}</strong>${textoDuracao} (Salv. de ${atributo} ${total} vs CD ${cd}).` });
@@ -181,6 +189,13 @@ export async function aplicarCondicaoDano(alvo, condKey, { cd = CD_BASE, atacant
       disabled: false,
       transfer: false
     }]);
+    // Estremecido não pode manter concentração: quebra a atual.
+    if ( componentes.includes("jj-estremecido") ) {
+      const concentrando = [...(alvo.concentration?.effects ?? [])];
+      for ( const efeito of concentrando ) await alvo.endConcentration?.(efeito.id);
+      if ( concentrando.length ) ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: alvo }),
+        content: `💫 <strong>${alvo.name}</strong> perde a concentração (Estremecido).` });
+    }
     ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: alvo }),
       content: `☠️ <strong>${alvo.name}</strong> falha na Salvaguarda de ${atributo} (${total} vs CD ${cd}) e sofre <strong>${cond.label}</strong>${cond.turnos ? " até o fim do seu turno" : cond.rodadas ? ` por ${cond.rodadas} rodada(s)` : ""}!` });
   }

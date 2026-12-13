@@ -1,6 +1,7 @@
 import Ruleset from "../../../systems/ruleset.mjs";
 import { SKILL_GROUPS } from "../../../systems/legacy2-skills.mjs";
 import { mountLegacy2DocumentTheme } from "../../shared/legacy2-document-theme.mjs";
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 
 const canUse = sheet => Ruleset.isV2() && sheet.isEditable && sheet.actor?.type === "npc";
 const skills = SKILL_GROUPS.flatMap(group => group.skills);
@@ -56,7 +57,7 @@ export async function configureNpcFavorite(sheet) {
   entries.push(...skills.map(([id, label]) => ({ type: "skill", id, label: `${label} · Perícia` })));
   const available = entries.filter(entry => !actor.system.hasFavorite(entry.id));
   const escape = foundry.utils.escapeHTML;
-  const choice = await foundry.applications.api.DialogV2.wait({
+  const choice = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     classes: ["dnd5e2", "jj2-document", "jj2-weapon-choice"], window: { title: "Adicionar atalho" },
     render: (_event, dialog) => mountLegacy2DocumentTheme(dialog.element, "weapon-choice"),
     content: `<p>Escolha um item, atividade ou perícia da ficha.</p><select aria-label="Atalho">${available.map((entry, index) => `<option value="${index}">${escape(entry.label)}</option>`).join("")}</select>`,
@@ -66,7 +67,7 @@ export async function configureNpcFavorite(sheet) {
         return typeof value === "string" && /^\d+$/.test(value) ? available[Number(value)] ?? false : false;
       } },
     { label: "Cancelar", action: "cancel", callback: () => false }], rejectClose: false, close: () => null
-  });
+  }));
   if (choice) return actor.system.addFavorite({ type: choice.type, id: choice.id });
 }
 

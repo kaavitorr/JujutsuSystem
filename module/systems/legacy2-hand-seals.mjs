@@ -1,8 +1,11 @@
 /** Shared capacity for the activation dialog, learning and rest recovery. */
 export const HAND_SEALS_VERSION = 1;
+export const HAND_SEALS_RULES_VERSION = 2;
 export const HAND_SEALS_ID = "jj2a000000000002";
-export const HAND_SEALS_DESCRIPTION = "<p>Você aprendeu a adicionar complexidade à ativação de suas habilidades para facilitar sua execução. Ao aprender esta habilidade, você recebe <strong>8 usos de Selos</strong> e recebe <strong>1 uso adicional</strong> sempre que aprende uma nova habilidade deste caminho. Todos os usos gastos são recuperados ao realizar um Descanso Curto ou Longo.</p>"
+export const HAND_SEALS_REQUIREMENT = "Não possuir Explosão de Velocidade";
+export const HAND_SEALS_BODY = "<p>Você aprendeu a adicionar complexidade à ativação de suas habilidades para facilitar sua execução. Ao aprender esta habilidade, você recebe <strong>8 usos de Selos</strong> e recebe <strong>1 uso adicional</strong> sempre que aprende uma nova habilidade deste caminho. Todos os usos gastos são recuperados ao realizar um Descanso Curto ou Longo.</p>"
   + "<p>Ao consumir um <strong>Selo</strong>, você deve ter pelo menos uma mão livre. Ao fazê-lo, reduz em 1 Ponto de Ação [⬢] o custo da sua próxima Técnica, até um mínimo de 1 Ponto de Ação.</p>";
+export const HAND_SEALS_DESCRIPTION = `<p><em><strong>Requisito:</strong> ${HAND_SEALS_REQUIREMENT}</em></p>` + HAND_SEALS_BODY;
 const NS = "jujutsu-system", PATH = "Selos e Encantamentos", PROGRESS = "handSealsProgress";
 const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

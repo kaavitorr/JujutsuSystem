@@ -53,7 +53,7 @@
 .jj2-ruptura .jj2-portrait-toggle input:checked + .jj2-portrait-switch { border-color: var(--jj2-purple); background: var(--jj2-purple); }
 .jj2-ruptura .jj2-portrait-toggle input:checked + .jj2-portrait-switch::after { transform: translateX(14px); }
 .jj2-ruptura .jj2-portrait-toggle input:focus-visible + .jj2-portrait-switch { outline: 2px solid var(--jj2-gold); outline-offset: 2px; }
-.jj2-ruptura .jj2-hero-identity { min-width: 0; padding: 18px 0; }
+.jj2-ruptura .jj2-hero-identity { container: jj2-header / inline-size; min-width: 0; padding: 18px 0; }
 .jj2-ruptura .jj2-eyebrow { display: inline-block; color: var(--jj2-ink); background: var(--jj2-gold); padding: 3px 10px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
 .jj2-ruptura .jj2-nameplate { margin: 6px 0 3px; }
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-nameplate .document-name { margin: 0; padding: 0; border: 0; width: 100%; height: auto; background: none; color: var(--jj2-paper); font: bold clamp(28px, 3.7vw, 48px)/1.05 'Palatino Linotype', Georgia, serif; text-shadow: none; }
@@ -69,18 +69,14 @@
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-level-number { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; margin: 0; text-align: center; }
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-level-number > strong { position: static; display: block; box-sizing: border-box; width: 100%; padding: 0; margin: 0; transform: none; text-align: center; color: var(--jj2-paper); font: 700 34px/1 JJ2Condensed, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; text-shadow: 1px 1px 0 #08080b; }
 .jj2-ruptura .jj2-level span { position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%) rotate(-4deg); display: block; box-sizing: border-box; width: 44px; height: 17px; padding: 0; border: 1px solid var(--jj2-ink); border-radius: 12px; background: var(--jj2-gold); color: var(--jj2-ink); box-shadow: 1px 2px 0 #08080b; font: 700 10px/15px JJ2Condensed, sans-serif; letter-spacing: 1px; text-transform: uppercase; }
-.jj2-ruptura .jj2-hero-resources { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-right: -12px; }
+.jj2-ruptura .jj2-hero-resources { --jj2-header-bars-max: 340px; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-start; gap: 16px; margin: 0; max-width: none; }
+.jj2-ruptura .jj2-resource-support { display: flex; flex-direction: column; align-self: center; justify-content: center; gap: 12px; flex: 0 0 auto; min-width: 0; }
 .jj2-ruptura .jj2-header-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .jj2-ruptura .jj2-header-bars .jj2-meter, .jj2-ruptura .jj2-stamina-bars .jj2-meter { height: 10px; }
-.jj2-ruptura .jj2-header-emblems { display: flex; align-items: center; justify-content: end; gap: 12px; }
+.jj2-ruptura .jj2-header-emblems { display: flex; align-items: end; justify-content: start; gap: 8px; }
 .jj2-ruptura .jj2-resource-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.jj2-ruptura .jj2-hero-resources.jj2-stamina-resources { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.jj2-ruptura .jj2-hero-resources.jj2-stamina-resources { align-items: center; }
 .jj2-ruptura .jj2-stamina-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
-.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-hero-resources {
-  --jj2-header-bars-max: 340px;
-  grid-template-columns: minmax(0, var(--jj2-header-bars-max)) max-content;
-  justify-content: start; margin-right: 0;
-}
 .dnd5e2.sheet.actor.character.jj2-ruptura :is(.jj2-header-bars, .jj2-stamina-bars) { width: 100%; max-width: var(--jj2-header-bars-max); }
 .dnd5e2.sheet.actor.character.jj2-ruptura .jj2-header-emblems { align-items: end; gap: 8px; }
 .jj2-ruptura .jj2-stamina-bars [data-resource='actions'] { grid-column: 1; }
@@ -123,14 +119,22 @@
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refine-sigil .jj2-aura-sigil { inset: 0; width: 100%; height: 100%; transform: none; }
 .jj2-ruptura .jj2-refine-sigil:disabled { opacity: 1; }
 .jj2-ruptura .jj2-refine-sigil:not(:disabled):hover { filter: brightness(1.15); }
-.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-resource-sigil .jj2-resource-values input { position: absolute; z-index: 1; left: 50%; top: 60%; transform: translate(-50%, -50%); box-sizing: border-box; width: 38px; height: 24px; margin: 0; padding: 0; color: #fff; font-size: 17px; line-height: 24px; text-align: center; text-shadow: 0 1px 2px #000; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-resource-sigil .jj2-resource-values > input { position: absolute; z-index: 1; left: 50%; top: 60%; transform: translate(-50%, -50%); box-sizing: border-box; width: 38px; height: 24px; margin: 0; padding: 0; color: #fff; font-size: 17px; line-height: 24px; text-align: center; text-shadow: 0 1px 2px #000; }
 .dnd5e2.sheet.actor.character.jj2-ruptura .jj2-stamina-emblem .jj2-resource-values input { color: var(--jj2-ink); text-shadow: none; }
 .jj2-ruptura .jj2-resource-sigil .jj2-resource-values > span, .jj2-ruptura .jj2-resource-sigil .jj2-meter { display: none; }
 .jj2-ruptura .jj2-resource-sigil:is([data-resource='refinement'],[data-resource='stamina']) { width: 64px; height: 86px; gap: 2px; }
 .jj2-ruptura .jj2-resource-sigil:is([data-resource='refinement'],[data-resource='stamina']) .jj2-resource-heading label { color: var(--jj2-paper); font-size: 9px; }
 .jj2-ruptura .jj2-resource-sigil:is([data-resource='refinement'],[data-resource='stamina']) .jj2-resource-values { width: 64px; height: 75px; }
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura :is([data-resource='refinement'],[data-resource='stamina']) .jj2-refine-sigil { width: 72px; height: 78px; }
-.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura :is([data-resource='refinement'],[data-resource='stamina']) .jj2-resource-values input { top: 56%; font-size: 18px; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura :is([data-resource='refinement'],[data-resource='stamina']) .jj2-resource-values > input { top: 56%; font-size: 18px; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refinement-with-reserve { width: 76px; height: 90px; gap: 0; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refinement-with-reserve .jj2-resource-values { width: 76px; height: 76px; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refinement-with-reserve .jj2-resource-values > .jj2-resource-current { top: 44%; font: 700 20px/24px JJ2Condensed, sans-serif; }
+.jj2-ruptura .jj2-refinement-reserve { position: absolute; z-index: 2; top: 51px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 2px; width: 54px; height: 12px; color: #ddc9ee; font: 700 9px/12px JJ2Condensed, sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #08060b; white-space: nowrap; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refinement-with-reserve .jj2-refinement-reserve input { position: static; inset: auto; transform: none; box-sizing: border-box; width: 100%; min-width: 0; height: 12px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; box-shadow: none; text-shadow: inherit; }
+.jj2-ruptura .jj2-refinement-with-reserve .jj2-resource-heading { height: 14px; min-height: 14px; gap: 2px; }
+.jj2-ruptura .jj2-refinement-with-reserve .jj2-config { width: 14px; min-width: 14px; height: 14px; padding: 1px; }
+.jj2-ruptura .jj2-refinement-with-reserve .jj2-config svg { width: 12px; height: 12px; }
 /* Diagonally cut action seals after Refinada/Estamina, framing a dark circular center. */
 .jj2-ruptura .jj2-action-ring { flex: none; display: flex; flex-direction: column; align-items: center; width: 76px; gap: 0; color: var(--jj2-purple); }
 .jj2-ruptura .jj2-action-dial { position: relative; width: 76px; height: 76px; isolation: isolate; }
@@ -648,9 +652,6 @@
 .jj2-ruptura .jj2-identity-grid :is(.icons, .jj2-identity-icon) { position: relative; display: grid; place-items: center; box-sizing: border-box; flex: none; width: 44px; height: 48px; border: 1px solid var(--identity-accent); background: #09090e; box-shadow: 2px 2px 0 #08080b; }
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-main-style .icons > img,
 .jj2-ruptura .jj2-origin-card .jj2-identity-icon img { width: 36px; height: 40px; object-fit: cover; border: 0; border-radius: 0; }
-.jj2-ruptura .jj2-main-style .icons > .controls { pointer-events: none; }
-.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-main-style .icons > .controls > .item-control { position: absolute; inset: -5px -5px auto auto; display: grid; place-items: center; width: 16px; height: 16px; background: #151018; border: 1px solid #cb7787; color: #ee9ba9; pointer-events: auto; }
-.jj2-ruptura .jj2-main-style .icons > .controls svg { width: 11px; height: 11px; }
 .jj2-ruptura .jj2-main-style .name-stacked { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .jj2-ruptura .jj2-main-style .name-stacked .title,
 .jj2-ruptura .jj2-origin-card .jj2-origin-content strong { color: var(--jj2-paper); font: italic 700 16px/1.1 JJ2Condensed, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
@@ -663,11 +664,43 @@
 .jj2-ruptura .jj2-main-style .jj2-config:hover { color: var(--jj2-paper); border-color: var(--jj2-purple); }
 .jj2-ruptura .jj2-origin-card .jj2-identity-open { display: grid; place-items: center; width: 12px; color: var(--identity-accent); opacity: .65; }
 .jj2-ruptura .jj2-origin-card .jj2-identity-open svg { width: 13px; height: 13px; transform: rotate(180deg); }
-.jj2-ruptura .jj2-origin-entry { position:relative; display:flex; min-width:0; }
+.jj2-ruptura .jj2-identity-entry { position: relative; }
+.jj2-ruptura .jj2-origin-entry { display:flex; min-width:0; }
 .jj2-ruptura .jj2-origin-entry > .jj2-origin-card { width:100%; min-width:0; height:100%; }
-.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-origin-entry > .jj2-origin-remove { position:absolute; z-index:1; left:45px; top:2px; display:grid; place-items:center; width:18px; min-width:18px; height:18px; min-height:0; margin:0; padding:2px; border:1px solid #cb7787; border-radius:0; background:#151018; color:#ee9ba9; box-shadow:none; }
-.jj2-ruptura .jj2-origin-remove svg { width:12px; height:12px; pointer-events:none; }
-.jj2-ruptura .jj2-origin-remove:hover { color:var(--jj2-paper); background:#492333; }
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-identity-entry > .jj2-identity-remove {
+  --remove-ink: light-dark(#882c42, #ffadbd);
+  --remove-surface: light-dark(#fff3f5, #25171f);
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--remove-ink);
+  border-radius: 0;
+  background: var(--remove-surface);
+  color: var(--remove-ink);
+  box-shadow: none;
+}
+
+.jj2-ruptura .jj2-identity-remove > svg { width: 14px; height: 14px; pointer-events: none; }
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-identity-entry > .jj2-identity-remove:hover {
+  background: color-mix(in srgb, var(--remove-ink) 18%, var(--remove-surface));
+}
+.jj2-ruptura .jj2-identity-remove:focus-visible { outline: 1px solid currentColor; outline-offset: 1px; }
+.dnd5e2.sheet.actor.character.jj2-ruptura:not(.jj2-manga-sheet) .tab-body
+.jj2-identity-entry:has(> .jj2-identity-remove) > :is(.class, .jj2-origin-card) {
+  width: 100%;
+  max-width: none;
+  padding-inline-end: 31px;
+}
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .tab-body .jj2-identity-grid .jj2-origin-card:hover { border-color: var(--identity-accent) !important; }
 
 .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .tab-body .encumbrance .meter {
@@ -772,7 +805,6 @@
 }
 @media (max-width: 950px) {
   .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-hero { grid-template-columns: var(--jj2-profile-width) minmax(0, 1fr) 46px; gap: 12px; }
-  .jj2-ruptura .jj2-hero-resources { grid-template-columns: minmax(80px, 1fr) minmax(100px, 1.1fr) 76px; }
   .dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura { --jj2-tabs-width: 50px; --jj2-profile-width: 150px; }
 }
 
@@ -947,3 +979,85 @@
 .dnd5e2.sheet.actor.jj2-ruptura .jj-kokusen-margens input { width:52px; height:24px; text-align:center; font-weight:700; }
 damage-application.dnd5e2 .multiplier-button.jj2-kokusen-mult { color:#17131e; background:#efc351; border-color:#b3823f; }
 damage-application.dnd5e2 .multiplier-button.jj2-kokusen-mult[aria-pressed="true"] { background:#b3823f; color:#f6f1e5; }
+
+/* Angular vital plates sit beside the compact resource emblems. */
+.jj2-ruptura .jj2-header-hexes { display: flex; gap: 8px; align-items: stretch; flex: none; min-width: 0; }
+.jj2-ruptura .jj2-hex { --hex-accent: var(--jj2-purple); --hex-sub-accent: var(--hex-accent); box-sizing: border-box; width: 104px; flex: none; }
+.jj2-ruptura .jj2-hex[data-resource="hex-vida"] { --hex-accent: #db6866; --hex-sub-accent: #e3a09c; }
+.jj2-ruptura .jj2-hex[data-resource="hex-espirito"] { --hex-accent: #6596d3; --hex-sub-accent: var(--jj2-purple); }
+.jj2-ruptura .jj2-hex-heading { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 3px; height: 14px; }
+.jj2-ruptura .jj2-hex-titulo { margin: 0; color: var(--jj2-paper); font: 700 12px/14px JJ2Condensed, sans-serif; letter-spacing: normal; text-transform: none; }
+.jj2-ruptura .jj2-hex-heading .jj2-config { width: 16px; height: 16px; min-width: 16px; padding: 1px; }
+.jj2-ruptura .jj2-hex-shape {
+  position: relative; isolation: isolate; box-sizing: border-box; width: 100%; height: 98px; padding: 8px;
+  display: flex; flex-direction: column; gap: 5px; color: var(--hex-accent);
+}
+.jj2-ruptura .jj2-hex-shape::before { content: ""; position: absolute; inset: 0; z-index: 0; clip-path: polygon(1% 2%, 87% 2%, 99% 15%, 99% 99%, 13% 99%, 1% 86%); background: #1b1922; }
+.jj2-ruptura .jj2-hex-frame { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.jj2-ruptura :is(.jj2-hex-heading, .jj2-hex-corpo) { z-index: 2; }
+.jj2-ruptura .jj2-hex-frame-outer { stroke: var(--jj2-paper); stroke-width: .8; opacity: .5; }
+.jj2-ruptura .jj2-hex-frame-rail { stroke: var(--hex-accent); stroke-width: 3; }
+.jj2-ruptura .jj2-hex-corpo { position: relative; display: grid; grid-template-rows: 26px 4px auto; gap: 3px; min-width: 0; width: 100%; }
+.jj2-ruptura .jj2-hex-primary { position: relative; display: grid; grid-template-columns: minmax(0, 1.6fr) auto minmax(0, 1fr); align-items: baseline; gap: 2px; width: 100%; color: var(--jj2-paper); font-variant-numeric: tabular-nums; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-hex .jj2-hex-atual {
+  box-sizing: border-box; display: block; width: 100%; min-width: 0; max-width: 100%; height: 26px;
+  padding: 0; margin: 0; text-align: right; font: 700 22px/26px JJ2Condensed, sans-serif; font-variant-numeric: tabular-nums;
+  color: var(--jj2-paper); background: transparent; border: 0; border-radius: 0; box-shadow: none;
+}
+.jj2-ruptura .jj2-hex-divider { font: 700 12px/26px JJ2Condensed, sans-serif; color: var(--jj2-muted); }
+.jj2-ruptura .jj2-hex-max { color: #c7c0cf; font: 700 13px/26px JJ2Condensed, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-hex .jj2-hex-max-input { box-sizing: border-box; width: 100%; min-width: 0; height: 20px; padding: 0; margin: 0; text-align: left; font: inherit; color: var(--jj2-paper); background: transparent; border: 0; border-bottom: 1px dashed #a67bda80; border-radius: 0; }
+.jj2-ruptura .jj2-hex-meter { height: 4px; overflow: hidden; background: #ffffff16; }
+.jj2-ruptura .jj2-hex-meter > span { display: block; height: 100%; background: var(--hex-accent); }
+.jj2-ruptura .jj2-hex-subgroup { display: grid; gap: 2px; min-width: 0; }
+.jj2-ruptura .jj2-hex-sub { display: flex; align-items: center; justify-content: space-between; gap: 3px; min-width: 0; height: 16px; }
+.jj2-ruptura .jj2-hex-sub-label { margin: 0; color: var(--jj2-muted); font: 700 10px/16px JJ2Condensed, sans-serif; text-transform: none; letter-spacing: normal; }
+.jj2-ruptura .jj2-hex-sub-values { display: flex; justify-content: center; align-items: center; gap: 3px; color: var(--jj2-paper); font: 700 11px/16px JJ2Condensed, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-hex .jj2-hex-sub-valor { box-sizing: border-box; width: 4ch; min-width: 0; height: 16px; padding: 0; margin: 0; text-align: right; font: inherit; color: var(--jj2-paper); background: transparent; border: 0; border-radius: 0; }
+.jj2-ruptura .jj2-hex-meter-sub { height: 3px; margin-left: 4px; }
+.jj2-ruptura .jj2-hex-meter-sub > span { background: var(--hex-sub-accent); }
+.jj2-ruptura .jj2-hex :is(input:disabled, input[readonly]) { opacity: 1; }
+.jj2-ruptura .jj2-hex input:focus { outline: 1px solid var(--hex-accent); outline-offset: 1px; background: #ffffff08; }
+.jj2-ruptura .jj2-header-emblems { flex: none; }
+
+/* ── Caixa única de recursos (Vida + Espírito · Energia · Refinamento) ─────── */
+.jj2-ruptura .jj2-resource-box {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: max-content 100px; align-items: stretch; gap: 10px;
+  flex: 0 0 auto; min-width: 0; max-width: 100%; padding: 10px; box-sizing: border-box;
+  background: none; border: 0; border-radius: 0;
+}
+.jj2-ruptura .jj2-resource-box::before,
+.jj2-ruptura .jj2-resource-box::after { content: ""; position: absolute; pointer-events: none; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+.jj2-ruptura .jj2-resource-box::before { inset: 0; z-index: 0; background: #6b557f; }
+.jj2-ruptura .jj2-resource-box::after { inset: 1px; z-index: 1; background: #15121b; }
+.jj2-ruptura .jj2-resource-box > :is(.jj2-header-hexes, .jj2-box-foot) { position: relative; z-index: 2; }
+.jj2-ruptura .jj2-box-foot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding-left: 10px; border-left: 1px solid #a67bda30; }
+.jj2-ruptura .jj2-refine-compact { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refine-compact .jj2-resource-sigil { width: 56px; height: 60px; align-self: center; justify-self: center; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refine-compact .jj2-resource-sigil .jj2-resource-values { width: 56px; height: 60px; }
+.jj2-ruptura .jj2-refine-compact .jj2-resource-heading { display: none; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refine-compact :is(.jj2-aura-sigil, .jj2-refine-sigil) { width: 58px; height: 64px; top: -4px; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-refine-compact .jj2-resource-sigil .jj2-resource-values > input { width: 38px; height: 22px; font-size: 18px; line-height: 22px; }
+.jj2-ruptura .jj2-resource-box .jj2-resource-sigil { margin: 0; }
+.jj2-ruptura .jj2-resource-box .jj2-header-bars { display: contents; }
+
+/* ── Bloco de Energia compacto (rótulo + valores na mesma linha, barra fina) ── */
+.jj2-ruptura .jj2-box-energy { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.jj2-ruptura .jj2-energia-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 3px; }
+.jj2-ruptura .jj2-energia-rotulo { font: 700 9px/14px JJ2Condensed, sans-serif; letter-spacing: .1px; text-transform: uppercase; color: #c9c0e0; }
+.jj2-ruptura .jj2-energia-linha > .jj2-config { width: 14px; height: 14px; min-width: 14px; padding: 1px; }
+.jj2-ruptura .jj2-energia-valores { display: inline-flex; align-items: baseline; gap: 2px; color: var(--jj2-paper); font: 700 12px/14px JJ2Condensed, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dnd5e2.sheet.actor:is(.character,.npc).jj2-ruptura .jj2-energia-valores input {
+  box-sizing: border-box; width: 6ch; min-width: 0; height: 16px; padding: 0; margin: 0;
+  text-align: right; font: inherit; color: var(--jj2-paper); background: transparent;
+  border: 0; border-bottom: 1px dashed #a67bda80; border-radius: 0;
+}
+.jj2-ruptura .jj2-energia-valores input::-webkit-outer-spin-button,
+.jj2-ruptura .jj2-energia-valores input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.jj2-ruptura .jj2-energia-barra { height: 4px; overflow: hidden; background: #ffffff16; border-radius: 0; }
+.jj2-ruptura .jj2-energia-barra > span { display: block; height: 100%; max-width: 100%; background: var(--jj2-purple); }
+/* The level controls occupy the upper corner; resources can use the full width below. */
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-hero { grid-template-columns: var(--jj2-profile-width) minmax(0, 1fr); }
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-hero-actions { position: absolute; top: 14px; right: 14px; padding-top: 0; }
+.dnd5e2.sheet.actor.character.jj2-ruptura :is(.jj2-nameplate, .jj2-header-meta) { margin-right: 80px; }
+.dnd5e2.sheet.actor.character.jj2-ruptura .jj2-hero-resources { flex-wrap: wrap; gap: 12px 16px; }

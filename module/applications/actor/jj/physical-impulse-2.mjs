@@ -1,3 +1,4 @@
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { rollModeAtual } from "../../../utils.mjs";
 import { defensiveBurstContent, mountDefensiveBurstDialog } from "./defensive-burst-dialog-2.mjs";
@@ -12,7 +13,7 @@ export async function onPhysicalImpulseDefense(actor) {
     ui.notifications.warn(limit ? "Estamina insuficiente para Impulso Físico." : "O nível do personagem não permite usar Impulso Físico.");
     return;
   }
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  const chosen = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     classes: ["dnd5e2", "jj2-document", "jj2-defensive-burst"], position: { width: 400 },
     window: { title: "Impulso Físico · Defesa" },
     content: defensiveBurstContent({ limiteDados: limit, nivel: Ruleset.nivel(actor), maxDados: maximum, physicalImpulse: true, available }),
@@ -21,7 +22,7 @@ export async function onPhysicalImpulseDefense(actor) {
       const value = Number(dialog.element?.querySelector("#jj2-expdef-input")?.value);
       return Number.isFinite(value) ? Math.max(1, Math.min(Math.floor(value), maximum)) : 1;
     } }, { label: "Cancelar", action: "cancel", callback: () => null }], rejectClose: false, close: () => null
-  });
+  }));
   if (!chosen) return;
   const pe = Math.min(maximum, Math.max(1, Math.floor(Number(chosen))));
   if (!Number.isFinite(pe) || actor.system.energy.generated < pe) {

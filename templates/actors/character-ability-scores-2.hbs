@@ -6,7 +6,7 @@
       <button type="button" data-action="jj2AbilityStep" data-ability="{{key}}" data-step="1" aria-label="Aumentar {{label}}" title="Aumentar {{label}}" {{disabled (gte sourceValue 12)}}><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg></button>
       <button type="button" data-action="jj2AbilityStep" data-ability="{{key}}" data-step="-1" aria-label="Diminuir {{label}}" title="Diminuir {{label}}" {{disabled (lte sourceValue 1)}}><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
     </div>{{/if}}
-    <span class="jj2-ability-label">{{ label }}</span>
+    <span class="jj2-ability-label"><span>{{ label }}</span>{{#unless (eq value sourceValue)}}<span class="jj2-ability-base" data-tooltip="Valor base">{{ sourceValue }}</span>{{/unless}}</span>
   </div>{{/each}}
   {{#with jj2.atributos}}<div class="jj2-atributos-total {{#if excesso}}excesso{{/if}}"
        data-tooltip="Soma dos atributos ÷ orçamento. Orçamento = 20 + 1 por nível a partir do 2º. Acima do orçamento: algo errado na distribuição.">

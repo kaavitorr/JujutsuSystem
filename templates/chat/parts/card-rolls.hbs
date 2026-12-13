@@ -1,6 +1,10 @@
 {{#each rolls}}
+{{#if ../combatCard}}
+{{{ this }}}
+{{else}}
 <section class="icon-row">
     <i class="fa-fw fa-solid fa-dice" aria-label="{{ localize "DND5E.CHATMESSAGE.Row.Roll" }}"></i>
     {{{ this }}}
 </section>
+{{/if}}
 {{/each}}

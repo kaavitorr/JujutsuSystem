@@ -8,7 +8,8 @@ globalThis.Hooks = {
   on(nome, fn) { (handlersRegistrados[nome] ??= []).push(fn); },
   once() {}, call() {}, callAll() {}
 };
-globalThis.game = { settings: { get: () => "2.0" }, combat: null, user: { targets: new Set() } };
+let rulesetVersion = "2.0";
+globalThis.game = { settings: { get: () => rulesetVersion }, combat: null, user: { targets: new Set() } };
 globalThis.CONFIG = { JUJUTSU: {}, DND5E: { skillPassive: { base: 10 } },
   statusEffects: { poisoned: { id: "poisoned" }, frightened: { id: "frightened" } } };
 globalThis.ChatMessage = { create: async (m) => { globalThis.__chat.push(m); }, getSpeaker: () => ({}) };
@@ -20,7 +21,6 @@ const {
   registrarGatilhoDano, aplicarCondicaoPorDano, aplicarCondicaoDano, removerCondicaoDano
 } = await import("../module/systems/condicoes-dano.mjs");
 const { PECULIARIDADES } = await import("../module/systems/peculiaridades-automacao.mjs");
-const Ruleset = (await import("../module/systems/ruleset.mjs")).default;
 
 /** Fábrica de alvo com captura de salvaguardas, efeitos criados e chats. */
 function alvoFalso({ saveTotal = 0, items = [], efeitos = [] } = {}) {
@@ -30,13 +30,16 @@ function alvoFalso({ saveTotal = 0, items = [], efeitos = [] } = {}) {
     name: "Alvo",
     items, effects: efeitos,
     system: { attributes: { hp: { value: 10, max: 10 } }, abilities: { con: { value: 1 }, wis: { value: 1 } } },
-    rollSavingThrow: async ({ ability }, dialog, message) => { salvaguardas.push({ ability, opts: message.data, total: saveTotal }); return [{ total: saveTotal }]; },
+    rollSavingThrow: async ({ ability, target }, dialog, message) => {
+      salvaguardas.push({ ability, target, opts: message.data, total: saveTotal });
+      return [{ total: saveTotal }];
+    },
     createEmbeddedDocuments: async (tipo, dados) => { criados.push({ tipo, dados }); return dados; }
   };
   return { alvo, criados, atualizacoes, salvaguardas };
 }
 
-const atacanteFalso = { name: "Atacante", system: { abilities: { str: { value: 3 } } } };
+const atacanteFalso = { type: "character", name: "Atacante", system: { abilities: { str: { value: 3 }, con: { value: 2 } } } };
 
 // ── Cabeamento (fixtures de fonte) ──────────────────────────────────────────
 const fonteCards = readFileSync(new URL("../module/applications/actor/jj/native-cards.mjs", import.meta.url), "utf8");
@@ -45,7 +48,7 @@ const fonteDano = readFileSync(new URL("../module/applications/actor/jj/damage-a
 const fonteCondicoes = readFileSync(new URL("../module/systems/condicoes-dano.mjs", import.meta.url), "utf8");
 
 test("o fluxo de ataque registra o gatilho no 20 natural ou Fulgor Negro", () => {
-  assert.match(fonteAtaque, /if \( rolls\?\.length \) await postJJAttackRoll\(this, rolls\)/);
+  assert.match(fonteAtaque, /if \( rolls\?\.length \) \{\s*const outcome = await postJJAttackRoll\(this, rolls,/);
   assert.match(fonteCards, /d20Ativo === 20 && !noCriticals\) \|\| isFulgor[\s\S]{0,600}?registrarGatilhoDano\(alvo\.actor/);
   // Os tipos do gatilho vêm das partes de dano da activity.
   assert.ok(fonteCards.includes("activity.damage?.parts ?? []"));
@@ -65,11 +68,11 @@ test("crítico com fogo: falha na salvaguarda aplica Em Chamas por 3 rodadas", a
   registrarGatilhoDano(alvo, { tipos: ["fire"], atacante: atacanteFalso });
   assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), true);
 
-  // Salvaguarda de Constituição contra CD 10 + atributo principal (str 3 → 13)
-  const chave = Ruleset.atributoPrincipal?.(atacanteFalso) ?? "str";
+  // A média de Força 3 e Constituição 2 dá uma CD fracionária.
   assert.equal(salvaguardas.length, 1);
   assert.equal(salvaguardas[0].ability, "con");
-  assert.match(salvaguardas[0].opts.flavor, new RegExp(`CD ${10 + atacanteFalso.system.abilities[chave].value}`));
+  assert.equal(salvaguardas[0].target, 12.5);
+  assert.match(salvaguardas[0].opts.flavor, /CD 12\.5/);
 
   const criado = criados[0];
   assert.equal(criado.tipo, "ActiveEffect");
@@ -79,7 +82,7 @@ test("crítico com fogo: falha na salvaguarda aplica Em Chamas por 3 rodadas", a
   assert.equal(dados.duration.rounds, 3);
   assert.equal(dados.duration.startRound, 2);
   assert.equal(dados.duration.startTurn, 1);
-  assert.deepEqual(dados.flags["jujutsu-system"].condicaoDano, { chave: "fire", cd: 13, save: "con" });
+  assert.deepEqual(dados.flags["jujutsu-system"].condicaoDano, { chave: "fire", cd: 12.5, save: "con" });
   assert.ok(globalThis.__chat.some(m => m.content.includes("falha")));
 
   // Gatilho consumido: aplicar dano de novo não reaplica
@@ -94,6 +97,30 @@ test("salvaguarda bem-sucedida evita a condição", async () => {
   assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), false);
   assert.equal(salvaguardas[0].total, 13);
   assert.equal(criados.length, 0);
+});
+
+test("o crítico de NPC usa o atributo principal do arquétipo e a Constituição", async () => {
+  const atacante = {
+    type: "npc", name: "NPC",
+    items: [{ type: "archetype", system: { pesos: { dex: 5 } } }],
+    system: { abilities: { str: { value: 3 }, dex: { value: 9 }, con: { value: 2 } } }
+  };
+  const { alvo, salvaguardas } = alvoFalso({ saveTotal: 15 });
+  registrarGatilhoDano(alvo, { tipos: ["fire"], atacante });
+  assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), true);
+  assert.equal(salvaguardas[0].target, 15.5);
+});
+
+test("a CD de condição permanece 10 + atributo principal nas regras 1.0", async () => {
+  rulesetVersion = "1.0";
+  try {
+    const { alvo, salvaguardas } = alvoFalso();
+    registrarGatilhoDano(alvo, { tipos: ["fire"], atacante: atacanteFalso });
+    await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] });
+    assert.equal(salvaguardas[0].target, 13);
+  } finally {
+    rulesetVersion = "2.0";
+  }
 });
 
 test("tipo de dano sem condição mapeada não dispara nem consome o gatilho", async () => {
@@ -129,6 +156,7 @@ test("reaplicar reseta a duração em vez de duplicar o efeito", async () => {
   assert.equal(atualizacoes.length, 1);
   // Sem combate: duração em segundos (3 rodadas × 6).
   assert.equal(atualizacoes[0].duration.seconds, 18);
+  assert.equal(atualizacoes[0]["flags.jujutsu-system.condicaoDano.cd"], 12.5);
   assert.ok(globalThis.__chat.some(m => m.content.includes("sofre novamente")));
 });
 

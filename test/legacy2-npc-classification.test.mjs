@@ -24,6 +24,34 @@ test("player life and edited action limits retain their current behavior",()=>{
   const get=game.settings.get;game.settings.get=()=>"1.0";
   try{assert.equal(Ruleset.maxHitPoints(actor("chefe")),40);}finally{game.settings.get=get;}
 });
+test("NPC Spirit uses the life classification and rounding, with Wisdom added after the multiplier",()=>{
+  for(const [categoria,expected] of [["lacaio",69],["normal",131],["elite",194],["chefe",256],["lacain",69],["unknown",131]]){
+    const a=actor(categoria);
+    a.system.abilities.cha={value:5};a.system.abilities.wis={value:3};
+    a.system.legacy2.espirito={value:40,max:9999,base:0};
+    for(let pass=0;pass<3;pass++){
+      const maximum=Ruleset.maxEspirito(a);
+      assert.equal(maximum,expected,categoria);
+      assert.equal(a.system.legacy2.espirito.value,40);
+      a.system.legacy2.espirito.max=maximum;
+    }
+  }
+});
+test("NPC classification does not scale player Spirit or the 1.0 calculation",()=>{
+  const style={getFlag:()=>({espiritoBase:4})};
+  for(const categoria of ["lacaio","normal","elite","chefe"]){
+    const player=actor(categoria,"character");
+    player.itemTypes.class=[style];
+    player.system.abilities.cha={value:5};player.system.abilities.wis={value:3};
+    assert.equal(Ruleset.maxEspirito(player),46);
+  }
+  const get=game.settings.get;game.settings.get=()=>"1.0";
+  try{
+    const npc=actor("chefe");npc.itemTypes.class=[style];
+    npc.system.abilities.cha={value:5};npc.system.abilities.wis={value:3};
+    assert.equal(Ruleset.maxEspirito(npc),40);
+  }finally{game.settings.get=get;}
+});
 test("native NPC creation and category-update lifecycles persist the correct action budget and honor the 1.0 guard",async()=>{
   const native=readFileSync(new URL("../module/data/actor/npc.mjs",import.meta.url),"utf8");
   const create=native.match(/async _preCreate\(data, options, user\) \{([\s\S]*?)\n  \}/)[1];

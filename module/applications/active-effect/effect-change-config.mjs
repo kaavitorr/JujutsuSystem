@@ -1,5 +1,6 @@
 import { formatNumber } from "../../utils.mjs";
 import DocumentSheet5e from "../api/document-sheet.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 /**
  * Application for editing a single active effect change.
@@ -67,6 +68,12 @@ export default class EffectChangeConfig extends DocumentSheet5e {
   /* -------------------------------------------- */
   /*  Rendering                                   */
   /* -------------------------------------------- */
+
+  /** @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    mountMangaDialog(this, this.effect);
+  }
 
   /** @override */
   _canRender(options) {

@@ -78,6 +78,11 @@ export default class TransformDialog extends Dialog5e {
     return this.#settings;
   }
 
+  /** @inheritDoc */
+  get _mangaDocument() {
+    return this.options.transform.host ?? super._mangaDocument;
+  }
+
   /* -------------------------------------------- */
 
   /**

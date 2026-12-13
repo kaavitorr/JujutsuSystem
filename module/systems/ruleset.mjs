@@ -6,6 +6,8 @@ import { alternativeSavesEnabled, alternativeSaveData } from "./legacy2-alternat
 import { savedSystemValue } from "./actor-source.mjs";
 import { imuneReducaoPA } from "./peculiaridades-data.mjs";
 import { legacy2HitPointParts, legacy2EnergyParts } from "./legacy2-resources.mjs";
+import { isSpiritDamageType } from "./legacy2-resistances.mjs";
+import { evaluateResistanceFormula, resistanceClassConfiguration } from "./legacy2-armor.mjs";
 
 /**
  * ── RULESET 2.0 ──────────────────────────────────────────────────────────────
@@ -58,6 +60,11 @@ export default class Ruleset {
   /** O mundo está rodando as regras 2.0? */
   static isV2() {
     return this.version === "2.0";
+  }
+
+  /** O mundo usa apenas Vida e Feridas para o dano na 2.0? */
+  static spiritDisabled() {
+    return globalThis.game?.settings?.get?.("jujutsu-system", "disableSpiritAndTrauma") === true;
   }
 
   /* ── Escada de proficiência ───────────────────────────────────────────── */
@@ -131,7 +138,7 @@ export default class Ruleset {
     return net * BONUS_POR_VANTAGEM;
   }
 
-  /** Categorias de ameaça do NPC 2.0 → multiplicador de PV. */
+  /** Categorias de ameaça do NPC 2.0 → multiplicador de PV e Espírito. */
   static get categoriasNpc() {
     return CONFIG.JUJUTSU?.categoriasNpc ?? { lacaio: 0.5, lacain: 0.5, normal: 1, elite: 1.5, chefe: 2 };
   }
@@ -149,6 +156,117 @@ export default class Ruleset {
   /** O ator compartilha PV e pool de energia (espíritos amaldiçoados)? */
   static vidaEnergia(actor) {
     return this.isEspirito(actor);
+  }
+
+  /** Espírito máximo antes de Trauma (2.0): (nível + Presença) × Espírito Base do Estilo.
+   *  NPCs usam ND e Presença, com a classificação aplicada como nos PV. */
+  static maxEspirito(actor) {
+    const base = Math.max(0, Number(this.estilo(actor)?.espiritoBase) || 0);
+    const nivel = this.nivel(actor);
+    const pre = Math.max(0, Number(actor?.system?.abilities?.cha?.value) || 0);
+    // Sabedoria (2.0): cada Ponto de Atributo de Sabedoria adiciona 2 Pontos de Espírito
+    // (personagens e NPCs).
+    const bonusSab = (this.isV2() && ["character", "npc"].includes(actor?.type))
+      ? 2 * Math.max(0, Number(actor?.system?.abilities?.wis?.value) || 0) : 0;
+    // Como nos PV, a classificação escala a base e o bônus fixo de atributo entra depois.
+    if ( this.isV2() && (actor?.type === "npc") ) {
+      return Math.max(0, Math.round(((10 * nivel) + (15 * pre)) * this.categoriaMult(actor)) + bonusSab);
+    }
+    return Math.max(0, ((nivel + pre) * base) + bonusSab);
+  }
+
+  /**
+   * Prepara o Espírito na 2.0. O teto de Trauma usa o máximo anterior à penalidade.
+   * @param {Actor5e} actor Ator cuja reserva de Espírito será preparada.
+   */
+  static prepareEspirito(actor) {
+    if (this.spiritDisabled()) return;
+    const { system } = actor;
+    const espirito = system.legacy2.espirito ??= {};
+    const trauma = Math.max(0, Number(system.legacy2.trauma?.value) || 0);
+    const maxSemTrauma = this.maxEspirito(actor);
+    const max = Math.max(0, maxSemTrauma - Math.floor(trauma / 2));
+    const value = Math.max(0, Number(system._source?.legacy2?.espirito?.value) || 0);
+    espirito.base = actor.type === "npc" ? 0 : Math.max(0, Number(this.estilo(actor)?.espiritoBase) || 0);
+    espirito.maxSemTrauma = maxSemTrauma;
+    espirito.max = max;
+    espirito.value = Math.min(value, max);
+  }
+
+  /** @param {Actor5e} actor Ator que recebe Trauma. */
+  static traumaMax(actor) {
+    const spirit = actor.system.legacy2?.espirito;
+    return 2 * Math.max(0, Number(spirit?.maxSemTrauma ?? spirit?.max) || 0);
+  }
+
+  /**
+   * @param {Actor5e} actor Ator que recebe Trauma.
+   * @param {number} damage Dano destinado ao Trauma após as defesas.
+   * @returns {{value:number, added:number}} Valor final e pontos realmente acrescentados.
+   */
+  static applyTraumaDamage(actor, damage) {
+    const current = Math.max(0, Number(actor.system.legacy2?.trauma?.value) || 0);
+    const added = Math.min(damage, Math.max(0, this.traumaMax(actor) - current));
+    return { value: current + added, added };
+  }
+
+  /**
+   * @param {Actor5e} actor Ator que recebe Feridas.
+   * @param {number} damage Dano destinado às Feridas após as defesas.
+   * @returns {{value:number, added:number}} Valor final e pontos realmente acrescentados.
+   */
+  static applyWoundDamage(actor, damage) {
+    const current = Math.max(0, Number(actor.system.legacy2?.wounds?.value) || 0);
+    const max = 2 * Math.max(0, Number(actor.system.attributes.hp.max) || 0);
+    const added = Math.min(damage, Math.max(0, max - current));
+    return { value: current + added, added };
+  }
+
+  /**
+   * Separa o dano já calculado entre Vida, Espírito, Trauma e Feridas na 2.0.
+   * Reduções compartilhadas são repartidas proporcionalmente entre os recursos;
+   * cura e alterações de PV temporários continuam no fluxo de Vida.
+   * @param {Actor5e} actor Ator atingido.
+   * @param {DamageDescription[]} damages Partes após resistências e multiplicadores.
+   * @param {number} amount Total antes das reduções pendentes.
+   * @param {number} [reduction=0] Dano evitado pelas reduções compartilhadas.
+   * @returns {{hp:number, spirit:number, trauma:number, wounds:number}} Deltas destinados a cada recurso.
+   */
+  static damagePools(actor, damages, amount, reduction = 0) {
+    const remaining = amount - reduction;
+    const pools = { hp: remaining, spirit: 0, trauma: 0, wounds: 0 };
+    if (!this.isV2() || !["character", "npc"].includes(actor?.type) || !Array.isArray(damages)) return pools;
+    const spiritDisabled = this.spiritDisabled();
+    let spirit = 0, direct = 0;
+    for (const damage of damages) {
+      if (!isSpiritDamageType(damage.type) || !(damage.value > 0)) continue;
+      if (spiritDisabled) {
+        if (damage.applyToWounds === true) direct += damage.value;
+      } else if (damage.applyToTrauma === true) direct += damage.value;
+      else spirit += damage.value;
+    }
+    const spiritualTotal = spirit + direct;
+    if (!spiritualTotal) return pools;
+    const spiritual = Math.trunc(spiritualTotal);
+    pools.hp = Math.trunc(remaining);
+    if (!spiritual) return pools;
+    // Round the spiritual subtotal once, then distribute the remainder between its two destinations.
+    const positive = Math.max(Math.trunc(amount), spiritual);
+    const avoided = Math.min(spiritual, Math.round((Math.trunc(amount) - Math.trunc(remaining)) * spiritual / positive));
+    const afterReduction = spiritual - avoided;
+    const directDamage = Math.round(afterReduction * direct / spiritualTotal);
+    pools.hp -= afterReduction;
+    pools.spirit = afterReduction - directDamage;
+    pools[spiritDisabled ? "wounds" : "trauma"] = directDamage;
+    return pools;
+  }
+
+  /** Nível de Exaustão: condição Exausto (jj-exausto) ou exaustão do core,
+   *  o que for maior — teto de 6 (nível 6 = Energia Esgotada). */
+  static nivelExaustao(actor) {
+    const efeito = actor?.effects?.find?.(e => e.statuses?.has?.("jj-exausto"));
+    const condicao = Number(efeito?.getFlag?.("jujutsu-system", "exaustoNivel")) || 0;
+    return Math.min(6, Math.max(condicao, Number(actor?.system?.attributes?.exhaustion) || 0));
   }
 
   /* ── NPCs estilo Crucible (2.0) ────────────────────────────────────────── */
@@ -407,7 +525,9 @@ export default class Ruleset {
     const nd = this.nivel(actor);
     const con = Number(actor?.system?.abilities?.con?.value ?? 1);
     if ( this.isV2() && (actor?.type === "npc") ) {
-      return Math.max(1, Math.round(((10 * nd) + (15 * con)) * this.categoriaMult(actor)));
+      // Força (2.0): cada Ponto de Atributo de Força adiciona 2 Pontos de Vida também ao NPC.
+      const bonusForca = 2 * Math.max(0, Number(actor?.system?.abilities?.str?.value) || 0);
+      return Math.max(1, Math.round(((10 * nd) + (15 * con)) * this.categoriaMult(actor)) + bonusForca);
     }
     return legacy2HitPointParts(actor, this).total;
   }
@@ -430,16 +550,20 @@ export default class Ruleset {
     return legacy2EnergyParts(actor, this, { intenseMax }).total;
   }
 
-  /**
-   * Classe de Resistência na 2.0:
-   * 10 + floor((atributoPrincipal do estilo + AGI + CON) / 3).
-   */
+  static resistanceClassPrincipal(actor) {
+    return actor?.type === "npc" && npcProfile(actor, "archetype")
+      ? this.npcPrincipal(actor) : this.atributoPrincipal(actor);
+  }
+
+  static resistanceClassConfiguration(actor, choices) {
+    return resistanceClassConfiguration(actor, this.resistanceClassPrincipal(actor), choices);
+  }
+
+  static validateResistanceFormula(actor, formula) {
+    return evaluateResistanceFormula(actor, this.resistanceClassPrincipal(actor), formula) !== null;
+  }
+
   static resistanceClass(actor) {
-    const principal = this.atributoPrincipal(actor);
-    const attr = (id) => Number(actor?.system?.abilities?.[id]?.value ?? 1);
-    // Regra do Cap. 5: principal Agilidade soma AGI + AGI + CON.
-    const agi = attr("dex") + ((principal === "dex") ? attr("dex") : 0);
-    const pri = (principal === "dex") ? 0 : attr(principal);
-    return 10 + Math.floor((pri + agi + attr("con")) / 3);
+    return this.resistanceClassConfiguration(actor).value;
   }
 }

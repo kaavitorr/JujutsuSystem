@@ -1,6 +1,7 @@
 import aggregateDamageRolls from "../dice/aggregate-damage-rolls.mjs";
 import TargetsField from "../data/chat-message/fields/targets-field.mjs";
 import ContextMenu5e from "../applications/context-menu.mjs";
+import { isCombatChatCard, isEmbeddedCombatResult, isHubCombatChatEnabled, renderCombatChatCard } from "../applications/actor/jj/combat-chat-card.mjs";
 
 /**
  * @import { ChatMessageEnrichmentOptions } from "./_types.mjs";
@@ -155,6 +156,8 @@ export default class ChatMessage5e extends ChatMessage {
       await this._enrichChatCard(html);
       this._collapseTrays(html);
     }
+    if ( isCombatChatCard(this) ) await renderCombatChatCard(html, this);
+    if ( !options.canClose && this.isContentVisible && isHubCombatChatEnabled() && isEmbeddedCombatResult(this) ) html.hidden = true;
 
     if ( game.settings.get("jujutsu-system", "chatCardSummary")
       && this.system?.summaryTemplate
@@ -507,6 +510,8 @@ export default class ChatMessage5e extends ChatMessage {
     const damages = aggregateDamageRolls(this.rolls, { respectProperties: true }).map(roll => ({
       value: Math.max(0, roll.total) * (roll.options.type in CONFIG.DND5E.healingTypes ? -1 : 1),
       type: roll.options.type,
+      applyToTrauma: roll.options.applyToTrauma,
+      applyToWounds: roll.options.applyToWounds,
       properties: new Set(roll.options.properties ?? [])
     }));
     return Promise.all(canvas.tokens.controlled.map(t => {
@@ -686,6 +691,7 @@ export default class ChatMessage5e extends ChatMessage {
   _onUpdate(changed, options, userId) {
     super._onUpdate(changed, options, userId);
     if ( "system" in changed ) this.#refreshOrigin();
+    else if ( changed.flags?.["jujutsu-system"]?.combatAttack ) this.#refreshOrigin();
   }
 
   /* -------------------------------------------- */

@@ -113,6 +113,7 @@ export default class AdvancementConfirmationDialog extends Dialog5e {
     const { item, title, message, continueButton, sheet } = config;
     return new Promise((resolve, reject) => {
       const dialog = new this({
+        mangaDocument: item,
         buttons: [
           foundry.utils.mergeObject(continueButton, {
             action: "complete",

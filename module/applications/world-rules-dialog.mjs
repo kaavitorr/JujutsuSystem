@@ -69,7 +69,7 @@ function skipReloadPrompt(key, rules) {
   } catch { return false; }
 }
 
-/** Ask on world entry, only on the active GM's client, after system migrations. */
+/** Ask on world entry, only on the active GM's client. */
 export async function presentWorldRules() {
   if ( !game.user?.isGM || (game.users?.activeGM && game.users.activeGM.id !== game.user.id) ) return false;
   const current = currentRules();

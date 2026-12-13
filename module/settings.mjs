@@ -11,6 +11,8 @@ import { CalendarConfigSetting, CalendarPreferencesSetting } from "./data/settin
 import PrimaryPartySetting from "./data/settings/primary-party-setting.mjs";
 import TransformationSetting from "./data/settings/transformation-setting.mjs";
 import * as LEGACY from "./config-legacy.mjs";
+import { registerCharacterSheetAppearance } from "./applications/actor/jj/character-sheet-appearance.mjs";
+import { registerMangaChat } from "./applications/actor/jj/manga-chat.mjs";
 
 const { ArrayField, NumberField, StringField } = foundry.data.fields;
 
@@ -73,12 +75,14 @@ export function registerSystemKeybindings() {
  * Register all of the system's settings.
  */
 export function registerSystemSettings() {
+  registerCharacterSheetAppearance();
+  registerMangaChat();
   game.settings.register("jujutsu-system", "characterCreation2Enabled", {
     name: "Criação de Personagem — Jujutsu 2.0",
     hint: "Abrir o criador em tela cheia ao criar uma nova ficha de personagem na versão 2.0.",
     scope: "world", config: true, type: Boolean, default: true
   });
-  // Internal System Migration Version
+  // Legacy marker used to recognize worlds that have already launched.
   game.settings.register("jujutsu-system", "systemMigrationVersion", {
     name: "System Migration Version",
     scope: "world",
@@ -592,6 +596,12 @@ export function registerSystemSettings() {
   game.settings.register("jujutsu-system", "regraSalvaguarda", {
     name: "Ativar Regra de Salvaguarda",
     hint: "Na 2.0, substitui as seis salvaguardas por Fortitude (Força + Sabedoria), Vontade (Constituição + Presença) e Reflexo (Agilidade + Intelecto). Usa a média arredondada para cima e proficiência própria. Os valores da regra anterior são preservados.",
+    scope: "world", config: true, type: Boolean, default: false, requiresReload: true
+  });
+
+  game.settings.register("jujutsu-system", "disableSpiritAndTrauma", {
+    name: "JUJUTSU.Damage.DisableSpiritAndTrauma",
+    hint: "JUJUTSU.Damage.DisableSpiritAndTraumaHint",
     scope: "world", config: true, type: Boolean, default: false, requiresReload: true
   });
 

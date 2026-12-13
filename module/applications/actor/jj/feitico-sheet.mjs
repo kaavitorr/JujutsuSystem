@@ -1,3 +1,4 @@
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { feiticoProgression2 } from "./legacy2-feitico.mjs";
 import { INHERENT_FEITICO_SLOT } from "../../../systems/feitico-inerente.mjs";
@@ -351,24 +352,24 @@ export default function FeiticoSheetMixin(Base) {
     const content = `
       <div class="jj-manip-form" style="display:flex;flex-direction:column;gap:10px;min-width:460px;padding:4px 2px">
         <div>
-          <label style="display:block;margin-bottom:4px;font-size:12px;color:#c8a84b">Nome</label>
+          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Nome</label>
           <input type="text" name="manip-nome" value="${foundry.utils.escapeHTML(def?.nome ?? "")}"
                  placeholder="Ex: Restrição de Alcance" style="width:100%">
         </div>
         <div style="display:flex;gap:10px">
           <div style="flex:1">
-            <label style="display:block;margin-bottom:4px;font-size:12px;color:#c8a84b">Duração</label>
+            <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Duração</label>
             <input type="text" name="manip-duracao" value="${foundry.utils.escapeHTML(def?.duracao ?? "")}"
                    placeholder="Ex: Até o fim do turno." style="width:100%">
           </div>
           <div style="flex:1">
-            <label style="display:block;margin-bottom:4px;font-size:12px;color:#c8a84b">Requisito</label>
+            <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Requisito</label>
             <input type="text" name="manip-requisito" value="${foundry.utils.escapeHTML(def?.requisito ?? "")}"
                    placeholder="Ex: Remote Punch" style="width:100%">
           </div>
         </div>
         <div>
-          <label style="display:block;margin-bottom:4px;font-size:12px;color:#c8a84b">Descrição</label>
+          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Descrição</label>
           <div class="manip-desc-mount" style="min-height:170px"></div>
         </div>
       </div>`;
@@ -388,7 +389,7 @@ export default function FeiticoSheetMixin(Base) {
     if ( editando ) buttons.push({ action: "del", label: "Remover", icon: "fas fa-trash", callback: () => "DELETE" });
     buttons.push({ action: "cancel", label: "Cancelar", callback: () => null });
 
-    const res = await foundry.applications.api.DialogV2.wait({
+    const res = await foundry.applications.api.DialogV2.wait(withMangaDialog(this.actor, {
       window: { title: editando ? "Editar Manipulação" : "Manipulação de Habilidade", icon: "fas fa-hand-sparkles" },
       content, buttons,
       render: (event, dialog) => {
@@ -398,7 +399,7 @@ export default function FeiticoSheetMixin(Base) {
         dialog.element.querySelector(".manip-desc-mount")?.replaceChildren(editor);
       },
       rejectClose: false
-    });
+    }));
 
     if ( res === null || res === undefined ) return;
     const nova = foundry.utils.deepClone(lista);
@@ -542,10 +543,10 @@ export default function FeiticoSheetMixin(Base) {
       return;
     }
 
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
+    const confirmed = await foundry.applications.api.DialogV2.confirm(withMangaDialog(this.actor, {
       window: { title: "Instalar Molde de Feitiço" },
       content: `<p>Isso vai adicionar <strong>${itemsData.length}</strong> item(ns) de Feitiço nesta ficha, substituindo manifestações que já ocupem os mesmos slots. Continuar?</p>`
-    });
+    }));
     if ( !confirmed ) return;
 
     // Preserve previous Items, but keep their techniques out of the incoming manifestation.
@@ -580,7 +581,7 @@ export default function FeiticoSheetMixin(Base) {
    * um array de itens, ou um único item spell.
    */
   async _onFeiticoImportJSON() {
-    const res = await foundry.applications.api.DialogV2.wait({
+    const res = await foundry.applications.api.DialogV2.wait(withMangaDialog(this.actor, {
       window: { title: "Importar Molde de Feitiço (JSON)", icon: "fas fa-file-import" },
       position: { width: 560 },
       content: `
@@ -595,7 +596,7 @@ export default function FeiticoSheetMixin(Base) {
         { action: "cancelar", label: "Cancelar" }
       ],
       rejectClose: false
-    }).catch(() => null);
+    })).catch(() => null);
     if ( !res || res === "cancelar" ) return;
 
     let texto = res.texto?.trim() ?? "";

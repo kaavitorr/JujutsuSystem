@@ -1,0 +1,117 @@
+{
+  "tool": "Built-in image_gen",
+  "style": "Pintura simples, poucas formas e fundo transparente",
+  "size": 512,
+  "format": "WebP",
+  "complete": true,
+  "items": [
+    {
+      "id": "8SnX5tYviOG2ppLF",
+      "name": "Bala",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "8snx5tyviog2pplf-bala.webp",
+      "previousImg": "icons/skills/ranged/bullets-triple-ball-orange.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/8snx5tyviog2pplf-bala.webp",
+      "bytes": 37888,
+      "sha256": "46b43a1c6ec9e76021564b2fd7a4ca8c1421759c747232c3535379bbe2eb8fe3",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: A compact cluster of three conventional short handgun cartridges. Warm dull brass cases and copper round-nose bullets, two upright cartridges and one slightly leaning. Large simple metallic shapes, clearly recognizable ammunition, no box, no effects."
+    },
+    {
+      "id": "DLCJA6Bqj36zinFL",
+      "name": "Cartucho",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "dlcja6bqj36zinfl-cartucho.webp",
+      "previousImg": "Imagens%20Hunter/dqweadsa.png",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/dlcja6bqj36zinfl-cartucho.webp",
+      "bytes": 30922,
+      "sha256": "4bfe53f34c7e568ee017cee63aa12fbae90503f1e0589f002a010c73390db68d",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: Two stout shotgun shells as one small grouped icon: muted dark brick-red cylindrical shells, broad dull brass bases and flat crimped tops. One shell upright, the other slightly leaning. Distinct thick short shotgun-shell silhouette, not pointed rifle cartridges."
+    },
+    {
+      "id": "7qn0mfLDDSXHWe8J",
+      "name": "Combustível",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "7qn0mflddsxhwe8j-combustivel.webp",
+      "previousImg": "Imagens%20Hunter/Petrolcan-icon.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/7qn0mflddsxhwe8j-combustivel.webp",
+      "bytes": 29392,
+      "sha256": "01f54ae11b688a009b8daad8ed48ad5b2e2d36fed90835fb2188618c0dd22e54",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One compact olive-green metal jerrycan for fuel, a strong rectangular silhouette with rounded corners, one broad embossed X on its side, a simple top carry handle and a small muted brick-red cap. A readable painted game prop with very few details, no labels or fuel symbols."
+    },
+    {
+      "id": "3oBNT9lIVOuJIvLv",
+      "name": "Dardo",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "3obnt9livoujivlv-dardo.webp",
+      "previousImg": "icons/weapons/ammunition/arrow-broadhead-bent-teal.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/3obnt9livoujivlv-dardo.webp",
+      "bytes": 15860,
+      "sha256": "1cf1ff57534aa0aa7c6f9debdd9721b3100cc5e6ad4e03b62e340bffa262a72d",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One short ammunition dart, with a narrow dark wooden shaft, a small matte steel needle point and a simple short tuft of muted teal-grey fletching at the rear. A stout readable silhouette suited to a tiny icon, visibly shorter and simpler than an archery arrow."
+    },
+    {
+      "id": "qMs8HOMZklF8jmFe",
+      "name": "Flecha (1d6)",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "qms8homzklf8jmfe-flecha.webp",
+      "previousImg": "icons/weapons/ammunition/arrow-head-war.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/qms8homzklf8jmfe-flecha.webp",
+      "bytes": 19926,
+      "sha256": "e7c1af59b3daec696f03948fe82ca42466569cfecf212c1855c8ad9c7318aa44",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One complete archery arrow with a slender warm-brown wooden shaft, a broad simple dark steel triangular arrowhead and a few ivory-and-grey feathers at the rear. Show its full length diagonally, slightly exaggerate the broadhead and fletching so it reads clearly at small size. No bow."
+    },
+    {
+      "id": "NMCCSdnO0oFOket0",
+      "name": "Foguete",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "nmccsdno0ofoket0-foguete.webp",
+      "previousImg": "Imagens%20Hunter/weqwd.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/nmccsdno0ofoket0-foguete.webp",
+      "bytes": 19900,
+      "sha256": "50a79abef5ff2f68b1024a7aa12256aff73002af79094cf9c0d61dfa8eaaef74",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One isolated stylized launcher rocket ammunition round, a short olive-green tapered nose, a blue-grey cylindrical body and simple broad fins at the rear. Compact complete side silhouette angled diagonally. It is an unlaunched static game prop with no exhaust, flame or trail and no launcher."
+    },
+    {
+      "id": "P81ozXdRuTnIc08y",
+      "name": "C4",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "p81ozxdrutnic08y-c4.webp",
+      "previousImg": "icons/magic/fire/barrier-shield-explosion-yellow.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/p81ozxdrutnic08y-c4.webp",
+      "bytes": 24900,
+      "sha256": "9c1be31575a3ac3f14aeaf1f5cc76128a958b9b280d60bfae88d7dca8d6a7bc0",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One stylized fictional C4 explosive pack as a nontechnical RPG prop: a compact olive-drab rectangular wrapped block held by two broad charcoal cloth bands and a small plain dark rectangular panel on top. Thick simple painted shapes. No wiring, no readable display, no diagrams, no functional details, no explosion."
+    },
+    {
+      "id": "UflMNe5wk3ykr8JZ",
+      "name": "Granada",
+      "type": "consumable",
+      "pack": "equipamentos",
+      "file": "uflmne5wk3ykr8jz-granada.webp",
+      "previousImg": "Imagens%20Hunter/wqedsada.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/uflmne5wk3ykr8jz-granada.webp",
+      "bytes": 30260,
+      "sha256": "10a9de59877d58fd55e9760eb03eb19ba5af45fbf5f5de0e88f2907e2159a6ce",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: One classic hand grenade game prop, a stout dark olive oval body with just a few broad segmented planes, a simple blue-grey top lever and a small pull ring. Restrained highlights, chunky readable silhouette, no intricate mechanical detailing or explosion."
+    },
+    {
+      "id": "KONDDu63oaJUMkhF",
+      "name": "Munição Incendiária",
+      "type": "weapon",
+      "pack": "equipamentos",
+      "file": "konddu63oajumkhf-municao-incendiaria.webp",
+      "previousImg": "Imagens%20Hunter/HV_Pistol_Ammo_icon.webp",
+      "img": "systems/jujutsu-system/assets/municoes-pintadas-v1/konddu63oajumkhf-municao-incendiaria.webp",
+      "bytes": 33956,
+      "sha256": "13ea9e5f31341fdbc4ef8c49649f1721f8df8a7c56bb6d74013afd137116862b",
+      "prompt": "Use case: stylized-concept. Create ONE individual inventory icon for Jujutsu Legacy RPG, matching a set of simple painted weapon icons. Style: very simple low-detail hand-painted prop in opaque gouache, broad clean brush masses, only three or four large light/shadow areas, readable silhouette at 40 pixels. Muted walnut brown, olive and blue-grey gunmetal with restrained warm ivory highlights. Clearly painted, never a photograph, never a realistic 3D render, never flat vector line art. Center the complete object in a square, mild three-quarter view, angled from lower left to upper right, with about eight percent clear margin. Genuinely transparent background and a clean cutout silhouette. No glow, aura, haze, fog, smoke, vignette, blurred shading outside the object, ground, cast shadow, scenery, people, hands, labels, text, logo, border, tiny screws or intricate mechanical details. No object cut off by the canvas. Intended final file: 512 x 512 WebP. Subject: A grouped pair of stylized incendiary ammunition cartridges, dull warm brass cases, clearly visible copper projectiles with simple dark brick-red painted tips. Small restrained burnt-orange bands distinguish them from ordinary bullets. Solid painted ammunition only, absolutely no flames, sparks, glow or smoke."
+    }
+  ]
+}

@@ -1,3 +1,45 @@
+{{#if resistanceClass}}
+<fieldset>
+    <legend>{{ localize "JUJUTSU.ResistanceClass.Configuration" }}</legend>
+    <div class="form-group">
+        <label for="{{partId}}-cr-mode">{{ localize "JUJUTSU.ResistanceClass.ModeLabel" }}</label>
+        <div class="form-fields">
+            <select id="{{partId}}-cr-mode" name="system.legacy2.resistanceClass.mode" {{disabled (not editable)}}>
+                {{ selectOptions resistanceClass.options selected=resistanceClass.mode valueAttr="value" labelAttr="label"
+                                 localize=true }}
+            </select>
+        </div>
+        {{#unless resistanceClass.isCustom}}
+        <p class="hint">{{ resistanceClass.formula }}</p>
+        {{/unless}}
+    </div>
+    {{#if resistanceClass.isCustom}}
+    <div class="form-group">
+        <label for="{{partId}}-cr-custom">{{ localize "JUJUTSU.ResistanceClass.CustomFormula" }}</label>
+        <div class="form-fields">
+            <input id="{{partId}}-cr-custom" type="text" name="system.legacy2.resistanceClass.formula"
+                   value="{{resistanceClass.customFormula}}" placeholder="10 + (@principal + @agi + @con) / 3"
+                   spellcheck="false" aria-describedby="{{partId}}-cr-custom-hint" {{disabled (not editable)}}>
+        </div>
+        <p id="{{partId}}-cr-custom-hint" class="hint">{{ localize "JUJUTSU.ResistanceClass.CustomHint" }}</p>
+        {{#unless resistanceClass.valid}}
+        <p class="hint">{{ localize "JUJUTSU.ResistanceClass.CustomFallback" }}</p>
+        {{/unless}}
+    </div>
+    {{else if (eq resistanceClass.mode "balanced")}}
+    <p class="hint">{{ localize "JUJUTSU.ResistanceClass.AgilityHint" }}</p>
+    {{/if}}
+    <p class="hint">{{ localize "JUJUTSU.ResistanceClass.RoundingHint" }}</p>
+    {{ formField fields.override value=source.override localize=true rootId=partId
+                 label="JUJUTSU.ResistanceClass.Override" hint="JUJUTSU.ResistanceClass.OverrideHint"
+                 disabled=(not editable) }}
+    {{#if resistanceClass.overridden}}
+    <p class="hint">{{ localize "JUJUTSU.ResistanceClass.OverrideActive" }}</p>
+    {{else if resistanceClass.armored}}
+    <p class="hint">{{ localize "JUJUTSU.ResistanceClass.ArmorActive" }}</p>
+    {{/if}}
+</fieldset>
+{{else}}
 <fieldset>
     <legend>
         <span>{{ localize "DND5E.ARMORCLASS.Configuration" }}</span>
@@ -39,3 +81,4 @@
     </div>
     {{/each}}
 </fieldset>
+{{/if}}

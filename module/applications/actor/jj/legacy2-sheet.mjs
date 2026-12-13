@@ -10,7 +10,9 @@ import { SKILL_GROUPS } from "../../../systems/legacy2-skills.mjs";
 import { techniqueDifficulty } from "../../../systems/legacy2-technique-dc.mjs";
 import { sizeContext } from "../../../systems/legacy2-size.mjs";
 import { withNpcProfileContext } from "../../../systems/legacy2-npc-profiles.mjs";
-import { prepareNpcClassificationActions } from "../../../systems/legacy2-npc-classification.mjs";import { resistanceCards } from "../../../systems/legacy2-resistances.mjs";
+import Ruleset from "../../../systems/ruleset.mjs";
+import { prepareNpcClassificationActions } from "../../../systems/legacy2-npc-classification.mjs";
+import { resistanceCards } from "../../../systems/legacy2-resistances.mjs";
 export { WEAPON_GROUPS, weaponGroupRank, SKILL_GROUPS };
 
 export const LEGACY2_TABS = [
@@ -153,6 +155,8 @@ function buildLegacy2ContextData(actor, config, ruleset) {
   const style = ruleset.estilo(actor);
   const principalKey = ruleset.atributoPrincipal(actor);
   const techniqueDC = techniqueDifficulty(actor, ruleset);
+  const techniquePrincipalLabel = abilityConfig[techniqueDC.ability]?.label ?? techniqueDC.ability;
+  const techniqueConstitutionLabel = abilityConfig.con?.label ?? "Constituição";
   const principalKeys = Array.isArray(style?.atributoPrincipal)
     ? style.atributoPrincipal : style?.principalEscolhivel && style.atributoPrincipal === "str" ? ["str", "dex"]
       : style?.atributoPrincipal ? [style.atributoPrincipal] : [];
@@ -191,6 +195,10 @@ function buildLegacy2ContextData(actor, config, ruleset) {
   const hpMax = Math.max(0, Number(system.attributes.hp.max) || 0);
   const woundsMax = 2 * hpMax;
   const woundsValue = bounded(l2.wounds?.value, 0, woundsMax);
+  const spiritMax = Math.max(0, Number(l2.espirito?.max) || 0);
+  const spiritValue = bounded(l2.espirito?.value, 0, spiritMax);
+  const traumaMax = 2 * (l2.espirito?.maxSemTrauma ?? spiritMax);
+  const traumaValue = bounded(l2.trauma?.value, 0, traumaMax);
   const actionsMax = legacy2ActionMax(actor);
   const actionsValue = bounded(l2.actions?.value ?? 6, 0, actionsMax);
   const isRestringido = ruleset.isRestringido?.(actor) ?? false;
@@ -207,7 +215,8 @@ function buildLegacy2ContextData(actor, config, ruleset) {
   const deslocamentoVoo = Math.max(0, Number(movement.speeds?.fly) || 0);
   return {
     techniqueDC: { ...techniqueDC,
-      tooltip: `10 + ${abilityConfig[techniqueDC.ability]?.label ?? techniqueDC.ability} (${techniqueDC.attribute}) = ${techniqueDC.value}` },
+      tooltip: `10 + (${techniquePrincipalLabel} (${techniqueDC.attribute}) + ${techniqueConstitutionLabel} (${techniqueDC.constitution})) / 2`
+        + ` = ${techniqueDC.value}` },
     size: sizeContext(actor),
     creationPending: actor.type === "character" && actor.isOwner && !(actor.items?.size ?? actor.items?.length ?? 0)
       && !actor.getFlag?.("jujutsu-system", "creation2")?.completed,
@@ -241,6 +250,11 @@ function buildLegacy2ContextData(actor, config, ruleset) {
     atributos: { soma: somaAtributos, orcamento: orcamentoAtributos,
       excesso: Math.max(0, somaAtributos - orcamentoAtributos), pct: percent(somaAtributos, orcamentoAtributos) },
     wounds: { value: woundsValue, max: woundsMax, pct: percent(woundsValue, woundsMax) },
+    showSpirit: !Ruleset.spiritDisabled(),
+    trauma: { value: traumaValue, max: traumaMax, pct: percent(traumaValue, traumaMax) },
+    espirito: { value: spiritValue, max: spiritMax,
+      base: Math.max(0, Number(l2.espirito?.base) || 0),
+      pct: percent(spiritValue, spiritMax) },
     shield: { value: Math.max(0, Math.trunc(Number(system.armorPoints?.value) || 0)),
       canActivate: Number(system.armorPoints?.max) > 0,
       toggleLabel: Number(system.armorPoints?.value) > 0 ? "Desativar Foco Defensivo" : "Ativar Foco Defensivo" },

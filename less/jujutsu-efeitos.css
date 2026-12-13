@@ -112,6 +112,28 @@
   gap: 4px;
 }
 
+.jj-cond-escapar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--jj2-purple, #7d4bc1);
+  border-radius: 4px;
+  background: rgba(125, 75, 193, 0.15);
+  color: var(--jj2-purple, #b08ae8);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 120ms;
+}
+
+.jj-cond-escapar:hover {
+  background: rgba(125, 75, 193, 0.35);
+  color: #fff;
+}
+
 .jj-cond-item {
   display: flex;
   align-items: center;

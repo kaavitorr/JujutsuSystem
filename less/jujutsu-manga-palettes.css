@@ -1,0 +1,93 @@
+/* Secondary accents and resistance states are paired for the light and dark surfaces. */
+.jj2-manga-sheet[data-jj2-manga-palette="lutador"] {
+  --jj2-style-base: light-dark(#f4eeef, #1a1519);
+  --jj2-style-tone: light-dark(#af5772, #603647);
+  --jj2-style-accent: light-dark(#8b2e4a, #d2a6b6);
+  --jj2-manga-secondary: light-dark(#345176, #abc3ee);
+  --jj2-manga-secondary-field: light-dark(#edf2fa, #222938);
+  --jj2-manga-secondary-surface: light-dark(#dfe8f6, #2d384d);
+  --jj2-manga-resistance-positive: light-dark(#2b5e7a, #9dcee8);
+  --jj2-manga-resistance-negative: light-dark(#8d3a37, #f4ae9f);
+  --jj2-manga-resistance-immune: light-dark(#604783, #d8c0f4);
+}
+
+.jj2-manga-sheet[data-jj2-manga-palette="especialista"] {
+  --jj2-style-base: light-dark(#edf3f3, #131d20);
+  --jj2-style-tone: light-dark(#497e88, #216e77);
+  --jj2-style-accent: light-dark(#145564, #90d1d7);
+  --jj2-manga-secondary: light-dark(#824035, #e8b3a1);
+  --jj2-manga-secondary-field: light-dark(#faf0eb, #2e2220);
+  --jj2-manga-secondary-surface: light-dark(#f2e0d6, #3b2a25);
+  --jj2-manga-resistance-positive: light-dark(#265567, #a0d9e4);
+  --jj2-manga-resistance-negative: light-dark(#923f4a, #f4acaa);
+  --jj2-manga-resistance-immune: light-dark(#535176, #c7c2ee);
+}
+
+.jj2-manga-sheet[data-jj2-manga-palette="restringido"] {
+  --jj2-style-base: light-dark(#eff0f2, #181a1e);
+  --jj2-style-tone: light-dark(#747984, #606975);
+  --jj2-style-accent: light-dark(#444b55, #c4cbd4);
+  --jj2-manga-secondary: light-dark(#57514a, #d4ccc0);
+  --jj2-manga-secondary-field: light-dark(#f3f0ea, #272522);
+  --jj2-manga-secondary-surface: light-dark(#eae4da, #332f2a);
+  --jj2-manga-resistance-positive: light-dark(#2b5d53, #add9c8);
+  --jj2-manga-resistance-negative: light-dark(#944344, #f1ada7);
+  --jj2-manga-resistance-immune: light-dark(#634d81, #d5c1eb);
+}
+
+.jj2-manga-sheet[data-jj2-manga-palette="sentinela"] {
+  --jj2-style-base: light-dark(#f5efe7, #211a15);
+  --jj2-style-tone: light-dark(#a7743d, #995729);
+  --jj2-style-accent: light-dark(#793d17, #f7bd82);
+  --jj2-manga-secondary: light-dark(#4c581f, #c8cf89);
+  --jj2-manga-secondary-field: light-dark(#f0f2e4, #242719);
+  --jj2-manga-secondary-surface: light-dark(#e8ebd5, #303420);
+  --jj2-manga-resistance-positive: light-dark(#2c6150, #a6d9bd);
+  --jj2-manga-resistance-negative: light-dark(#90394b, #f3aab8);
+  --jj2-manga-resistance-immune: light-dark(#6f4a2b, #ecc38d);
+}
+
+.jj2-manga-sheet[data-jj2-manga-palette="estrategista"] {
+  --jj2-style-base: light-dark(#f0eef5, #1b1824);
+  --jj2-style-tone: light-dark(#7f62a8, #63408a);
+  --jj2-style-accent: light-dark(#50327c, #bcacec);
+  --jj2-manga-secondary: light-dark(#70501f, #ebca8c);
+  --jj2-manga-secondary-field: light-dark(#f7f0e3, #27221b);
+  --jj2-manga-secondary-surface: light-dark(#efe3ca, #362d20);
+  --jj2-manga-resistance-positive: light-dark(#24604d, #abdac5);
+  --jj2-manga-resistance-negative: light-dark(#983b56, #f4adc2);
+  --jj2-manga-resistance-immune: var(--jj2-manga-secondary);
+}
+
+:is(.dnd5e2.sheet.actor.character.jj2-ruptura, .jj2-skill-tree, .jj2t-dialog, .jj2-manga-dialog, .jj2-character-creation).jj2-manga-sheet[data-jj2-manga-palette]:not([data-jj2-manga-palette="purple"]) {
+  --jj2-ink: var(--jj2-style-base);
+  --jj2-paper: light-dark(#241d26, #f5f0e9);
+  --jj2-purple: var(--jj2-style-accent);
+  --jj2-raised: color-mix(in srgb, var(--jj2-style-tone) 16%, light-dark(#fffdfd, #252227));
+  --jj2-muted: color-mix(in srgb, var(--jj2-paper) 76%, var(--jj2-ink));
+  --jj2-manga-field: color-mix(in srgb, var(--jj2-style-tone) 11%, var(--jj2-ink));
+  --jj2-manga-border: color-mix(in srgb, var(--jj2-purple) 62%, var(--jj2-ink));
+  --jj2-manga-line: color-mix(in srgb, var(--jj2-purple) 38%, transparent);
+  --jj2-manga-press: light-dark(color-mix(in srgb, var(--jj2-style-tone) 34%, transparent), #111014);
+  --jj2-manga-hover: color-mix(in srgb, var(--jj2-purple) 17%, transparent);
+  --jj2-manga-band: repeating-linear-gradient(135deg, transparent 0 4px, var(--jj2-manga-hover) 4px 5px)
+    right / 17% 100% no-repeat, color-mix(in srgb, var(--jj2-style-tone) 25%, var(--jj2-raised));
+  --jj2-manga-dots: radial-gradient(var(--jj2-manga-hover) .55px, transparent .9px) 0 0 / 5px 5px;
+  --jj2-manga-hero: linear-gradient(108deg, var(--jj2-manga-field) 32%,
+    color-mix(in srgb, var(--jj2-style-tone) 58%, var(--jj2-raised)));
+  --jj2-manga-banner-art: linear-gradient(110deg, var(--jj2-ink), var(--jj2-style-tone));
+  --jj2-manga-banner-wash: linear-gradient(90deg, var(--jj2-manga-line), transparent 48%);
+  --jj2-manga-portrait: radial-gradient(at 65% 18%, var(--jj2-style-tone), var(--jj2-manga-field) 78%);
+  --jj2-manga-rank-current: color-mix(in srgb, var(--jj2-style-tone) 24%, var(--jj2-manga-field));
+  --jj2-manga-label: color-mix(in srgb, var(--jj2-style-tone) 33%, #f9f5f1);
+  --jj2-manga-secondary-line: color-mix(in srgb, var(--jj2-manga-secondary) 42%, transparent);
+  --jj2-manga-secondary-band: repeating-linear-gradient(135deg, transparent 0 4px, var(--jj2-manga-secondary-line) 4px 5px)
+    right / 17% 100% no-repeat, var(--jj2-manga-secondary-surface);
+  --jj2-manga-secondary-dots: radial-gradient(color-mix(in srgb, var(--jj2-manga-secondary) 17%, transparent) .55px,
+    transparent .9px) 0 0 / 5px 5px;
+  --jj2-manga-resistance-track: color-mix(in srgb, var(--jj2-paper) 44%, var(--jj2-manga-field));
+  --jj2-manga-immunity-field: color-mix(in srgb, var(--jj2-manga-resistance-immune) 15%, var(--jj2-ink));
+  --jj-primary-soft: var(--jj2-purple);
+  --jj-border: var(--jj2-manga-border);
+  --jj-border-soft: var(--jj2-manga-line);
+}

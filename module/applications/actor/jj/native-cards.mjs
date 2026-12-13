@@ -18,8 +18,10 @@
  *    pagador (invocação → invocador).
  *  • `dnd5e.preUseActivity` valida saldo de PA/recurso customizado e reserva.
  */
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { chooseJJScale, applyScaleChoice, promptJJScale, scaleFormula } from "./jj-scale.mjs";
 import { checkFulgorNegro } from "./fulgor-negro.mjs";
+import { combatRollMessage } from "./combat-chat-card.mjs";
 import { getMasteryTechniqueBonus } from "./mastery-milestones.mjs";
 import { margemExcedente } from "../../../systems/peculiaridades-automacao.mjs";
 import { flawPreventsCriticals } from "../../../systems/defeitos-active-effects.mjs";
@@ -61,15 +63,15 @@ async function _paDialog(actor, profBonus, denomination) {
 
   if ( maxPA === 0 ) return 0; // sem PA disponível, não pergunta
 
-  return foundry.applications.api.DialogV2.wait({
+  return foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title: "⚡ Explosão Ofensiva" },
     content: `
       <div style="padding: 8px 0;">
         <p style="margin:0 0 8px">Gastar PA para adicionar dados de dano?</p>
-        <p style="margin:0 0 4px; font-size:12px; color:#aaa;">
+        <p style="margin:0 0 4px; font-size:12px; color:var(--jj2-manga-dialog-muted, #aaa);">
           PA Gerada disponível: <strong>${paDisp}</strong> &nbsp;|&nbsp;
           Máximo: <strong>${maxPA}</strong> d${denomination}${ecoanteBonus
-            ? ` <span style="color:#c0a0ff">(limite ${profBonus} + ${ecoanteBonus} Impacto Ecoante)</span>`
+            ? ` <span style="color:var(--jj2-manga-dialog-accent, #c0a0ff)">(limite ${profBonus} + ${ecoanteBonus} Impacto Ecoante)</span>`
             : ""}
         </p>
         <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
@@ -77,7 +79,7 @@ async function _paDialog(actor, profBonus, denomination) {
           <input type="number" id="jj-pa-input"
                  value="0" min="0" max="${maxPA}"
                  style="width:60px; text-align:center;">
-          <span style="font-size:12px; color:#aaa;">d${denomination} por dado</span>
+          <span style="font-size:12px; color:var(--jj2-manga-dialog-muted, #aaa);">d${denomination} por dado</span>
         </div>
       </div>`,
     buttons: [
@@ -95,7 +97,7 @@ async function _paDialog(actor, profBonus, denomination) {
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
 }
 
 async function _consumePA(actor, quantidade, reducaoJaAplicada = false) {
@@ -363,11 +365,13 @@ function _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages) {
  * @param {Activity} activity A activity do ataque.
  * @param {D20Roll[]} rolls   Rolagens de acerto.
  */
-export async function postJJAttackRoll(activity, rolls) {
+export async function postJJAttackRoll(activity, rolls, { deferred = false } = {}) {
   const actor = activity?.item?.actor;
   if ( !actor ) return;
   const roll = rolls?.[0];
   if ( !roll ) return;
+  const visibility = deferred && roll.parent ? combatRollMessage(roll.parent) : undefined;
+  const audience = visibility && { blind: visibility.data.blind, whisper: visibility.data.whisper };
 
   const d20Results = roll.dice?.[0]?.results ?? [];
   const d20Ativo = (d20Results.find(r => !r.discarded) ?? d20Results[0])?.result;
@@ -378,12 +382,15 @@ export async function postJJAttackRoll(activity, rolls) {
   // mesmo funcionamento do 20 natural sem Black Flash: os dados de dano são
   // dobrados. Síncrono — o stash precisa estar pronto antes do dano automático.
   const noCriticals = flawPreventsCriticals(actor);
+  let excedenteCritico = false;
   if ( !roll.isCritical && !noCriticals ) {
     const alvo = Array.from(game.user.targets ?? [])[0];
     const caAlvo = Number(alvo?.actor?.system?.attributes?.ac?.value);
     if ( Number.isFinite(caAlvo) && roll.total >= (caAlvo + margemExcedente(actor)) ) {
-      _ensureExtras(activity).excedenteCritico = true;
+      excedenteCritico = true;
+      if (!deferred) _ensureExtras(activity).excedenteCritico = true;
       ChatMessage.create({
+        ...audience,
         speaker: ChatMessage.getSpeaker({ actor }),
         content: `<span class="jj-pa-badge" style="color:#50b0ff;border-color:#205080;">★ Crítico Excedente! (${roll.total} ≥ CA ${caAlvo}+${margemExcedente(actor)} — dados de dano dobrados)</span>`
       });
@@ -391,8 +398,8 @@ export async function postJJAttackRoll(activity, rolls) {
   }
 
   // ── FULGOR NEGRO ────────────────────────────────────────────────────────
-  const isFulgor = await checkFulgorNegro(actor, d20Ativo);
-  if ( isFulgor ) {
+  const isFulgor = await checkFulgorNegro(actor, d20Ativo, { audience, rollMode: visibility?.rollMode });
+  if ( isFulgor && !deferred ) {
     _fulgorPendentes.add(_stashKey(activity));
     _ensureExtras(activity).fulgorAtivo = true;
   }
@@ -408,11 +415,13 @@ export async function postJJAttackRoll(activity, rolls) {
         atacante: actor, fulgor: isFulgor
       });
       ChatMessage.create({
+        ...audience,
         speaker: ChatMessage.getSpeaker({ actor }),
         content: `<span class="jj-pa-badge">☠️ ${isFulgor ? "Fulgor Negro" : "Crítico de 20 natural"} — ${alvo.actor.name} deverá passar na Salvaguarda quando o dano for aplicado.</span>`
       });
     }
   }
+  return { excedenteCritico, fulgorAtivo: Boolean(isFulgor) };
 }
 
 /* ── HOOKS ─────────────────────────────────────────────────────────────────── */
@@ -586,21 +595,27 @@ export async function postJJAttackRoll(activity, rolls) {
     const activity = data?.subject;
     if ( !activity ) return;
     const key = _stashKey(activity);
-    if ( !_fulgorPendentes.has(key) ) return;
-    _fulgorPendentes.delete(key);
+    if ( !(data.config?.jj2CombatFulgor ?? _fulgorPendentes.delete(key)) ) return;
+    const message = data.config?.jj2CombatFulgor && rolls?.[0]?.parent;
 
     const actor = activity.item?.actor;
-    const typed = Ruleset.isV2() ? aggregateDamageRolls(rolls ?? []).map(roll => ({type: roll.options.type, value: Math.max(0, roll.total)})) : null;
+    const typed = Ruleset.isV2() ? aggregateDamageRolls(rolls ?? []).map(roll => ({
+      type: roll.options.type, applyToTrauma: roll.options.applyToTrauma, applyToWounds: roll.options.applyToWounds,
+      value: Math.max(0, roll.total)
+    })) : null;
     const damages = typed ? scaleTypedDamage(typed, 2.5) : undefined;
     const totalBase = typed ? typed.reduce((sum, damage) => sum + damage.value, 0) : (rolls ?? []).reduce((sum, r) => sum + (r?.total ?? 0), 0);
     const totalMult = damages ? damages.reduce((sum, damage) => sum + damage.value, 0) : Math.ceil(totalBase * 2.5);
     const damageTypes = typed ? [...new Set(typed.map(damage => damage.type).filter(Boolean))] : [...new Set((activity.damage?.parts ?? []).flatMap(p => Array.from(p.types ?? [])))];
+    const baseDamage = typed?.find(damage => damage.type === damageTypes[0]);
     ChatMessage.create({
+      ...(message ? { blind: message.blind, whisper: message.whisper } : {}),
       speaker: ChatMessage.getSpeaker({ actor }),
       content: _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages),
       flags: { "jujutsu-system": { peculiarityDamageSource: { itemType: activity.item?.type,
         dice: (rolls ?? []).flatMap(roll => (roll.dice ?? []).map(die => ({ faces: die.faces, number: die.number }))),
-        type: damageTypes[0] } } }
+         type: damageTypes[0], ...(baseDamage?.applyToTrauma ? { applyToTrauma: true } : {}),
+         ...(baseDamage?.applyToWounds ? { applyToWounds: true } : {}) } } }
     });
   });
 

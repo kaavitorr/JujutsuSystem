@@ -7,19 +7,42 @@
     <div class="jj2-header-meta"><span>NPC</span><span class="jj2-npc-category">{{jj2.npc.category}}</span>
       {{#if jj2.npc.profileTags}}<div class="jj2-npc-profile-tags">{{#each jj2.npc.profileTags}}
         <div class="jj2-npc-profile-tag" data-profile-type="{{type}}" title="{{kind}}: {{label}}">
-          {{#if uuid}}<button type="button" class="jj2-profile-open always-interactive" data-action="{{#if @root.owner}}editDocument{{else}}showDocument{{/if}}" data-uuid="{{uuid}}" aria-label="{{kind}}: {{label}}"><small>{{kind}}</small><b>{{label}}</b></button>{{else}}<div class="jj2-profile-open"><small>{{kind}}</small><b>{{label}}</b></div>{{/if}}
+          {{#if uuid}}<button type="button" class="jj2-profile-open always-interactive" data-action="{{#if @root.owner}}editDocument{{else}}showDocument{{/if}}" data-uuid="{{uuid}}" aria-label="{{kind}}: {{label}}"><b>{{label}}</b></button>{{else}}<div class="jj2-profile-open"><b>{{label}}</b></div>{{/if}}
           {{#if @root.editable}}<button type="button" class="jj2-profile-remove" data-action="jj2RemoveNpcProfile" data-profile-type="{{type}}" aria-label="Remover {{kind}} da ficha" title="Remover da ficha">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close"}}</button>{{/if}}
         </div>
       {{/each}}</div>{{/if}}
     </div>
     <div class="jj2-hero-resources">
-      <div class="jj2-header-bars">
-        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="hp" label="Vida" path="system.attributes.hp.value" value=system.attributes.hp.value max=system.attributes.hp.effectiveMax pct=jj2.hpPct configKey="hitPoints"}}
-        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="energy" label="Energia" path="system.energy.total" value=system.energy.total max=system.energy.max pct=jj2.energyPct}}
-        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="wounds" label="Ferimentos" path="system.legacy2.wounds.value" value=jj2.wounds.value max=jj2.wounds.max pct=jj2.wounds.pct}}
+      <div class="jj2-resource-box">
+      <div class="jj2-header-hexes">
+        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs" id="hex-vida"
+      titulo="Vida" path="system.attributes.hp.value" valor=system.attributes.hp.value max=system.attributes.hp.effectiveMax pct=jj2.hpPct
+      editavel=true configKey="hitPoints" sub=true subEditavel=true subPath="system.legacy2.wounds.value" subValor=jj2.wounds.value subMax=jj2.wounds.max
+      subLabel="Feridas" subPct=jj2.wounds.pct subRotulo="Feridas: cada 2 pontos reduzem 1 do PV máximo." }}
+        {{#if jj2.showSpirit}}
+        {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource-hex.hbs" id="hex-espirito"
+      titulo="Espírito" path="system.legacy2.espirito.value" valor=jj2.espirito.value max=jj2.espirito.max pct=jj2.espirito.pct
+      editavel=true sub=true subEditavel=true subPath="system.legacy2.trauma.value" subValor=jj2.trauma.value subMax=jj2.trauma.max
+      subLabel="Trauma" subPct=jj2.trauma.pct subRotulo="Cada 2 pontos de Trauma reduzem em 1 o Espírito máximo. O teto de Trauma é o dobro do Espírito máximo antes dessa redução." rotulo="ESPÍRITO" }}
+        {{/if}}
+      </div>
+      <div class="jj2-box-foot">
+        <div class="jj2-refine-compact">
+          {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="refinement" label="Refinada" path="system.energy.generated" value=jj2.energyAvailable max=jj2.refinement unbounded=true sigil=true }}
+        </div>
+        <div class="jj2-box-energy">
+          <div class="jj2-energia-linha">
+            <span class="jj2-energia-rotulo">Energia</span>
+            <span class="jj2-energia-valores">
+              {{#if editable}}<input type="number" name="system.energy.total" value="{{system.energy.total}}" min="0" data-dtype="Number" aria-label="Energia total" {{#unless @root.owner}}disabled{{/unless}}>{{else}}{{system.energy.total}}{{/if}}
+              / {{system.energy.max}}
+            </span>
+          </div>
+          <div class="jj2-energia-barra"><span style="width:{{jj2.energyPct}}%"></span></div>
+        </div>
+      </div>
       </div>
       <div class="jj2-header-emblems">
-      {{> "systems/jujutsu-system/templates/actors/parts/jj2-resource.hbs" id="refinement" label="Refinada" path="system.energy.generated" value=jj2.energyAvailable max=jj2.refinement unbounded=true sigil=true}}
       {{> "systems/jujutsu-system/templates/actors/parts/jj2-action-ring.hbs"}}
       </div>
     </div>

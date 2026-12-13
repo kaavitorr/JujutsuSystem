@@ -1,4 +1,5 @@
 import Ruleset from "./ruleset.mjs";
+import { techniqueDifficulty } from "./legacy2-technique-dc.mjs";
 import { ALTERNATIVE_SAVES, alternativeSavesEnabled, alternativeSaveDefinition } from "./legacy2-alternative-saves.mjs";
 
 const SCOPE = "jujutsu-system";
@@ -38,8 +39,10 @@ export function activityConditionsSnapshot(activity) {
   if (!conditions.length) return null;
   const actor = activity.item?.actor ?? activity.actor;
   const principal = actor?.type === "npc" ? Ruleset.npcPrincipal(actor) : Ruleset.atributoPrincipal(actor);
+  const automatic = Ruleset.isV2() && ["character", "npc"].includes(actor?.type);
   const dc = Number(activity.save?.dc?.value ?? activity.getRollData?.({ deterministic: true })?.dc
-    ?? actor?.system?.attributes?.spell?.dc ?? actor?.system?.abilities?.[principal]?.dc);
+    ?? actor?.system?.attributes?.spell?.dc
+    ?? (automatic ? techniqueDifficulty(actor, Ruleset).value : actor?.system?.abilities?.[principal]?.dc));
   return { type: activity.type, dc: Number.isFinite(dc) ? dc : null,
     damageSave: activity.type === "save" && !!activity.damage?.parts?.length && !!Array.from(activity.save?.ability ?? []).length, conditions };
 }

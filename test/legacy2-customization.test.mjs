@@ -20,15 +20,19 @@ test("Personalização exposes only requested physical fields, backed by existin
   assert.equal(fields[5].value, "20");
 });
 
-test("the four sections group owned features and retain real activities/effects", () => {
+test("the active sections group owned features and leave retired modifiers out", () => {
   const items = customization.CUSTOMIZATION_SECTIONS.map(section => feature(section.id, section.id));
   items.push(feature("unrelated", "jj-basic"));
+  const retired = feature("old-modifier", "jj-legendary-modifiers");
+  items.push(retired);
   const sections = customization.customizationSections(actor(items));
-  assert.deepEqual(sections.map(s => s.label), ["Defeitos", "Peculiaridades", "Penalidades Variantes", "Modificadores Lendários"]);
+  assert.deepEqual(sections.map(s => s.label), ["Defeitos", "Peculiaridades", "Penalidades Variantes"]);
   assert.equal(sections[0].max, 3);
-  assert.equal(sections.flatMap(s => s.items).length, 4);
+  assert.equal(sections.flatMap(s => s.items).length, 3);
   assert.equal(sections[0].items[0], items[0], "use the owned document, not a descriptive copy");
   assert.equal(sections[0].items[0].effects.length, 1);
+  assert.equal(customization.isCustomizationItem(retired), false);
+  assert.equal(customization.prepareCustomizationImport(actor(), "jj-legendary-modifiers", [retired]).ok, false);
 });
 
 test("all-or-nothing bulk imports enforce the defect limit", () => {

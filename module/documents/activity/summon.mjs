@@ -3,6 +3,8 @@ import SummonUsageDialog from "../../applications/activity/summon-usage-dialog.m
 import CompendiumBrowser from "../../applications/compendium-browser.mjs";
 import TokenPlacement from "../../canvas/token-placement.mjs";
 import BaseSummonActivityData from "../../data/activity/summon-data.mjs";
+import { techniqueDifficulty } from "../../systems/legacy2-technique-dc.mjs";
+import Ruleset from "../../systems/ruleset.mjs";
 import { simplifyBonus, staticID } from "../../utils.mjs";
 import ActivityMixin from "./mixin.mjs";
 
@@ -433,10 +435,15 @@ export default class SummonActivity extends ActivityMixin(BaseSummonActivityData
 
       // Match saves
       if ( this.match.saves && item.hasSave ) {
+        const source = this.actor;
+        const automatic = Ruleset.isV2() && ["character", "npc"].includes(source?.type);
+        const dc = this.flat?.save ?? (automatic
+          ? techniqueDifficulty(source, Ruleset).value
+          : rollData.abilities?.[this.ability]?.dc ?? rollData.attributes.spell.dc);
         changes.push({
           key: "activities[save].save.dc.formula",
           type: "override",
-          value: this.flat?.save ?? rollData.abilities?.[this.ability]?.dc ?? rollData.attributes.spell.dc
+          value: dc
         }, {
           key: "activities[save].save.dc.calculation",
           type: "override",

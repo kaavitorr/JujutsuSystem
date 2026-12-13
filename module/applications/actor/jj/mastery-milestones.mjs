@@ -7,6 +7,8 @@
  *                atributo à escolha, até o máximo de 30.
  */
 
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
+
 const MASTERY3_LEVEL = 3;
 const MASTERY5_LEVEL = 5;
 const ABILITY_MAX    = 30;
@@ -102,12 +104,12 @@ export async function promptAttributeIncrease(actor, { amount = 2, title = "Evol
     return `<option value="${key}" ${atMax ? "disabled" : ""}>${label}: ${current} → ${projected}${atMax ? " (máx)" : ""}</option>`;
   }).join("");
 
-  const introHtml = intro ?? `Escolha um atributo para receber <strong style="color:#c0a0ff;">+${amount}</strong> (limite de ${ABILITY_MAX}).`;
+  const introHtml = intro ?? `Escolha um atributo para receber <strong style="color:var(--jj2-manga-dialog-accent, #c0a0ff);">+${amount}</strong> (limite de ${ABILITY_MAX}).`;
 
-  const chosen = await foundry.applications.api.DialogV2.wait({
+  const chosen = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title },
     content: `
-      <div style="padding:8px 0; font-size:13px; color:#ccc; line-height:1.5;">
+      <div style="padding:8px 0; font-size:13px; color:var(--jj2-manga-dialog-text, #ccc); line-height:1.5;">
         <p style="margin:0 0 10px;">${introHtml}</p>
         <div style="display:flex; align-items:center; gap:8px;">
           <label style="flex:0 0 auto;">Atributo:</label>
@@ -134,7 +136,7 @@ export async function promptAttributeIncrease(actor, { amount = 2, title = "Evol
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
 
   if ( !chosen ) return "cancelled";
 
@@ -161,7 +163,7 @@ async function _promptMastery5(actor) {
   const result = await promptAttributeIncrease(actor, {
     amount: 2,
     title: "🌟 Maestria 5 — Evolução de Atributo",
-    intro: `Você atingiu o <strong>5º Nível de Maestria</strong>! Escolha um atributo para receber <strong style="color:#c0a0ff;">+2</strong> (limite de ${ABILITY_MAX}).`,
+    intro: `Você atingiu o <strong>5º Nível de Maestria</strong>! Escolha um atributo para receber <strong style="color:var(--jj2-manga-dialog-accent, #c0a0ff);">+2</strong> (limite de ${ABILITY_MAX}).`,
     flavor: `🌟 <strong>${actor.name}</strong> atingiu a <strong>Maestria 5</strong> e`
   });
   // "Decidir depois" não marca a flag — o modal reaparece numa futura mudança de masteryPoints

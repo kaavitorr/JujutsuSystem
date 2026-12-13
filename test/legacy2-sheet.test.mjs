@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import Ruleset from "../module/systems/ruleset.mjs";
 
@@ -34,6 +35,65 @@ test("old actors have persistent-resource defaults without losing their HP and e
   assert.equal(ctx.refinement, 10);
 });
 
+test("player Trauma starts at zero and uses twice maximum Spirit regardless of current Spirit", () => {
+  const a = actor();
+  assert.deepEqual(sheet.buildLegacy2Context(a, config, Ruleset).trauma, { value: 0, max: 0, pct: 0 });
+  a.system.legacy2.espirito = { value: 12, max: 60 };
+  a.system.legacy2.trauma = { value: 18 };
+  assert.deepEqual(sheet.buildLegacy2Context(a, config, Ruleset).trauma, { value: 18, max: 120, pct: 15 });
+  a.system.legacy2.espirito.value = 2;
+  assert.equal(sheet.buildLegacy2Context(a, config, Ruleset).trauma.max, 120);
+  a.system.legacy2.espirito.max = 40;
+  a.system.legacy2.trauma.value = 999;
+  assert.deepEqual(sheet.buildLegacy2Context(a, config, Ruleset).trauma, { value: 80, max: 80, pct: 100 });
+  a.system.legacy2.trauma.value = -4;
+  assert.equal(sheet.buildLegacy2Context(a, config, Ruleset).trauma.value, 0);
+});
+
+test("sheet saves edited Trauma, Spirit and Wounds without overwriting untouched pools", () => {
+  const source = readFileSync(new URL("../module/applications/actor/api/base-actor-sheet.mjs", import.meta.url), "utf8");
+  const method = source.match(/  _processFormData\(event, form, formData\) \{[\s\S]*?\r?\n  \}/)[0];
+  class NativeForm {
+    _processFormData(_event, _form, formData) { return formData; }
+  }
+  const Sheet = new Function("NativeForm", `return class extends NativeForm { ${method} }`)(NativeForm);
+  const sheet = new Sheet();
+  Math.clamp ??= (value, min, max) => Math.min(max, Math.max(min, value));
+  const input = { value: "120", defaultValue: "120", max: "120" };
+  const spirit = { value: "0", defaultValue: "0", max: "0" };
+  const wounds = { value: "60", defaultValue: "60", max: "60" };
+  const fields = new Map([
+    ["system.legacy2.trauma.value", input],
+    ["system.legacy2.espirito.value", spirit],
+    ["system.legacy2.wounds.value", wounds]
+  ]);
+  const form = { elements: { namedItem: name => fields.get(name) }, querySelectorAll: () => [] };
+  const submit = (value, event = null) => sheet._processFormData(event, form, { name: "Novo nome",
+    system: { legacy2: { trauma: { value }, espirito: { value: Number(spirit.value) },
+      wounds: { value: Number(wounds.value) } } } });
+  const unchanged = submit(120);
+  assert.equal(unchanged.name, "Novo nome");
+  assert.equal(unchanged.system.legacy2.trauma, undefined);
+  assert.equal(unchanged.system.legacy2.espirito, undefined);
+  assert.equal(unchanged.system.legacy2.wounds, undefined);
+  assert.equal(submit(120, { target: input }).system.legacy2.trauma.value, 120);
+  for (const [value, expected] of [[18, 18], [0, 0], [-2, 0], [999, 120], [4.5, 4]]) {
+    input.value = String(value);
+    const data = submit(value).system.legacy2;
+    assert.equal(data.trauma.value, expected);
+    assert.equal(data.espirito, undefined);
+    assert.equal(input.value, String(expected));
+  }
+  input.value = input.defaultValue;
+  Object.assign(spirit, { value: "99", defaultValue: "20", max: "35" });
+  const spiritEdit = submit(120, { target: spirit }).system.legacy2;
+  assert.equal(spiritEdit.espirito.value, 35);
+  assert.equal(spiritEdit.trauma, undefined);
+  assert.equal(spiritEdit.wounds, undefined);
+  wounds.value = "75";
+  assert.equal(submit(120, { target: wounds }).system.legacy2.wounds.value, 60);
+});
+
 test("Corpo Frágil keeps its prepared action ceiling and initiative actions while Paralisado", () => {
   const a = actor({ legacy2: { actions: { value: 4, max: 6 } } });
   a.items = [{ type: "feat", name: "Corpo Frágil", flags: { "jujutsu-system": { featureSection: "jj-peculiarities" } } }];
@@ -63,14 +123,14 @@ test("saving current HP repeatedly with Destino Entrelaçado never turns its +2 
     a.system.legacy2.pvEspecie = saved.legacy2.pvEspecie + 2;
     const maximum = Ruleset.maxHitPoints(a);
     const context = sheet.buildLegacy2Context(a, config, Ruleset);
-    assert.equal(maximum, 99); // (nível 5 + CON 6) × (Estilo 7 + espécie 0 + efeito 2)
+    assert.equal(maximum, 111); // (nível 5 + CON 6) × (Estilo 7 + espécie 0 + efeito 2) + Força 12 (2×FOR 6)
     assert.equal(context.pvEspecie, 0, "the editable species field must contain the saved base, not the effective bonus");
     // Foundry submits the whole sheet when the player edits current HP.
     saved.attributes.hp.value = 48 - i;
     saved.legacy2.pvEspecie = context.pvEspecie;
   }
   a.system.legacy2.pvEspecie = saved.legacy2.pvEspecie; // Remove the peculiaridade.
-  assert.equal(Ruleset.maxHitPoints(a), 77, "removing the effect restores the original automatic maximum");
+  assert.equal(Ruleset.maxHitPoints(a), 89, "removing the effect restores the original automatic maximum"); // 77 + Força 12 (2×FOR 6)
 });
 
 test("manual species HP remains editable separately from effects, including source-only synthetic models", () => {

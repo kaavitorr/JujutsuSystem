@@ -293,10 +293,15 @@ export async function preparePeculiarityDamage(actor, damages, options = {}) {
     ? Math.ceil(dados.reduce((soma, d) => soma + (d.number ?? 1), 0) / 3)
     : 1;
   const faces = dados[0].faces ?? 6;
-  const tipo = snapshot?.type ?? rolls.find(roll => roll.options?.type)?.options.type ?? damages.find(damage => damage.value > 0)?.type ?? "bludgeoning";
+  const baseDamage = damages.find(damage => damage.value > 0);
+  const baseRoll = rolls.find(roll => roll.options?.type)?.options;
+  const tipo = snapshot?.type ?? baseRoll?.type ?? baseDamage?.type ?? "bludgeoning";
+  const destination = snapshot ?? baseRoll ?? baseDamage;
   const extra = await new Roll(`${quantidade}d${faces}`).evaluate();
   await extra.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `Corpo Frágil — dano adicional (${quantidade}d${faces})` });
-  return [...damages, { value: Math.max(0, extra.total), type: tipo, properties: new Set() }];
+  return [...damages, { value: Math.max(0, extra.total), type: tipo, properties: new Set(),
+    ...(destination?.applyToTrauma === true ? { applyToTrauma: true } : {}),
+    ...(destination?.applyToWounds === true ? { applyToWounds: true } : {}) }];
 }
 
 /* ── 25 Doença Sobrenatural ───────────────────────────────────────────────── */

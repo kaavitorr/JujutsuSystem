@@ -59,7 +59,7 @@ export async function testarKokusen(actor) {
   return checkFulgorNegro(actor, resultado);
 }
 
-export async function checkFulgorNegro(actor, d20Result) {
+export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } = {}) {
   if ( !actor || !d20Result ) return false;
   if ( !actor.system.manipulation?.abilities?.fulgorNegro?.unlocked ) return false;
   const primaria   = getFulgorPrimaria(actor);
@@ -74,8 +74,9 @@ export async function checkFulgorNegro(actor, d20Result) {
   // Já ativou o primeiro Fulgor nesse combate: >= primária ativa direto
   if ( jaAtivou ) {
     if ( d20Result >= primaria ) {
-      showBlackFlashPopup();
+      if (!audience?.blind || game.user.isGM) showBlackFlashPopup();
       ChatMessage.create({
+        ...audience,
         speaker: ChatMessage.getSpeaker({ actor }),
         content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria})`
       });
@@ -91,10 +92,11 @@ export async function checkFulgorNegro(actor, d20Result) {
   // Mestre do Fulgor: ativa direto sem secundário
   if ( mestredoFulgor ) {
     fulgorAtivadoCombate.set(actor.id, true);
-    showBlackFlashPopup();
+    if (!audience?.blind || game.user.isGM) showBlackFlashPopup();
     await actor.setFlag("jujutsu-system", "fulgorZona", true);
     await applyFulgorZonaEffect(actor, true);
     ChatMessage.create({
+      ...audience,
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria})<br><em>Mestre do Fulgor — sem dado secundário. A partir de agora, todo resultado ≥ ${primaria} ativa o Fulgor.</em>`
     });
@@ -113,21 +115,23 @@ export async function checkFulgorNegro(actor, d20Result) {
     : `<strong style="color:#b22222;">✗ ${resultSecundario} &lt; ${secundaria} — não ativou.</strong>`;
 
   await rollSecundario.toMessage({
+    ...audience,
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: `🎯 Dado Secundário do Fulgor — precisa <strong>≥ ${secundaria}</strong>${certeiroNota}<br>${veredito}`
-  });
+  }, rollMode ? { rollMode } : {});
 
   if ( !acertou ) return false;
 
   // Primeiro Fulgor ativado!
   fulgorAtivadoCombate.set(actor.id, true);
-  showBlackFlashPopup();
+  if (!audience?.blind || game.user.isGM) showBlackFlashPopup();
 
   // Ativar a Zona automaticamente
   await actor.setFlag("jujutsu-system", "fulgorZona", true);
   await applyFulgorZonaEffect(actor, true);
 
   ChatMessage.create({
+    ...audience,
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria}, secundário ${resultSecundario} ≥ ${secundaria})<br><em>A partir de agora, todo resultado ≥ ${primaria} ativa o Fulgor até o fim do encontro.</em>`
   });

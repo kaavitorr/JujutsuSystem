@@ -88,10 +88,13 @@ export default class RollMessageData extends ChatMessageDataModel {
     const { canCrit, displayResult, forceSuccess } = this;
     const isPrivate = !this.parent.isContentVisible;
     return {
+      combatCard: options.combatCard,
       rolls: await Promise.all(this.parent.rolls.map(roll => roll.render({
         canCrit, displayResult, forceSuccess, isPrivate,
+        combatCard: options.combatCard, combatLabel: options.combatLabel,
         message: this.parent,
-        template: this.constructor.ROLL_TEMPLATE
+        template: options.combatCard ? "systems/jujutsu-system/templates/chat/parts/jj2-combat-roll.hbs"
+          : this.constructor.ROLL_TEMPLATE
       })))
     };
   }

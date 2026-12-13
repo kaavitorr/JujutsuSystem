@@ -1,11 +1,18 @@
+import { normalizarRequisito } from "../../../systems/especializacoes-2.mjs";
+
 /** Presentation only: dependencies and choice validation remain in especializacoes-2. */
 export const ICONES_CATEGORIA = Object.freeze({
   "Feitiço Inato": "systems/jujutsu-system/assets/skill-tree/feitico-inato.webp",
   "Técnicas de Barreira": "systems/jujutsu-system/assets/skill-tree/tecnicas-de-barreira.webp",
   "Proezas Físicas": "systems/jujutsu-system/assets/skill-tree/proezas-fisicas.webp",
+  "Habilidades de Combate": "systems/jujutsu-system/assets/skill-tree/habilidades-de-combate.webp",
   "Habilidades Especiais": "systems/jujutsu-system/assets/skill-tree/habilidades-especiais.webp",
   "Energia Reversa": "systems/jujutsu-system/assets/skill-tree/energia-reversa.webp",
   "Domínio e Anti-Domínio": "systems/jujutsu-system/assets/skill-tree/dominio.webp"
+});
+
+export const ICONES_CAMINHO = Object.freeze({
+  "Mestre de Fulgor": "systems/jujutsu-system/assets/skill-tree/mestre-de-fulgor.webp"
 });
 
 /**
@@ -25,7 +32,7 @@ export function origensRequisito(texto, porNome) {
  * @returns {object} Recognized clause, names and optional subclauses.
  */
 function analisarRequisito(texto, porNome) {
-  const limpo = String(texto).replaceAll(">", "").replaceAll("<", "").trim();
+  const limpo = normalizarRequisito(texto);
   if ( porNome.has(limpo) ) return { conhecido: true, nomes: [limpo] };
   // Match the rules engine's OU-first precedence, including whole names inside a branch.
   for ( const separador of [/\s+ou\s+/i, /\s+e\s+/] ) {
@@ -61,7 +68,8 @@ export function contagemRequisito(texto, aprendidas, porNome) {
   const categoria = [...porNome.values()].some(no => norm(no.categoria) === norm(alvo));
   const atual = /^especializa/i.test(alvo) ? aprendidas.length : aprendidas.filter(nome => {
     const no = porNome.get(nome);
-    return no && norm(categoria ? no.categoria : no.caminho) === norm(alvo);
+    return no && (categoria ? norm(no.categoria) === norm(alvo)
+      : [no.caminho, ...(no.caminhosAdicionais ?? [])].some(caminho => norm(caminho) === norm(alvo)));
   }).length;
   return { atual, max, alvo, pct: max > 0 ? Math.min(100, atual / max * 100) : 100 };
 }
@@ -100,7 +108,9 @@ export function construirMapaCategoria(categoria, porNome, { ocultas = {} } = {}
     .filter(c => c.nos.every(no => !dependencias.get(no.nome)?.length)).map(c => c.nome));
   // Anchor horizontal roots before resolving depth, including dependencies from another lane.
   for ( const caminho of categoria?.caminhos ?? [] ) {
-    if ( horizontais.has(caminho.nome) ) caminho.nos.forEach((no, indice) => colunas.set(no.nome, indice));
+    if ( horizontais.has(caminho.nome) ) caminho.nos.forEach((no, indice) => {
+      if (no.caminho === caminho.nome) colunas.set(no.nome, indice);
+    });
   }
   const visitando = new Set();
   /**
@@ -124,20 +134,22 @@ export function construirMapaCategoria(categoria, porNome, { ocultas = {} } = {}
   for ( const caminho of categoria?.caminhos ?? [] ) {
     const linhasColuna = new Map();
     // Level/count/informative gates do not form dependency branches. Lay those lanes out horizontally.
-    caminhos.push({ nome: caminho.nome, y, quantidade: caminho.nos.length });
+    caminhos.push({ nome: caminho.nome, icone: ICONES_CAMINHO[caminho.nome], y, quantidade: caminho.nos.length });
     y += 88;
     for ( const no of caminho.nos ) {
-      if ( nos.some(n => n.nome === no.nome) ) continue;
+      const compartilhado = no.caminho !== caminho.nome && no.caminhosAdicionais?.includes(caminho.nome);
+      if (!compartilhado && nos.some(n => n.nome === no.nome && !n.compartilhado)) continue;
       const coluna = colunas.get(no.nome) ?? 0;
       const linha = linhasColuna.get(coluna) ?? 0;
       linhasColuna.set(coluna, linha + 1);
-      nos.push({ ...no, x: margem + (coluna * passoX), y: y + (linha * passoY) });
+      nos.push({ ...no, compartilhado, x: margem + (coluna * passoX), y: y + (linha * passoY) });
     }
     y += (Math.max(1, ...linhasColuna.values()) * passoY) + 20;
   }
-  const posicoes = new Map(nos.map(n => [n.nome, n]));
+  const principais = nos.filter(n => !n.compartilhado);
+  const posicoes = new Map(principais.map(n => [n.nome, n]));
   const linhas = [];
-  for ( const destino of nos ) {
+  for ( const destino of principais ) {
     for ( const nome of dependencias.get(destino.nome) ) {
       if ( ocultas[`${nome}|${destino.nome}`] ) continue;
       const origem = posicoes.get(nome);

@@ -26,7 +26,8 @@ test("advantages and disadvantages use integer counters; offensive burst is capp
   assert.equal(context.advantageBonus, 2);
   assert.equal(context.burstLimit, 3);
   assert.equal(context.burstFormula, "2d4");
-  assert.equal(context.abilityValue, 7);
+  assert.equal(context.abilityValue, 3);
+  assert.equal(context.halfAttackAttribute, true);
 });
 test("only the native ranged gesture can be selected; melee hides gestures", () => {
   const { activity } = fixture();

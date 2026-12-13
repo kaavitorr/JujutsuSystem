@@ -1,5 +1,6 @@
 import { npcGeneratorArchetypesForTaxonomy } from "./npc-generator-profiles.mjs";
 import { NPC_CLASSIFICATIONS } from "../../../systems/legacy2-npc-classification.mjs";
+import Ruleset from "../../../systems/ruleset.mjs";
 
 const PROFILE_PREVIEWS = {
   taxonomy: { field: "taxonomia", fallback: "icons/svg/pawprint.svg" },
@@ -28,6 +29,7 @@ export function npcGeneratorExistenceIcon(category) {
 
 /** Native radio inputs provide a single classification value and keyboard navigation. */
 export function npcGeneratorExistencePicker() {
+  const healthLabel = Ruleset.spiritDisabled() ? "PV" : "PV e Espírito";
   return `<fieldset class="jj-npcgen-existence"><legend>Classificação de Existência</legend>
     <div class="jj-npcgen-existence-choices">${Object.entries(NPC_CLASSIFICATIONS).map(([key, classification]) => `
       <label class="jj-npcgen-existence-choice">
@@ -35,7 +37,7 @@ export function npcGeneratorExistencePicker() {
         <span class="jj-npcgen-existence-button">
           ${npcGeneratorExistenceIcon(key)}
           <span><strong>${classification.label}</strong>
-            <small>×${String(classification.hpMultiplier).replace(".", ",")} PV</small>
+            <small>×${String(classification.hpMultiplier).replace(".", ",")} ${healthLabel}</small>
             <small>${classification.actions} ações</small>
           </span>
         </span>

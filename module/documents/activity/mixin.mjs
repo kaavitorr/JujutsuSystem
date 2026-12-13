@@ -11,6 +11,7 @@ import DependentDocumentMixin from "../mixins/dependent.mjs";
 import PseudoDocumentMixin from "../mixins/pseudo-document.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import { activationChoices, hasLegacy2Activation, energyConsumptionPlan, withoutEnergyConsumption } from "../../applications/activity/legacy2-activation.mjs";
+import { combatActivityKind, isCombatChatCard, isHubCombatChatEnabled } from "../../applications/actor/jj/combat-chat-card.mjs";
 import { stashLegacy2Activation, finishLegacy2Damage } from "../../applications/actor/jj/native-cards.mjs";
 import { activityConditionsSnapshot, conditionChatButtons, rollConditionSave } from "../../systems/activity-conditions.mjs";
 
@@ -304,6 +305,18 @@ export default function ActivityMixin(Base) {
 
       // Create chat message
       activity._finalizeMessageConfig(usageConfig, messageConfig, results);
+      const combatKind = isHubCombatChatEnabled() && messageConfig.create !== false && !messageConfig.data.content
+        && usageConfig.subsequentActions !== false && combatActivityKind(activity);
+      if (combatKind) {
+        foundry.utils.setProperty(messageConfig.data, "flags.jujutsu-system.combatCard", combatKind);
+        const mode = messageConfig.rollMode ?? rollModeAtual();
+        if (messageConfig.data.blind || ["blind", "blindroll"].includes(mode)) {
+          // Authors can operate the pending card while the resulting dice stay blind.
+          messageConfig.rollMode = "gmroll";
+          messageConfig.data.blind = false;
+          foundry.utils.setProperty(messageConfig.data, "flags.jujutsu-system.combatRollBlind", true);
+        }
+      }
       results.message = await activity._createUsageMessage(messageConfig);
       if (hasLegacy2Activation(activity)) {
         activity._jj2OriginMessage = results.message?.id;
@@ -329,7 +342,7 @@ export default function ActivityMixin(Base) {
         const deltas = results.message?.system?.deltas ?? results.message?.data?.system?.deltas;
         const consumed = this.createConsumedFlag(this.actor, deltas);
         if ( consumed ) item.updateSource({ "flags.JujutsuLegacy.consumed": consumed });
-        activity._triggerSubsequentActions(usageConfig, results);
+        if (!isCombatChatCard(results.message)) activity._triggerSubsequentActions(usageConfig, results);
       }
 
       return results;
@@ -537,6 +550,10 @@ export default function ActivityMixin(Base) {
       }
 
       if ( this.requiresConcentration && !game.settings.get("jujutsu-system", "disableConcentration") ) {
+        // Estremecido (2.0): falha automaticamente ao tentar manter concentração.
+        if ( this.actor.statuses?.has?.("jj-estremecido") ) {
+          ui.notifications.warn(`${this.actor.name} está Estremecido e falha automaticamente ao tentar manter concentração — a técnica não fica concentrada.`);
+        } else {
         config.concentration ??= {};
         config.concentration.begin ??= true;
         const { effects } = this.actor.concentration;
@@ -545,6 +562,7 @@ export default function ActivityMixin(Base) {
           const data = e.flags.JujutsuLegacy?.item?.data ?? {};
           return (data === this.id) || (data._id === this.id);
         })?.id ?? effects.first()?.id ?? null;
+        }
       }
 
       if ( linked ) {
@@ -897,12 +915,20 @@ export default function ActivityMixin(Base) {
      * @returns {Promise<DamageRoll[]|void>}
      */
     async rollDamage(config={}, dialog={}, message={}) {
+      let activationOrigin;
+      if (Ruleset.isV2()) {
+        activationOrigin = message.data?.system?.origin
+          ?? config.event?.target?.closest("[data-message-id]")?.dataset.messageId ?? this._jj2OriginMessage;
+        const activation = activationOrigin ? game.messages?.get(activationOrigin)?.flags?.["jujutsu-system"]?.activation : null;
+        if (activation?.danoAdicional && config.legacy2?.danoAdicional === undefined) {
+          config = { ...config, legacy2: { ...config.legacy2, danoAdicional: activation.danoAdicional } };
+        }
+      }
       const rollConfig = this.getDamageConfig(config);
       rollConfig.hookNames = [...(config.hookNames ?? []), "damage"];
       rollConfig.subject = this;
 
-      if (Ruleset.isV2()) rollConfig.jj2Origin = message.data?.system?.origin
-        ?? config.event?.target?.closest("[data-message-id]")?.dataset.messageId ?? this._jj2OriginMessage;
+      if (Ruleset.isV2()) rollConfig.jj2Origin = activationOrigin;
 
       const buildConfig = this._buildDamageConfig.bind(this);
       const dialogConfig = foundry.utils.mergeObject({
@@ -956,7 +982,7 @@ export default function ActivityMixin(Base) {
        * @param {object} [data]
        * @param {Activity} [data.subject]  The activity that performed the roll.
        */
-      Hooks.callAll("dnd5e.rollDamage", rolls, { subject: this });
+      Hooks.callAll("dnd5e.rollDamage", rolls, { subject: this, config: rollConfig });
       Hooks.callAll("dnd5e.rollDamageV2", rolls, { subject: this });
 
       return rolls;
@@ -974,9 +1000,14 @@ export default function ActivityMixin(Base) {
      */
     _buildDamageConfig(process, config, formData, index) {
       if (Ruleset.isV2()) {
-        if (index === 0) process.jj2BaseDamageType = config.options.type;
-        else if (config.options.jj2InheritDamageType) {
+        if (index === 0) {
+          process.jj2BaseDamageType = config.options.type;
+          process.jj2BaseAppliesToTrauma = config.options.applyToTrauma;
+          process.jj2BaseAppliesToWounds = config.options.applyToWounds;
+        } else if (config.options.jj2InheritDamageType) {
           config.options.type = formData?.get("roll.0.damageType") || process.jj2BaseDamageType;
+          config.options.applyToTrauma = process.jj2BaseAppliesToTrauma;
+          config.options.applyToWounds = process.jj2BaseAppliesToWounds;
         }
       }
       if ( index === 0 ) process.rules = {
@@ -1073,6 +1104,10 @@ export default function ActivityMixin(Base) {
       const activity = item.system.activities.get(this.id);
       const action = target.dataset.action ?? message.system.getButton(target)?.action;
       const handler = this.metadata.usage?.actions?.[action];
+      if (isCombatChatCard(message)) {
+        if (!message.isContentVisible) return;
+        if (["rollAttack", "rollDamage"].includes(action) && !game.user.isGM && !message.getAssociatedActor()?.isOwner) return;
+      }
       target.disabled = true;
       try {
         if ( handler ) await handler.call(activity, event, target, message);

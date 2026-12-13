@@ -516,7 +516,6 @@ export default class NPCData extends CreatureTemplate {
       // Lacaio/Normal/Elite/Chefe em Ruleset.maxHitPoints). Ferimentos reduzem
       // o máximo efetivo como nos jogadores. O valor é reclampado a partir do dado-fonte — prepareHitPoints
       // rodou com o max pré-2.0 e amputaria o valor gravado.
-      const estiloCfg = Ruleset.estilo(actor2) ?? { vidaBase: 4, energiaBase: 10 };
       const hpN = this.attributes.hp;
       hpN.max = Ruleset.maxHitPoints(actor2);
       const feridas = Math.floor(Math.max(0, Math.floor(Number(this.legacy2?.wounds?.value) || 0)) / 2);
@@ -527,22 +526,22 @@ export default class NPCData extends CreatureTemplate {
       // Energia 2.0 do NPC = 30 × ND. Refinamento usa o mesmo limite do
       // jogador, com ND no lugar do nível e os bônus de treino e características.
       this.energy.max = Ruleset.maxEnergy(actor2);
+      // Exaustão nível 6: Energia Esgotada — sem energia amaldiçoada disponível.
+      if ( Ruleset.nivelExaustao(actor2) >= 6 ) this.energy.generated = 0;
+      Ruleset.prepareEspirito(actor2);
       this.energy.genMax = EnergySystem.refinementLimit(actor2);
       this.energy.genPerTurn = this.energy.genMax;
       this.attributes.hd.max = 0;
       this.attributes.hd.value = 0;
       // CR com o principal do Arquétipo (ou do estilo, quando só ele existe)
       const arquetipo = npcProfile(actor2, "archetype");
-      const principal = arquetipo
-        ? Ruleset.npcPrincipal(actor2)
-        : (estiloCfg.atributoPrincipal ?? "str");
-      const attrV = (id) => Number(this.abilities?.[id]?.value ?? 1);
+      const unarmored = Ruleset.resistanceClassConfiguration(actor2);
       // Bônus de CR de efeitos (Enfurecido/Exposto −2, manipulações etc.): a
       // diferença entre o bônus preparado (com Active Effects) e o da fonte —
       // sem isso, o Enfurecido não derrubaria a CR de nenhuma criatura.
       const bonusCR = Math.trunc(Number(this.attributes.ac.bonus ?? 0)
         - Number(this._source?.attributes?.ac?.bonus ?? 0)) || 0;
-      prepareLegacy2ArmorClass(actor2, 10 + Math.floor((attrV(principal) + attrV("dex") + attrV("con")) / 3), { bonus: bonusCR });
+      prepareLegacy2ArmorClass(actor2, unarmored.value, { bonus: bonusCR, unarmored });
       // Override de CR por efeito (ex.: Inconsciente automático a 0 PV): vence
       // sobre a fórmula. A sobrescrita manual (ficha 2.0) vence sobre ambos.
       if ( Number.isFinite(this.attributes.ac.override) ) {

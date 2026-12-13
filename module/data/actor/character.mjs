@@ -455,6 +455,10 @@ export default class CharacterData extends CreatureTemplate {
       if ( restr2.quarter ) energyMax2 -= Math.floor(energyMax2 / 20) * 5;
       if ( restr2.half ) energyMax2 -= Math.floor(energyMax2 / 10) * 5;
       this.energy.max = Math.max(0, energyMax2 - (restr2.flat ?? 0));
+      // Exaustão nível 6: Energia Esgotada — sem energia amaldiçoada disponível.
+      if ( Ruleset.nivelExaustao(actor2) >= 6 ) this.energy.generated = 0;
+      // Espírito (mente e alma), com o máximo efetivo reduzido por Trauma.
+      Ruleset.prepareEspirito(actor2);
       if (Ruleset.isRestringido(actor2)) {
         this.energy.total = 0;
         this.energy.generated = Math.min(this.energy.generated, Ruleset.staminaMax(actor2));
@@ -468,7 +472,8 @@ export default class CharacterData extends CreatureTemplate {
       // fonte — o valor próprio do ator fica fora da fórmula, como antes.
       const bonusCREfeitos = Math.trunc(Number(this.attributes.ac.bonus ?? 0)
         - Number(this._source?.attributes?.ac?.bonus ?? 0)) || 0;
-      prepareLegacy2ArmorClass(actor2, Ruleset.resistanceClass(actor2), { bonus: seisCr + bonusCREfeitos, maximum: 28 });
+      const unarmored = Ruleset.resistanceClassConfiguration(actor2);
+      prepareLegacy2ArmorClass(actor2, unarmored.value, { bonus: seisCr + bonusCREfeitos, maximum: 28, unarmored });
       // Override de CR por efeito (ex.: Inconsciente automático a 0 PV): vence
       // sobre a fórmula.
       if ( Number.isFinite(this.attributes.ac.override) ) {

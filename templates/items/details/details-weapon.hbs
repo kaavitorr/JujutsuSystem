@@ -143,6 +143,16 @@
     </div>
     {{> "dnd5e.field-damage" fields=fields.damage.fields.base.fields source=source.damage.base types=damageTypes
         prefix="system.damage.base." denominationOptions=denominationOptions.base }}
+    {{#if (eq baseDirectDamageField "trauma")}}
+    {{ formField fields.damage.fields.base.fields.applyToTrauma name="system.damage.base.applyToTrauma"
+                 value=source.damage.base.applyToTrauma label="JUJUTSU.Damage.ApplyToTrauma" hint=false
+                 localize=true input=inputs.createCheckboxInput rootId=partId }}
+    {{/if}}
+    {{#if (eq baseDirectDamageField "wounds")}}
+    {{ formField fields.damage.fields.base.fields.applyToWounds name="system.damage.base.applyToWounds"
+                 value=source.damage.base.applyToWounds label="JUJUTSU.Damage.ApplyToWounds" hint=false
+                 localize=true input=inputs.createCheckboxInput rootId=partId }}
+    {{/if}}
 </fieldset>
 
 {{#if properties.object.ver}}

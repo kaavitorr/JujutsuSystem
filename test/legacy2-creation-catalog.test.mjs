@@ -6,6 +6,7 @@ test("creation classifies real customization feats by saved section or compendiu
   assert.equal(catalog.creationCustomizationCategory({type:"feat",flags:{"jujutsu-system":{featureSection:"jj-flaws"}}}),"jj-flaws");
   assert.equal(catalog.creationCustomizationCategory({type:"feat",folder:{name:"Peculiaridades"}}),"jj-peculiarities");
   assert.equal(catalog.creationCustomizationCategory({type:"feat",folder:{name:"Desvantagens"}}),"jj-variant-penalties");
+  assert.equal(catalog.creationCustomizationCategory({type:"feat",folder:{name:"Modificadores Lendários"}}),null);
   assert.equal(catalog.creationCustomizationCategory({type:"spell",folder:{name:"Defeitos"}}),null);
   assert.equal(catalog.creationCustomizationCategory({type:"feat",name:"Uma habilidade qualquer"}),null);
 });
@@ -15,7 +16,7 @@ test("missing creation content produces usable empty catalogs without fake optio
   const result=await catalog.loadCreationCatalog();
   assert.deepEqual(result.species,[]);assert.deepEqual(result.styles,[]);
   assert.equal(result.graph.porNome.size,0);
-  assert.deepEqual(result.customization["jj-legendary-modifiers"],[]);
+  assert.deepEqual(result.customization, {"jj-flaws":[], "jj-peculiarities":[], "jj-variant-penalties":[]});
 });
 
 test("legacy creation references recover from missing-pack errors using the current source",async()=>{

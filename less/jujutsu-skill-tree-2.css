@@ -32,6 +32,7 @@
 .jj2-skill-tree .jj2m-identity h2 { font:italic 700 34px/1 JJ2Condensed,sans-serif; text-transform:uppercase; letter-spacing:.02em; }
 .jj2-skill-tree .jj2m-identity p { font-size:13px; color:var(--jj2-muted); margin-top:6px; }
 .jj2-skill-tree .jj2m-budget { display:flex; align-items:center; gap:12px; padding-left:16px; border-left:2px solid var(--jj2-gold); flex-shrink:0; }
+.jj2-skill-tree .jj2m-budget-entry { display:contents; }
 .jj2-skill-tree .jj2m-budget output { font:700 44px/1 JJ2Condensed,sans-serif; color:var(--jj2-gold); font-variant-numeric:tabular-nums; }
 .jj2-skill-tree .jj2m-budget strong { display:block; font-size:14px; }
 .jj2-skill-tree .jj2m-budget span { display:block; color:var(--jj2-muted); font-size:12px; }
@@ -77,6 +78,7 @@
 .jj2-skill-tree .jj2m-path-heading { position:absolute; left:36px; width:calc(100% - 72px); height:64px; display:flex; align-items:center; gap:13px; padding:10px 18px; border-left:4px solid var(--jj2-purple); border-bottom:2px solid #8d67ae; background:linear-gradient(116deg,#a67bda23 0 58%,transparent 58%),#211829; box-shadow:0 5px 0 #08070d80; }
 .jj2-skill-tree .jj2m-path-symbol { display:grid; place-items:center; color:var(--jj2-purple); flex-shrink:0; }
 .jj2-skill-tree .jj2m-path-symbol svg { width:26px; height:26px; }
+.jj2-skill-tree .jj2m-path-symbol img { display:block; width:32px; height:32px; object-fit:contain; border:0; }
 .jj2-skill-tree .jj2m-path-title { flex:1; min-width:0; }
 .jj2-skill-tree .jj2m-path-title>span { display:block; color:#c6b3d5; font-size:11px; line-height:1.2; margin-bottom:4px; }
 .jj2-skill-tree .jj2m-path-label { font:italic 700 24px/1.1 JJ2Condensed,sans-serif; text-transform:uppercase; color:var(--jj2-paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -87,6 +89,7 @@
 .jj2-skill-tree .jj2m-node-art img { width:100%; height:100%; object-fit:contain; transform:skew(4deg); }
 .jj2-skill-tree .jj2m-node-status { display:flex; align-items:center; gap:5px; color:var(--jj2-muted); font-size:11px; line-height:1.2; border-top:1px solid #ffffff15; padding-top:7px; }
 .jj2-skill-tree .jj2m-node-status svg { width:14px; height:14px; }
+.jj2-skill-tree :is(.jj2m-category-progress, .jj2m-node-state, .jj2m-node-count) { display:none; }
 .jj2-skill-tree .jj2m-node.adquirido { background:repeating-linear-gradient(155deg,transparent 0 18px,#ffffff05 18px 19px),#30213b; border-color:#8d66ad; }
 .jj2-skill-tree .jj2m-node.adquirido .jj2m-node-status { color:#d7b6f7; }
 .jj2-skill-tree .jj2m-node.disponivel { border-color:var(--jj2-gold); border-left-width:3px; }
@@ -251,3 +254,844 @@
 }
 
 .jj2t-dialog footer.form-footer button.default:hover { filter: brightness(1.1); }
+
+/* Manga chapter header, category index, and map controls. */
+.jj2-skill-tree.jj2-manga-sheet {
+  --jj2-border: var(--jj2-manga-line);
+  --tree-state-learned: var(--jj2-purple);
+  --tree-state-available: var(--jj2-manga-secondary);
+  --tree-state-locked: var(--jj2-muted);
+  --tree-control-field: var(--jj2-manga-secondary-field, var(--jj2-manga-field));
+  --tree-control-line: var(--jj2-manga-secondary-line, var(--jj2-manga-border));
+  background: var(--jj2-ink);
+  color: var(--jj2-paper);
+
+  & .jj2m-header {
+    gap: 12px;
+    padding: 10px 14px;
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-band);
+  }
+  & .jj2m-identity { gap: 9px; }
+  & .jj2m-identity > div { min-width: 0; }
+  & .jj2m-eyebrow { display: none; }
+  & .jj2m-portrait {
+    width: 46px;
+    height: 48px;
+    padding: 2px;
+    border: 1px solid var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+    transform: none;
+  }
+  & .jj2m-identity h2 {
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 19px 5px 8px;
+    background: var(--jj2-manga-label);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    color: #261b30;
+    font-size: clamp(18px, 2.45vw, 29px);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  & .jj2m-identity p { margin-top: 3px; color: var(--jj2-paper); overflow-wrap: anywhere; }
+
+  & .jj2m-budget {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 5px;
+    max-width: min(63%, 42rem);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .jj2m-budget-entry {
+    display: flex;
+    align-items: stretch;
+    gap: 7px;
+    max-inline-size: 100%;
+    min-height: 38px;
+    border: 1px solid var(--tree-control-line);
+    background: var(--tree-control-field);
+  }
+  & .jj2m-budget-entry > output {
+    display: grid;
+    place-items: center;
+    min-inline-size: 34px;
+    padding: 3px 5px;
+    border-inline-end: 1px solid var(--tree-control-line);
+    background: var(--jj2-manga-secondary-surface, var(--jj2-raised));
+    color: var(--tree-state-available);
+    font: italic 700 24px/1 JJ2Condensed, sans-serif;
+  }
+  & .jj2m-budget-entry > div { min-width: 0; align-self: center; padding: 4px 7px 4px 0; }
+  & .jj2m-budget-entry strong { font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
+  & .jj2m-budget-entry span { font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; }
+
+  & .jj2m-header-actions { flex: none; gap: 5px; }
+  & :is(.jj2m-icon-button, .jj2m-adm, .jj2m-zoom > button:not(.jj2m-icon-button)) {
+    border: 1px solid var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-paper);
+  }
+  & .jj2m-adm.on {
+    border-color: var(--tree-state-available);
+    background: var(--tree-control-field);
+    color: var(--tree-state-available);
+  }
+  & :is(.jj2m-icon-button, .jj2m-adm, .jj2m-zoom > button):not(:disabled):hover {
+    border-color: var(--tree-state-available);
+    background: var(--jj2-manga-hover);
+    color: var(--jj2-paper);
+  }
+  & :is(.jj2m-icon-button, .jj2m-adm, .jj2m-zoom > button, .jj2m-category, .jj2c-tree-search input):focus-visible {
+    outline: 2px solid var(--tree-state-available);
+    outline-offset: 1px;
+  }
+
+  & .jj2m-categories {
+    padding: 10px 8px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+    scrollbar-color: var(--jj2-manga-border) transparent;
+  }
+  & .jj2m-categories h3 {
+    margin: 0 0 8px;
+    padding: 5px 7px;
+    border-inline-start: 2px solid var(--jj2-purple);
+    background: var(--jj2-manga-band);
+    color: var(--jj2-paper);
+    font: italic 700 15px/1.1 JJ2Condensed, sans-serif;
+    letter-spacing: 0;
+  }
+  & .jj2m-category {
+    min-height: 59px;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--jj2-manga-border);
+    background: var(--jj2-raised);
+    color: var(--jj2-paper);
+  }
+  & .jj2m-category:hover {
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-hover);
+  }
+  & .jj2m-category.ativa {
+    border-color: var(--tree-control-line);
+    border-inline-start-color: var(--tree-state-available);
+    background: var(--jj2-manga-secondary-dots, var(--jj2-manga-dots)), var(--tree-control-field);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  }
+  & .jj2m-category-art {
+    width: 36px;
+    height: 38px;
+    padding: 3px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2m-category.ativa .jj2m-category-art { border-color: var(--jj2-manga-border); }
+  & .jj2m-category-art img { width: 100%; height: 100%; }
+  & .jj2m-category-copy { flex: 1; }
+  & .jj2m-category-copy strong { font-size: 14px; line-height: 1.15; text-wrap: pretty; overflow-wrap: anywhere; }
+  & .jj2m-category-copy small { margin-top: 3px; font-variant-numeric: tabular-nums; }
+  & .jj2m-category-progress {
+    display: block;
+    height: 3px;
+    margin-top: 5px;
+    background: var(--jj2-manga-line);
+  }
+  & .jj2m-category-progress > span { display: block; height: 100%; background: var(--tree-state-learned); }
+  & .jj2m-nav-note { margin-top: 9px; padding: 7px 5px; border-color: var(--jj2-manga-line); font-size: 11px; }
+
+  & .jj2m-map { background: var(--jj2-manga-field); }
+  & .jj2m-map-heading {
+    gap: 9px;
+    min-height: 52px;
+    padding: 6px 11px;
+    border-bottom: 1px solid var(--jj2-manga-border);
+    background: linear-gradient(112deg, var(--jj2-manga-hover) 0 58%, transparent 58%), var(--jj2-manga-band);
+  }
+  & .jj2m-map-heading > img {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    border: 1px solid var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2m-map-heading > div { min-width: 0; }
+  & .jj2m-map-heading h3 { font-size: clamp(17px, 2.4vw, 25px); overflow-wrap: anywhere; }
+  & .jj2m-map-heading p { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; }
+  & .jj2m-map-heading p span { margin: 0; }
+  & .jj2m-map-toolbar {
+    gap: 6px 10px;
+    padding: 5px 9px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2m-legend { gap: 4px; }
+  & .jj2m-legend > span {
+    gap: 3px;
+    padding: 3px 5px;
+    border: 1px solid var(--jj2-manga-line);
+    border-inline-start: 2px solid var(--legend-accent, var(--tree-state-locked));
+    background: var(--jj2-raised);
+    color: var(--legend-accent, var(--tree-state-locked));
+    font-size: 11px;
+  }
+  & .jj2m-legend .aprendida { --legend-accent: var(--tree-state-learned); }
+  & .jj2m-legend .disponivel { --legend-accent: var(--tree-state-available); }
+  & .jj2m-zoom { flex-wrap: wrap; gap: 3px; }
+  & .jj2m-zoom-value {
+    display: grid;
+    place-items: center;
+    min-height: 28px;
+    width: 43px;
+    border: 1px solid var(--tree-control-line);
+    background: var(--tree-control-field);
+    color: var(--tree-state-available);
+    font-weight: 700;
+  }
+  & .jj2m-map-footer {
+    gap: 4px 8px;
+    padding: 5px 9px;
+    border-color: var(--jj2-manga-border);
+    background: var(--jj2-manga-field);
+  }
+  & .jj2c-tree-search {
+    padding-inline: 9px;
+    border-bottom: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--jj2-purple);
+  }
+  & .jj2c-tree-search input {
+    min-width: 0;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-raised);
+    color: var(--jj2-paper);
+  }
+  & .jj2c-tree-search output,
+  & .jj2c-tree-search input::placeholder { color: var(--jj2-muted); }
+}
+
+.jj2-character-creation .jj2c-tree.jj2-manga-sheet { border-color: var(--jj2-manga-border); }
+
+@media (min-width: 801px) {
+  .jj2-skill-tree.jj2-manga-sheet:not(.jj2c-tree) .jj2m-layout {
+    grid-template-columns: clamp(155px, 15.5vw, 220px) minmax(0, 1fr) clamp(244px, 24vw, 348px);
+  }
+}
+
+@media (max-width: 800px) {
+  .jj2-skill-tree.jj2-manga-sheet {
+    & .jj2m-header { gap: 7px; }
+    & .jj2m-identity { flex: 1 1 10rem; }
+    & .jj2m-budget { order: 1; flex: 1 1 100%; justify-content: start; max-width: none; }
+    & .jj2m-category { margin: 0; }
+  }
+}
+
+@media (max-width: 500px) {
+  .jj2-skill-tree.jj2-manga-sheet {
+    & .jj2m-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .jj2m-category { min-height: 52px; flex-direction: row; align-items: center; }
+    & .jj2m-category-art { width: 30px; height: 32px; }
+    & .jj2m-category-copy strong { font-size: 13px; }
+    & .jj2m-map-footer { font-size: 10px; }
+  }
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet {
+  & .jj2m-viewport {
+    background: var(--jj2-manga-dots),
+      radial-gradient(ellipse at 12% 8%, var(--jj2-raised), var(--jj2-ink) 68%);
+    box-shadow: inset 0 0 0 1px var(--jj2-manga-line);
+  }
+
+  & .jj2m-line {
+    stroke: color-mix(in srgb, var(--tree-state-locked) 58%, var(--jj2-ink));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  & .jj2m-line.bloqueado { stroke-dasharray: 5 5; }
+  & .jj2m-line.disponivel {
+    stroke: color-mix(in srgb, var(--tree-state-available) 68%, var(--jj2-ink));
+  }
+  & .jj2m-line.adquirido { stroke: var(--tree-state-learned); }
+  & .jj2m-line.destaque {
+    stroke: var(--jj2-manga-secondary);
+    stroke-width: 3;
+  }
+
+  & .jj2m-path-heading {
+    --path-accent: var(--jj2-purple);
+    --path-band: var(--jj2-manga-band);
+    width: fit-content;
+    min-width: min(235px, calc(100% - 72px));
+    max-width: min(30rem, calc(100% - 72px));
+    gap: 10px;
+    padding: 7px 18px 7px 9px;
+    border: 1px solid var(--jj2-manga-border);
+    border-inline-start: 3px solid var(--path-accent);
+    background: linear-gradient(112deg, color-mix(in srgb, var(--path-accent) 13%, transparent)
+        0 71%, transparent 71%), var(--path-band);
+    color: var(--jj2-paper);
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2m-path-heading.atual {
+    --path-accent: var(--tree-state-available);
+    --path-band: var(--jj2-manga-secondary-band, var(--jj2-manga-band));
+    border-color: var(--tree-control-line);
+    border-inline-start-color: var(--path-accent);
+  }
+
+  & .jj2m-path-symbol {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    color: var(--path-accent);
+  }
+
+  & .jj2m-path-heading.atual .jj2m-path-symbol { background: var(--tree-control-field); border-color: var(--tree-control-line); }
+  & .jj2m-path-symbol svg { width: 19px; height: 19px; }
+  & .jj2m-path-title > span {
+    margin-bottom: 3px;
+    color: var(--jj2-muted);
+  }
+  & .jj2m-path-label { font-size: 21px; }
+
+  /* Keep the card box aligned to the graph's fixed connector anchors. */
+  & .jj2m-node {
+    --node-accent: var(--tree-state-locked);
+    --node-edge: var(--jj2-manga-border);
+    --node-surface: var(--jj2-raised);
+    display: grid;
+    grid-template: minmax(0, 1fr) minmax(29px, auto) / minmax(0, 1fr);
+    align-items: stretch;
+    gap: 5px;
+    padding: 8px 9px 0;
+    border: 1px solid var(--jj2-manga-border);
+    border-inline-start: 3px solid var(--node-edge);
+    background: repeating-linear-gradient(135deg, transparent 0 4px, var(--jj2-manga-hover) 4px 5px)
+      top right / 24% 43px no-repeat, var(--node-surface);
+    color: var(--jj2-paper);
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2m-node.adquirido {
+    --node-accent: var(--tree-state-learned);
+    --node-edge: var(--tree-state-learned);
+    --node-surface: color-mix(in srgb, var(--tree-state-learned) 9%, var(--jj2-raised));
+  }
+
+  & .jj2m-node.disponivel {
+    --node-accent: var(--tree-state-available);
+    --node-edge: var(--tree-state-available);
+    --node-surface: var(--jj2-manga-secondary-surface, var(--jj2-raised));
+    border-color: var(--jj2-manga-secondary-line, var(--jj2-manga-border));
+    border-inline-start-color: var(--node-edge);
+  }
+
+  & .jj2m-node.bloqueado {
+    --node-surface: var(--jj2-manga-field);
+    border-style: dashed;
+    border-inline-start-style: solid;
+    background-image: none;
+  }
+
+  & .jj2m-node-main {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  & .jj2m-node-main strong { font-size: 14px; text-wrap: pretty; }
+
+  & .jj2m-node-art {
+    width: 40px;
+    height: 42px;
+    border-color: var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+    box-shadow: 2px 2px 0 var(--jj2-manga-press);
+    transform: none;
+  }
+
+  & .jj2m-node-art img { transform: none; }
+
+  & .jj2m-node .jj2m-node-status {
+    gap: 5px;
+    min-width: 0;
+    margin-inline: -9px;
+    padding: 4px 8px;
+    border-top: 1px solid var(--jj2-manga-line);
+    background: linear-gradient(112deg, color-mix(in srgb, var(--node-accent) 12%, transparent) 71%, transparent 71%),
+      var(--jj2-manga-field);
+    color: var(--node-accent);
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  & .jj2m-node-status svg { width: 13px; height: 13px; }
+  & .jj2m-node-caption { display: none; }
+  & .jj2m-node-state {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .jj2m-node-count {
+    display: block;
+    flex: none;
+    padding-inline-start: 5px;
+    border-inline-start: 1px solid var(--jj2-manga-line);
+    color: var(--jj2-paper);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  & .jj2m-node:hover {
+    background-color: color-mix(in srgb, var(--node-edge) 14%, var(--node-surface));
+    box-shadow: 3px 3px 0 var(--jj2-manga-press);
+  }
+
+  & .jj2m-node.exigido:not(.selecionado) { border-color: var(--jj2-manga-secondary); }
+
+  & .jj2m-node.search-match {
+    outline: 1px solid var(--jj2-manga-secondary);
+    outline-offset: 3px;
+  }
+
+  & .jj2m-node.selecionado,
+  & .jj2m-node:focus-visible {
+    outline: 2px solid var(--jj2-manga-secondary);
+    outline-offset: 3px;
+  }
+
+  & .jj2m-viewport > .jj2m-empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 9px;
+    height: 100%;
+    min-height: 0;
+    padding: 18px;
+  }
+
+  & .jj2m-viewport > .jj2m-empty > svg {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    border: 1px solid var(--jj2-manga-line);
+    background: var(--jj2-manga-field);
+  }
+
+  & .jj2m-viewport > .jj2m-empty > h3 { font-size: 20px; }
+}
+
+.jj2-skill-tree.jj2-manga-sheet.jj2-manga-light :is(.jj2m-node-art, .jj2m-detail-art):has(> img[src*="icons/svg/"]) {
+  background: color-mix(in srgb, var(--jj2-paper) 90%, var(--jj2-ink));
+}
+
+/* Manga skill detail and skill-tree dialogs. */
+:is(.jj2-skill-tree, .jj2c-tree) .jj2m-detail-summary { display: contents; }
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-layout > .jj2m-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-inline-start: 1px solid var(--jj2-manga-border);
+  border-block-start: 0;
+  background: var(--jj2-raised);
+  color: var(--jj2-paper);
+  scrollbar-color: var(--jj2-manga-border) var(--jj2-raised);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-summary {
+  --detail-accent: var(--tree-state-locked, var(--jj2-muted));
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--jj2-manga-border);
+  border-inline-start: 3px solid var(--detail-accent);
+  background: var(--jj2-manga-field);
+  box-shadow: 2px 2px 0 var(--jj2-manga-press);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-summary:has(.jj2m-state.adquirido) {
+  --detail-accent: var(--tree-state-learned, var(--jj2-purple));
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-summary:has(.jj2m-state.disponivel) {
+  --detail-accent: var(--tree-state-available, var(--jj2-manga-secondary));
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-top {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-band);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-top > span:first-child {
+  flex: 1 1 90px;
+  min-width: 0;
+  color: var(--jj2-paper);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-top .jj2m-state {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--detail-accent);
+  background: var(--jj2-manga-field);
+  color: var(--detail-accent);
+  font-size: 11px;
+  text-align: start;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-heading {
+  min-width: 0;
+  gap: 9px;
+  padding: 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--jj2-manga-line);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-summary > .jj2m-detail-heading {
+  border-bottom: 0;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-art {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--jj2-manga-border);
+  background: var(--jj2-manga-field);
+  box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  transform: none;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-art img {
+  transform: none;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail-heading h3 {
+  min-width: 0;
+  color: var(--jj2-paper);
+  font-size: clamp(18px, 1.65vw, 24px);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet :is(.jj2m-requirements, .jj2m-description) {
+  min-width: 0;
+  padding: 0 8px 8px;
+  border: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-field);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet :is(.jj2m-requirements, .jj2m-description) > h4 {
+  margin: 0 -8px 7px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-band);
+  color: var(--jj2-paper);
+  font-size: 14px;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-requirement {
+  --jj2m-requirement-ink: var(--jj2-manga-resistance-negative);
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 7px;
+  margin: 0;
+  padding: 6px;
+  border-inline-start: 2px solid var(--jj2m-requirement-ink);
+  background: color-mix(in srgb, var(--jj2m-requirement-ink) 8%, var(--jj2-manga-field));
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-requirement + .jj2m-requirement {
+  margin-top: 4px;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-requirement.cumprido {
+  --jj2m-requirement-ink: var(--jj2-manga-resistance-positive);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-requirement :is(.jj2m-req-mark, small) {
+  color: var(--jj2m-requirement-ink);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-req-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--jj2m-requirement-ink);
+  background: var(--jj2-manga-field);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-req-mark svg {
+  width: 13px;
+  height: 13px;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-progress {
+  height: 5px;
+  border: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-hover);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-progress > span {
+  background: var(--jj2m-requirement-ink);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-required-links button {
+  min-height: 26px;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--jj2-manga-border);
+  background: var(--jj2-raised);
+  color: var(--jj2-paper);
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-free {
+  color: var(--jj2-manga-resistance-positive);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail .jj2m-actions {
+  gap: 5px;
+  margin: 0;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-learn {
+  min-height: 38px;
+  padding: 7px 8px;
+  border: 1px solid var(--jj2-manga-secondary);
+  background: var(--jj2-manga-secondary);
+  color: var(--jj2-ink);
+  clip-path: none;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-learn.gm {
+  border-color: var(--jj2-purple);
+  background: var(--jj2-purple);
+  color: var(--jj2-ink);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-actions:has(.jj2m-learn:not(.gm, :disabled)) .jj2m-learn.gm:not(:disabled, :hover) {
+  background: var(--jj2-manga-field);
+  color: var(--jj2-purple);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-learn.esquecer {
+  border-color: var(--jj2-manga-resistance-negative);
+  background: var(--jj2-manga-field);
+  color: var(--jj2-manga-resistance-negative);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-learn:disabled {
+  border-color: var(--jj2-manga-line);
+  background: var(--jj2-manga-field);
+  color: var(--jj2-muted);
+  cursor: default;
+  opacity: 1;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-learn:not(:disabled):hover {
+  border-color: var(--jj2-paper);
+  background: var(--jj2-paper);
+  color: var(--jj2-ink);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-open {
+  border: 1px solid var(--jj2-manga-border);
+  background: var(--jj2-manga-field);
+  color: var(--jj2-paper);
+  font-size: 12px;
+  white-space: normal;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet :is(.jj2m-open, .jj2m-required-links button):hover {
+  border-color: var(--jj2-purple);
+  background: var(--jj2-manga-hover);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail :is(button, a):focus-visible {
+  outline: 2px solid var(--jj2-purple);
+  outline-offset: 2px;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description {
+  color: var(--jj2-paper);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description > div {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description > div pre {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description > div img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description > div :is(h1, h2, h3, h4, h5, a) {
+  color: var(--jj2-purple);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-description > div :is(blockquote, table, th, td) {
+  border-color: var(--jj2-manga-line);
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail .jj2m-empty {
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 0;
+  padding: 14px;
+  border: 1px dashed var(--jj2-manga-border);
+  background: var(--jj2-manga-field);
+  text-align: start;
+}
+
+:is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-detail .jj2m-empty > svg {
+  width: 25px;
+  height: 25px;
+}
+
+@media (max-width: 800px) {
+  :is(.jj2-skill-tree, .jj2c-tree).jj2-manga-sheet .jj2m-layout > .jj2m-detail {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--jj2-manga-border);
+  }
+}
+
+.jj2t-dialog.jj2-manga-sheet {
+  border: 1px solid var(--jj2-manga-border);
+  border-inline-start: 3px solid var(--jj2-purple);
+  background: var(--jj2-raised);
+  box-shadow: 4px 4px 0 var(--jj2-manga-press);
+  color: var(--jj2-paper);
+}
+
+.jj2t-dialog.jj2-manga-sheet .window-header {
+  border-bottom: 1px solid var(--jj2-manga-line);
+  background: var(--jj2-manga-band);
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(.window-title, .window-content) {
+  color: var(--jj2-paper);
+}
+
+.jj2t-dialog.jj2-manga-sheet .header-control {
+  --button-text-color: var(--jj2-paper);
+  --button-hover-text-color: var(--jj2-purple);
+}
+
+.jj2t-dialog.jj2-manga-sheet .jj2t-md-titulo strong {
+  color: var(--jj2-purple);
+}
+
+.jj2t-dialog.jj2-manga-sheet .jj2t-md-sub {
+  color: var(--jj2-muted);
+}
+
+.jj2t-dialog.jj2-manga-sheet fieldset {
+  min-width: 0;
+  border-color: var(--jj2-manga-line) !important;
+  border-radius: 0;
+  background: var(--jj2-manga-field);
+}
+
+.jj2t-dialog.jj2-manga-sheet fieldset legend {
+  padding-inline: 6px;
+  color: var(--jj2-purple);
+  font: italic 700 14px JJ2Condensed, sans-serif;
+}
+
+.jj2t-dialog.jj2-manga-sheet fieldset :is(p, label:has([data-ou])) {
+  color: var(--jj2-muted) !important;
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(#jj2t-req-lista, #jj2t-conex-lista) > div + div {
+  border-top: 1px solid var(--jj2-manga-line);
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(#jj2t-req-lista, #jj2t-conex-lista) > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(select, fieldset button) {
+  min-width: 0;
+  min-height: 30px;
+  border: 1px solid var(--jj2-manga-border);
+  border-radius: 0;
+  background: var(--jj2-raised);
+  color: var(--jj2-paper);
+}
+
+.jj2t-dialog.jj2-manga-sheet footer.form-footer {
+  border-color: var(--jj2-manga-line);
+}
+
+.jj2t-dialog.jj2-manga-sheet footer.form-footer button {
+  min-height: 36px;
+  border-color: var(--jj2-manga-border);
+  background: var(--jj2-manga-field);
+  box-shadow: 2px 2px 0 var(--jj2-manga-press);
+  color: var(--jj2-paper);
+}
+
+.jj2t-dialog.jj2-manga-sheet footer.form-footer button.default {
+  border-color: var(--jj2-manga-secondary);
+  background: var(--jj2-manga-secondary);
+  color: var(--jj2-ink);
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(footer.form-footer button, fieldset button):not(:disabled):hover {
+  border-color: var(--jj2-purple);
+  background: var(--jj2-manga-hover);
+  color: var(--jj2-paper);
+  filter: none;
+}
+
+.jj2t-dialog.jj2-manga-sheet :is(button, input, select):focus-visible {
+  outline: 2px solid var(--jj2-purple);
+  outline-offset: 1px;
+}
+
+.jj2t-dialog.jj2-manga-sheet input[type="checkbox"] {
+  --checkbox-checked-color: var(--jj2-purple);
+  accent-color: var(--jj2-purple);
+}

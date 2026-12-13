@@ -4,38 +4,67 @@
     <div class="jj2-metric jj2-metric-movement">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dex" }}<strong>{{ jj2.movement.value }} <small>{{ localize jj2.movement.unit }}</small></strong><span class="jj2-metric-label">{{#if jj2.movement.voando}}Voo{{else}}Movimento{{/if}}</span>{{#if editable}}<button type="button" class="jj2-config" data-action="showConfiguration" data-config="movement" aria-label="Configurar Movimento">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="config" }}</button>{{/if}}</div>
     <button type="button" class="jj2-metric jj2-metric-initiative {{ rollableClass }} {{#if owner}}always-interactive{{/if}}" data-action="roll" data-type="initiative" aria-label="Rolar Iniciativa" {{ disabled (not owner) }}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="energy" }}<strong>{{ dnd5e-formatModifier system.attributes.init.total }}</strong><span class="jj2-metric-label">Iniciativa</span></button>
     <div class="jj2-metric jj2-engagement">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="cha" }}{{#if editable}}<input type="number" name="system.legacy2.engagement" value="{{ jj2.engagementBase }}" min="0" step="1" data-dtype="Number" aria-label="Engajamento base">{{else}}<strong>{{ jj2.engagement }}</strong>{{/if}}<span class="jj2-metric-label">Engajamento</span></div>
-    <div class="jj2-metric jj2-metric-technique-dc" data-tooltip="{{ jj2.techniqueDC.tooltip }}" aria-label="CD das técnicas">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="fulgor" }}<strong>{{ jj2.techniqueDC.value }}</strong><span class="jj2-metric-label">CD das Técnicas</span></div>
+    <div class="jj2-metric jj2-metric-technique-dc" data-tooltip="{{ jj2.techniqueDC.tooltip }}" aria-label="CD das técnicas">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="fulgor" }}<strong>{{ dnd5e-numberFormat jj2.techniqueDC.value }}</strong><span class="jj2-metric-label">CD das Técnicas</span></div>
   </div>
-  <div class="jj2-panel jj2-saves"><div class="jj2-saves-heading"><h2>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="con" }}Salvaguardas</h2><div class="jj2-proficiency-points"><span>Pontos de Proficiência</span><output aria-label="Pontos de Proficiência restantes">{{ jj2.pontos.available }}</output><small>restantes</small></div></div>{{#if jj2.alternativeSaves}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-alternative-saves.hbs" }}{{else}}<ul>
-    {{#each jj2.saves}}<li class="jj2-rank-row" data-key="{{ key }}" data-ability="{{ key }}"><div class="jj2-rank-name">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key=key }}<a class="saving-throw {{ @root.rollableClass }}" data-action="roll" data-type="ability">{{ label }}</a></div><div class="jj2-rank-line">{{> "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs" ctx="saves" }}<strong>{{ dnd5e-formatModifier total }}</strong></div><small>{{ rankLabel }}</small></li>{{/each}}
-  </ul>{{/if}}</div>
+  {{#*inline ".saves"}}
+  <div class="jj2-panel jj2-saves">
+    <div class="jj2-saves-heading">
+      <h2>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="con" }}Salvaguardas</h2>
+      <div class="jj2-proficiency-points"><span>Pontos de Proficiência</span><output aria-label="Pontos de Proficiência restantes">{{ jj2.pontos.available }}</output><small>restantes</small></div>
+    </div>
+    {{#if jj2.alternativeSaves}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-alternative-saves.hbs" }}{{else}}<ul>
+      {{#each jj2.saves}}<li class="jj2-rank-row" data-key="{{ key }}" data-ability="{{ key }}"><div class="jj2-rank-name">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key=key }}<a class="saving-throw {{ @root.rollableClass }}" data-action="roll" data-type="ability">{{ label }}</a></div><div class="jj2-rank-line">{{> "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs" ctx="saves" }}<strong>{{ dnd5e-formatModifier total }}</strong></div><small>{{ rankLabel }}</small></li>{{/each}}
+    </ul>{{/if}}
+  </div>
+  {{/inline}}
+  <div class="jj2-summary-overview">
+  {{#unless mangaSheet}}{{> ".saves"}}{{/unless}}
   <div class="jj2-identity-grid">
     {{#if jj2.estiloItem}}
-    <section class="classes pills-lg jj2-main-style {{#if editable}}editing{{/if}}" aria-label="Estilo de Combate principal">
+    <section class="classes pills-lg jj2-main-style jj2-identity-entry {{#if editable}}editing{{/if}}" aria-label="Estilo de Combate principal">
       {{#with jj2.estiloItem as |cls|}}{{#dnd5e-itemContext cls as |ctx|}}
       <div class="class pill-lg" data-item-id="{{ cls.id }}">
+        {{#if @root.mangaSheet}}<span class="jj2-manga-identity-heading">Estilo de Combate</span>{{/if}}
         <img class="underlay" src="{{ cls.img }}" alt="" inert>
         <div class="icons">
           <img class="draggable gold-icon item-tooltip" src="{{ cls.img }}" alt="{{ cls.name }}" data-action="showDocument" data-uuid="{{ cls.uuid }}" data-item-id="{{ cls.id }}">
-          {{#if @root.editable}}<div class="controls"><a class="deletion-control item-control item-action" data-action="deleteDocument" data-uuid="{{ cls.uuid }}" data-item-id="{{ cls.id }}" data-tooltip="DND5E.ItemDelete" aria-label="{{ localize 'DND5E.ItemDelete' }}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close" }}</a></div>{{/if}}
         </div>
-        <div class="name-stacked"><div class="title">{{ cls.name }}</div><div class="subtitle">Estilo de Combate</div>
+        <div class="name-stacked"><div class="title">{{ cls.name }}</div>{{#unless @root.mangaSheet}}<div class="subtitle">Estilo de Combate</div>{{/unless}}
           {{#if @root.jj2.escolhivel}}{{#if @root.editable}}<select name="system.legacy2.principalEscolhido" aria-label="Atributo principal">{{ selectOptions @root.jj2.principais selected=@root.jj2.principalEscolhido labelAttr="label" }}</select>{{else}}<small>{{ @root.jj2.principalLabel }}</small>{{/if}}{{/if}}
         </div>
         <div class="level">{{#if @root.editable}}<select class="level-selector" aria-label="Nível do Estilo de Combate">{{ selectOptions ctx.availableLevels selected=0 }}</select>{{else}}<span>{{ cls.system.levels }}</span>{{/if}}<small>Nível</small></div>
         <button type="button" class="jj2-config {{#if @root.owner}}always-interactive{{/if}}" data-action="jj2SkillTree" aria-label="Abrir progressão do Estilo de Combate" {{ disabled (not @root.owner) }}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="tree" }}</button>
       </div>
+      {{#if @root.editable}}<button type="button" class="jj2-identity-remove item-control item-action" data-action="deleteDocument" data-uuid="{{ cls.uuid }}" data-item-id="{{ cls.id }}" data-tooltip="Remover Estilo de Combate" aria-label="Remover Estilo de Combate: {{ cls.name }}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close" }}</button>{{/if}}
       {{/dnd5e-itemContext}}{{/with}}
     </section>
-    {{else}}<div class="jj2-identity-card jj2-identity-style"><span class="jj2-identity-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="str" }}</span><div><strong>Estilo de Combate</strong></div><button type="button" class="jj2-config {{#if owner}}always-interactive{{/if}}" data-action="jj2SkillTree" aria-label="Escolher Estilo de Combate" {{ disabled (not owner) }}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="tree" }}</button></div>{{/if}}
+    {{else}}
+    <div class="jj2-identity-card jj2-identity-style">
+      {{#if mangaSheet}}<span class="jj2-manga-identity-heading">Estilo de Combate</span>{{/if}}
+      <span class="jj2-identity-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="str" }}</span>
+      <div><strong>{{#if mangaSheet}}Escolher Estilo{{else}}Estilo de Combate{{/if}}</strong></div>
+      <button type="button" class="jj2-config {{#if owner}}always-interactive{{/if}}" data-action="jj2SkillTree" aria-label="Escolher Estilo de Combate" {{ disabled (not owner) }}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="tree" }}</button>
+    </div>
+    {{/if}}
     {{#if jj2.species}}
-    <div class="jj2-origin-entry" data-item-id="{{ jj2.species.id }}">
-      <button type="button" class="jj2-identity-card jj2-origin-card draggable item-tooltip always-interactive" data-action="showDocument" data-item-id="{{ jj2.species.id }}" data-uuid="{{ jj2.species.uuid }}" aria-label="Abrir Origem de Poder: {{ jj2.species.name }}"><span class="jj2-identity-icon">{{#if jj2.species.img}}<img src="{{ jj2.species.img }}" alt="">{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="cha" }}{{/if}}</span><span class="jj2-origin-content"><strong>{{ jj2.species.name }}</strong><span>Origem de Poder</span></span><span class="jj2-identity-open">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="collapse" }}</span></button>
-      {{#if editable}}<button type="button" class="jj2-origin-remove deletion-control item-control item-action" data-action="deleteDocument" data-item-id="{{ jj2.species.id }}" data-uuid="{{ jj2.species.uuid }}" data-tooltip="Remover Origem de Poder" aria-label="Remover Origem de Poder: {{ jj2.species.name }}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close" }}</button>{{/if}}
+    <div class="jj2-origin-entry jj2-identity-entry" data-item-id="{{ jj2.species.id }}">
+      <button type="button" class="jj2-identity-card jj2-origin-card draggable item-tooltip always-interactive" data-action="showDocument" data-item-id="{{ jj2.species.id }}" data-uuid="{{ jj2.species.uuid }}" aria-label="Abrir Origem de Poder: {{ jj2.species.name }}">
+        {{#if mangaSheet}}<span class="jj2-manga-identity-heading">Origem de Poder</span>{{/if}}
+        <span class="jj2-identity-icon">{{#if jj2.species.img}}<img src="{{ jj2.species.img }}" alt="">{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="cha" }}{{/if}}</span>
+        <span class="jj2-origin-content"><strong>{{ jj2.species.name }}</strong>{{#unless mangaSheet}}<span>Origem de Poder</span>{{/unless}}</span>
+        <span class="jj2-identity-open">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="collapse" }}</span>
+      </button>
+      {{#if editable}}<button type="button" class="jj2-identity-remove item-control item-action" data-action="deleteDocument" data-item-id="{{ jj2.species.id }}" data-uuid="{{ jj2.species.uuid }}" data-tooltip="Remover Origem de Poder" aria-label="Remover Origem de Poder: {{ jj2.species.name }}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close" }}</button>{{/if}}
     </div>
     {{else}}
-    <button type="button" class="jj2-identity-card jj2-origin-card {{#if owner}}always-interactive{{/if}}" data-action="findItem" data-item-type="race" aria-label="Adicionar Origem de Poder" {{ disabled (not owner) }}><span class="jj2-identity-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="cha" }}</span><span class="jj2-origin-content"><strong>Adicionar Origem de Poder</strong><span>Espécie</span></span></button>
+    <button type="button" class="jj2-identity-card jj2-origin-card {{#if owner}}always-interactive{{/if}}" data-action="findItem" data-item-type="race" aria-label="Adicionar Origem de Poder" {{ disabled (not owner) }}>
+      {{#if mangaSheet}}<span class="jj2-manga-identity-heading">Origem de Poder</span>{{/if}}
+      <span class="jj2-identity-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="cha" }}</span>
+      <span class="jj2-origin-content"><strong>{{#if mangaSheet}}Adicionar Origem{{else}}Adicionar Origem de Poder{{/if}}</strong>{{#unless mangaSheet}}<span>Espécie</span>{{/unless}}</span>
+    </button>
     {{/if}}
+  </div>
+  {{#if mangaSheet}}{{> ".saves"}}{{/if}}
   </div>
   {{> "systems/jujutsu-system/templates/actors/parts/jj2-resistances.hbs" }}
   <section class="jj2-extra-resources" aria-label="Recursos Extras">

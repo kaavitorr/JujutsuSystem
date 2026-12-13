@@ -4,8 +4,25 @@ const WINDOW_ICONS = {
   close: '<path d="m6 6 12 12M6 18 18 6"/>'
 };
 
+/** Keep the Manga tab rail within reach when the sheet touches a viewport edge. */
+export function dockMangaTabs(element) {
+  if ( !element?.classList.contains("jj2-manga-sheet") ) return;
+  const navigation = element.querySelector(".jj2-tabs-nav");
+  if ( !navigation?.offsetWidth ) return;
+
+  const body = navigation.parentElement;
+  const { left, right, width } = body.getBoundingClientRect();
+  const scale = width / body.offsetWidth;
+  const { defaultView, documentElement } = element.ownerDocument;
+  const gap = parseFloat(defaultView.getComputedStyle(element).getPropertyValue("--jj2-tabs-gap"));
+  const requiredSpace = (navigation.offsetWidth + gap + 2) * scale;
+  let dock = "right";
+  if ( documentElement.clientWidth - right < requiredSpace ) dock = left >= requiredSpace ? "left" : "inside";
+  if ( element.dataset.jj2TabsDock !== dock ) element.dataset.jj2TabsDock = dock;
+}
+
 /** Keep native controls and part containers intact while arranging the 2.0 layout. */
-export function mountLegacy2Layout(element) {
+export function mountLegacy2Layout(element, { mangaSheet = false } = {}) {
   const header = element.querySelector(".window-header");
   for ( const [action, paths] of Object.entries(WINDOW_ICONS) ) {
     const button = header?.querySelector(`[data-action="${action}"]`);
@@ -35,5 +52,10 @@ export function mountLegacy2Layout(element) {
   if ( attributes && attributes.parentElement !== main ) main.append(attributes);
   // Keep the native tab controls outside the scrolling/clipped content panel.
   const sheetBody = main.closest(".sheet-body");
-  if ( navigation && sheetBody && navigation.parentElement !== sheetBody ) sheetBody.append(navigation);
+  if ( !navigation || !sheetBody ) return;
+  if ( mangaSheet ) {
+    if ( main.previousElementSibling !== navigation ) main.before(navigation);
+  } else if ( navigation.parentElement !== sheetBody || main.previousElementSibling === navigation ) {
+    sheetBody.append(navigation);
+  }
 }

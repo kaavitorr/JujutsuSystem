@@ -1,5 +1,11 @@
 <aside class="sidebar jj2-sidebar" aria-label="Ações e favoritos">
   <button type="button" class="sidebar-collapser always-interactive" data-action="toggleSidebar" aria-expanded="{{#if sidebarCollapsed}}false{{else}}true{{/if}}" aria-label="{{#if sidebarCollapsed}}Expandir sidebar{{else}}Recolher sidebar{{/if}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="collapse" }}</button>
+  {{#if mangaSheet}}
+  {{> "systems/jujutsu-system/templates/actors/parts/jj2-character-portrait.hbs"}}
+  <section class="jj2-manga-vitals" aria-label="Recursos do personagem">
+    {{> "systems/jujutsu-system/templates/actors/parts/jj2-character-resources.hbs"}}
+  </section>
+  {{/if}}
   {{> "systems/jujutsu-system/templates/actors/parts/jj2-sidebar-actions.hbs"}}
   <section class="jj2-ed-card">
     <button type="button" class="jj2-ed-btn {{#if owner}}always-interactive{{/if}}" data-action="jj2ExplosaoDefensiva" {{ disabled (not owner) }} data-tooltip="{{#if jj2.isRestringido}}Impulso Físico — 1 PE = 2d4 de redução · limite {{jj2.impulsoLimite}} PE{{else}}Explosão Defensiva (padrão 2.0) — sempre d4 · limite {{ jj2.explosaoLimite }} dados (metade do nível){{/if}}">

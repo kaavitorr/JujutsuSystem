@@ -1,6 +1,7 @@
 import Application5e from "../api/application.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 /**
  * @import { ActivityChoiceDialogContext } from "./_types.mjs";
@@ -136,6 +137,7 @@ export default class ActivityChoiceDialog extends Application5e {
   async _onRender(context, options) {
     await super._onRender(context, options);
     mountLegacy2DocumentTheme(this.element, "activity-choice", { enabled: Ruleset.isV2() });
+    mountMangaDialog(this, this.item);
   }
 
   /* -------------------------------------------- */

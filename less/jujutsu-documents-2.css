@@ -48,6 +48,24 @@
 .jj2-document .jj2-activation-field { display: grid; grid-template-columns: 105px minmax(0, 1fr); align-items: center; gap: 6px 10px; }
 .jj2-document .jj2-activation-field > label { font: 700 12px/1.2 JJ2Condensed, sans-serif; text-transform: uppercase; }
 .jj2-document .jj2-activation-field > p { grid-column: 1 / -1; margin: 0; color: var(--jj2-muted); font: 400 10px/1.4 JJ2Condensed, sans-serif; }
+.jj2-document .jj2-damage-type-options {
+  position: relative;
+  grid-column: 2;
+  max-height: 148px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  margin: -4px 0 0;
+  border: 1px solid var(--jj2-purple);
+  background: var(--dialog-panel, var(--jj2-ink));
+  color: var(--jj2-paper);
+  list-style: none;
+  font: 600 12px/1.35 JJ2Condensed, sans-serif;
+}
+.jj2-document .jj2-damage-type-options > li { margin: 0; padding: 5px 8px; cursor: pointer; }
+.jj2-document .jj2-damage-type-options > li:is(:hover, [aria-selected="true"]) {
+  background: color-mix(in srgb, var(--jj2-purple) 25%, transparent);
+}
 .jj2-document .jj2-gesture { padding: 10px; border: 1px solid #a67bda40; background: #a67bda0a; }
 .jj2-document .jj2-gesture select option:disabled { color: #797581; background: #141218; }
 .jj2-document .jj2-advantage-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-top: 4px; }

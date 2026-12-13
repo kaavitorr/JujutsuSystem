@@ -54,6 +54,12 @@ export default class CreateDocumentDialog extends Dialog5e {
     return this.options.documentType;
   }
 
+  /** @inheritDoc */
+  get _mangaDocument() {
+    const parent = this.options.createOptions.parent;
+    return parent?.actor ?? parent?.item ?? parent ?? super._mangaDocument;
+  }
+
   /* -------------------------------------------- */
 
   /**

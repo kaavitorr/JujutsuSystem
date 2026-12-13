@@ -1,6 +1,7 @@
 import { filteredKeys, formatNumber, simplifyBonus } from "../../utils.mjs";
 import Dialog5e from "../api/dialog.mjs";
 import { activationChoices, activationContext, hasLegacy2Activation, stepActivationCounter } from "./legacy2-activation.mjs";
+import { mountDamageTypeAutocomplete } from "./damage-type-autocomplete.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
 
 const { BooleanField, NumberField, StringField } = foundry.data.fields;
@@ -124,6 +125,11 @@ export default class ActivityUsageDialog extends Dialog5e {
     return this.#item;
   }
 
+  /** @inheritDoc */
+  get _mangaDocument() {
+    return super._mangaDocument ?? this.item;
+  }
+
   /* -------------------------------------------- */
 
   /** @override */
@@ -171,6 +177,7 @@ export default class ActivityUsageDialog extends Dialog5e {
   async _onRender(context, options) {
     await super._onRender(context, options);
     mountLegacy2DocumentTheme(this.element, "activation", { enabled: hasLegacy2Activation(this.activity) });
+    mountDamageTypeAutocomplete(this.element);
   }
 
   /* -------------------------------------------- */

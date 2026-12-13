@@ -10,6 +10,7 @@ import { buildNpc2Context, configureNpc2Parts, NPC2_TABS, updateNpc2Actions, upd
 import { legacy2ActionMax, acoesTetoEfetivo, SKILL_GROUPS } from "./jj/legacy2-sheet.mjs";
 import { mountLegacy2Layout } from "./jj/legacy2-layout.mjs";
 import { injectJJConditions } from "./jj/conditions.mjs";
+import { getFulgorPrimaria, getFulgorSecundaria, setupFulgorNegro } from "./jj/fulgor-negro.mjs";
 import { assignNpcProfile, removeNpcProfile } from "./jj/npc-profile-selection.mjs";
 import { onExplosaoDefensiva2 } from "./jj/explosao-defensiva.mjs";
 import { updateNpcProficiencyOrder } from "./jj/npc-proficiency-order.mjs";
@@ -311,6 +312,12 @@ export default class NPCActorSheet extends FeiticoSheetMixin(BaseActorSheet) {
   async _prepareEffectsContext(context, options) {
     context = await super._prepareEffectsContext(context, options);
     context.hasConditions = true;
+    if (Ruleset.isV2()) {
+      context.fulgorNegro = !!this.actor.system.manipulation?.abilities?.fulgorNegro?.unlocked;
+      context.fulgorPrimaria = getFulgorPrimaria(this.actor);
+      context.fulgorSecundaria = getFulgorSecundaria(this.actor);
+      context.fulgorZona = this.actor.getFlag("jujutsu-system", "fulgorZona") ?? false;
+    }
     return context;
   }
 
@@ -649,6 +656,7 @@ export default class NPCActorSheet extends FeiticoSheetMixin(BaseActorSheet) {
       mountLegacy2Layout(this.element);
       this._toggleSidebar(this.element.classList.contains("sidebar-collapsed"));
       injectJJConditions(this.element, this.actor);
+      setupFulgorNegro(this.element, this.actor);
     }
 
     if ( !this.actor.limited ) {

@@ -7,5 +7,9 @@
     </svg>
     <input id="{{rootId}}-jj2-shield" type="number" name="system.armorPoints.value" value="{{jj2.shield.value}}" min="0" step="1" data-dtype="Number" aria-label="Pontos de Escudo atuais" data-tooltip="Pontos de Escudo · Clique para editar" class="{{#if owner}}always-interactive{{/if}}" {{disabled (not owner)}}>
   </div>
-  {{#if jj2.shield.canActivate}}<button type="button" class="jj2-shield-toggle {{#if owner}}always-interactive{{/if}}" data-action="jj2DefensiveFocus" aria-label="{{jj2.shield.toggleLabel}}" data-tooltip="{{jj2.shield.toggleLabel}}" {{disabled (not owner)}}>Pontos de Escudo</button>{{else}}<label for="{{rootId}}-jj2-shield">Pontos de Escudo</label>{{/if}}
+  {{#if jj2.shield.canActivate}}
+  <button type="button" class="jj2-shield-toggle {{#if owner}}always-interactive{{/if}}" data-action="jj2DefensiveFocus" aria-label="{{jj2.shield.toggleLabel}}" data-tooltip="{{jj2.shield.toggleLabel}}" {{disabled (not owner)}}>{{#if @root.mangaSheet}}Escudo{{else}}Pontos de Escudo{{/if}}</button>
+  {{else}}
+  <label for="{{rootId}}-jj2-shield">{{#if @root.mangaSheet}}Escudo{{else}}Pontos de Escudo{{/if}}</label>
+  {{/if}}
 </div>

@@ -1,4 +1,15 @@
 <section class="tab {{ tab.cssClass }}" data-tab="{{ tab.id }}" data-group="{{ tab.group }}">
+    {{#if (and jj2 isCharacter)}}
+    <header class="jj2-page-heading jj2-manga-heading jj2-manga-only-heading">
+        <h2>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="energy" mangaTab="spells" }}Técnicas</h2>
+        {{#if (and mangaSheet (not spellcasting.length))}}
+        <div class="jj2-technique-dc-summary" data-tooltip="{{ jj2.techniqueDC.tooltip }}">
+            <span>CD</span><output aria-label="CD das Técnicas">{{ dnd5e-numberFormat jj2.techniqueDC.value }}</output>
+        </div>
+        {{/if}}
+    </header>
+    {{/if}}
+
     {{!-- Spellcasting --}}
     <section class="top">
         {{#each spellcasting}}
@@ -30,7 +41,7 @@
                 </div>
                 <div class="save">
                     <span class="label">{{ localize "DND5E.SpellDC" }}</span>
-                    <span class="value">{{ save }}</span>
+                    <span class="value">{{ dnd5e-numberFormat save }}</span>
                 </div>
                 {{#if (or preparation.value preparation.max)}}
                 <div class="prepared">
@@ -74,5 +85,8 @@
 
     {{!-- Spells --}}
     {{> "systems/jujutsu-system/templates/inventory/inventory.hbs" keepEmpty=true }}
+    {{#if (and mangaSheet (not sections.length))}}
+    <p class="jj2-techniques-empty">Nenhuma técnica cadastrada.</p>
+    {{/if}}
 
 </section>

@@ -1,3 +1,14 @@
+/** Fit the complete stage inside the viewport, including at fractional zoom below 20%. */
+export function skillTreeFitZoom(viewport, map) {
+  if (!viewport || !map) return 0;
+  return Math.min(1, viewport.clientWidth / map.largura, viewport.clientHeight / map.altura);
+}
+
+export function clampSkillTreeZoom(zoom, viewport, map) {
+  const minimum = Math.min(0.2, skillTreeFitZoom(viewport, map) || 0.2);
+  return Math.min(1.75, Math.max(minimum, zoom));
+}
+
 /** Pan and zoom for an embedded skill map. No actor or draft mutations. */
 export class SkillTreeViewport {
   zoom = 1;
@@ -53,14 +64,15 @@ export class SkillTreeViewport {
 
   zoomAt(value, x = this.viewport?.clientWidth / 2, y = this.viewport?.clientHeight / 2) {
     if (!this.viewport) return;
-    const next = Math.min(1.75, Math.max(0.2, value)), factor = next / this.zoom;
+    const next = clampSkillTreeZoom(value, this.viewport, this.map), factor = next / this.zoom;
     this.x = x - (x - this.x) * factor;this.y = y - (y - this.y) * factor;
     this.zoom = next;this.apply();
   }
 
   fit() {
-    if (!this.viewport || !this.map) return;
-    this.zoom = Math.min(1, Math.max(0.2, Math.min(this.viewport.clientWidth / this.map.largura, this.viewport.clientHeight / this.map.altura)));
+    const zoom = skillTreeFitZoom(this.viewport, this.map);
+    if (!zoom) return;
+    this.zoom = zoom;
     this.x = (this.viewport.clientWidth - this.map.largura * this.zoom) / 2;
     this.y = (this.viewport.clientHeight - this.map.altura * this.zoom) / 2;this.apply();
   }

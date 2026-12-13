@@ -5,7 +5,9 @@ import BaseActivityBehavior from "../../data/region-behavior/base-activity-behav
 import UsesField from "../../data/shared/uses-field.mjs";
 import PseudoDocumentSheet from "../api/pseudo-document-sheet.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 import { activityConditionsContext } from "../../systems/activity-conditions.mjs";
+import { isSpiritDamageType } from "../../systems/legacy2-resistances.mjs";
 
 const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
@@ -283,6 +285,13 @@ export default class ActivitySheet extends PseudoDocumentSheet {
    * @protected
    */
   _prepareDamagePartContext(context, part) {
+    if ( context.jj2Acoes && !part.locked ) {
+      const baseTypes = this.item.system.offersBaseDamage ? this.item.system.damage.base.types : [];
+      const types = Array.from(part.source.types ?? []);
+      if ( (types.length ? types : Array.from(baseTypes)).some(isSpiritDamageType) ) {
+        part.directDamageField = Ruleset.spiritDisabled() ? "wounds" : "trauma";
+      }
+    }
     return part;
   }
 
@@ -492,6 +501,7 @@ export default class ActivitySheet extends PseudoDocumentSheet {
     await super._onRender(context, options);
     this.#toggleNestedTabs();
     mountLegacy2DocumentTheme(this.element, "activity", { enabled: Ruleset.isV2() });
+    mountMangaDialog(this, this.item);
   }
 
   /* -------------------------------------------- */

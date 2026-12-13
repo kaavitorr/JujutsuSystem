@@ -5,9 +5,17 @@
       <div><span class="jj2m-eyebrow">Jujutsu Legacy 2.0</span><h2>Mapa de caminhos</h2><p>{{actor.name}}</p></div>
     </div>
     <div class="jj2m-budget" aria-label="Escolhas de especialização" aria-live="polite">
-      <output>{{escolhas.disponiveis}}</output><div><strong>escolhas disponíveis</strong><span>{{escolhas.usadas}} de {{escolhas.totais}} utilizadas{{#if escolhas.concedidas}} · {{escolhas.concedidas}} concedida(s) pelo Mestre{{/if}}</span></div>
+      <div class="jj2m-budget-entry">
+        <output>{{escolhas.disponiveis}}</output>
+        <div><strong>escolhas disponíveis</strong><span>{{escolhas.usadas}} de {{escolhas.totais}} utilizadas{{#if escolhas.concedidas}} · {{escolhas.concedidas}} concedida(s) pelo Mestre{{/if}}</span></div>
+      </div>
       {{#each escolhasRestritas}}
-      {{#if this.disponiveis}}<output>{{this.disponiveis}}</output><div><strong>slots: {{this.rotulo}}</strong><span>{{this.usados}} de {{this.quantidade}} utilizados — só para {{this.rotulo}}</span></div>{{/if}}
+      {{#if this.disponiveis}}
+      <div class="jj2m-budget-entry">
+        <output>{{this.disponiveis}}</output>
+        <div><strong>slots: {{this.rotulo}}</strong><span>{{this.usados}} de {{this.quantidade}} utilizados - só para {{this.rotulo}}</span></div>
+      </div>
+      {{/if}}
       {{/each}}
     </div>
     <div class="jj2m-header-actions">
@@ -19,9 +27,12 @@
     <nav class="jj2m-categories" aria-label="Árvores de especialização">
       <h3>Especializações</h3>
       {{#each categorias}}
-      <button type="button" class="jj2m-category {{#if ativa}}ativa{{/if}}" data-action="categoria" data-categoria="{{nome}}" aria-pressed="{{ativa}}" style="--category-color:{{cor}}">
+      <button type="button" class="jj2m-category {{#if ativa}}ativa{{/if}}"{{#if ../creationMode}} id="{{@root.rootId}}-specialization-category-{{@index}}"{{/if}} data-action="categoria" data-categoria="{{nome}}" aria-pressed="{{ativa}}" style="--category-color:{{cor}}">
         <span class="jj2m-category-art"><img src="{{icone}}" alt="" loading="lazy"></span>
-        <span class="jj2m-category-copy"><strong>{{nome}}</strong><small>{{aprendidas}} / {{total}} aprendidas</small></span>
+        <span class="jj2m-category-copy">
+          <strong>{{nome}}</strong><small>{{aprendidas}} / {{total}} aprendidas</small>
+          {{#if total}}<span class="jj2m-category-progress" aria-hidden="true"><span style="width:clamp(0%, calc(100% * {{aprendidas}} / {{total}}), 100%)"></span></span>{{/if}}
+        </span>
       </button>
       {{/each}}
       <p class="jj2m-nav-note">{{#if creationMode}}Explore o caminho completo. Habilidades bloqueadas também podem ser consultadas.{{else if admMode}}Modo Mestre: selecione uma habilidade para editar seus requisitos.{{else}}Escolha uma especialização para explorar seus caminhos.{{/if}}</p>
@@ -39,7 +50,7 @@
           <output class="jj2m-zoom-value">100%</output>
           <button type="button" class="jj2m-icon-button" data-action="ampliar" aria-label="Ampliar zoom">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}</button>
           <button type="button" data-action="ajustar">Ver tudo</button>
-          <button type="button" data-action="centralizar" aria-label="Restaurar zoom e posição">100%</button>
+          <button type="button" data-action="centralizar" aria-label="Restaurar zoom e posição">Restaurar</button>
         </div>
       </div>
       <div class="jj2m-viewport" aria-label="Mapa de habilidades; arraste o fundo para mover">
@@ -49,17 +60,19 @@
             {{#each mapa.linhas}}<path class="jj2m-line {{estado}} {{#if destaque}}destaque{{/if}}" d="{{d}}" data-de="{{de}}" data-para="{{para}}"/>{{/each}}
           </svg>
           {{#each mapa.caminhos}}
-          <div class="jj2m-path-heading" style="top:{{y}}px;">
-            <span class="jj2m-path-symbol">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="tree"}}</span>
+          <div class="jj2m-path-heading{{#if (eq nome ../selecionado.caminho)}} atual{{/if}}" style="top:{{y}}px;">
+            <span class="jj2m-path-symbol">{{#if icone}}<img src="{{icone}}" alt="" loading="lazy">{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="tree"}}{{/if}}</span>
             <div class="jj2m-path-title"><span>Caminho de especialização · {{quantidade}} habilidades</span><h4 class="jj2m-path-label" data-tooltip="{{nome}}">{{nome}}</h4></div>
           </div>
           {{/each}}
           {{#each mapa.nos}}
-          <button type="button" class="jj2m-node {{estado}} {{#if selecionado}}selecionado{{/if}} {{#if exigido}}exigido{{/if}} {{#if searchMatch}}search-match{{/if}} {{#if searchDim}}search-dim{{/if}}" data-action="selecionar" data-nome="{{nome}}" data-uuid="{{uuid}}" aria-pressed="{{selecionado}}" data-tooltip="{{dica}}" style="left:{{x}}px;top:{{y}}px;">
-            <span class="jj2m-node-main"><span class="jj2m-node-art"><img src="{{img}}" alt="" loading="lazy"></span><strong>{{nome}}</strong></span>
+          <button type="button" class="jj2m-node {{estado}} {{#if selecionado}}selecionado{{/if}} {{#if exigido}}exigido{{/if}} {{#if searchMatch}}search-match{{/if}} {{#if searchDim}}search-dim{{/if}}"{{#if ../creationMode}} id="{{@root.rootId}}-specialization-{{uuid}}" aria-controls="{{@root.rootId}}-specialization-detail"{{/if}} data-action="selecionar" data-nome="{{nome}}" data-uuid="{{uuid}}" aria-pressed="{{selecionado}}" aria-label="{{nome}}. {{estadoLabel}}{{#if contagem}}. {{contagem.atual}} de {{contagem.max}} habilidades exigidas{{/if}}" data-tooltip="{{dica}}" style="left:{{x}}px;top:{{y}}px;">
+            <span class="jj2m-node-main"><span class="jj2m-node-art"><img src="{{img}}" alt="" loading="lazy"></span><strong>{{#if titulo}}{{titulo}}{{else}}{{nome}}{{/if}}</strong></span>
             <span class="jj2m-node-status">
               {{#if (eq estado "adquirido")}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="check"}}{{else if (eq estado "bloqueado")}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}{{/if}}
-              <span>{{#if contagem}}{{contagem.atual}} / {{contagem.max}} habilidades{{else if livre}}{{#if (eq estado "adquirido")}}Aprendida{{else}}Sem requisitos{{/if}}{{else}}{{estadoLabel}}{{/if}}</span>
+              <span class="jj2m-node-caption">{{#if contagem}}{{contagem.atual}} / {{contagem.max}} habilidades{{else if livre}}{{#if (eq estado "adquirido")}}Aprendida{{else}}Sem requisitos{{/if}}{{else}}{{estadoLabel}}{{/if}}</span>
+              <span class="jj2m-node-state">{{#if (and ../creationMode (eq estado "bloqueado"))}}Bloqueada{{else}}{{estadoLabel}}{{/if}}</span>
+              {{#if contagem}}<span class="jj2m-node-count" title="{{contagem.atual}} de {{contagem.max}} habilidades exigidas">{{contagem.atual}} / {{contagem.max}}</span>{{/if}}
             </span>
           </button>
           {{/each}}
@@ -68,10 +81,12 @@
       </div>
       <footer class="jj2m-map-footer"><span>Conexões indicam dependências entre habilidades.</span><span>Arraste para mover · Roda para zoom</span></footer>
     </main>
-    <aside class="jj2m-detail" aria-label="Detalhes da habilidade">
+    <aside class="jj2m-detail"{{#if creationMode}} id="{{@root.rootId}}-specialization-detail" tabindex="-1"{{/if}} aria-label="{{#if (and creationMode (not selecionado) styleDetail)}}Detalhes do Estilo de Combate{{else}}Detalhes da habilidade{{/if}}">
       {{#if selecionado}}
-      <div class="jj2m-detail-top"><span>{{selecionado.caminho}}</span><span class="jj2m-state {{selecionado.estado}}">{{selecionado.estadoLabel}}</span></div>
-      <div class="jj2m-detail-heading"><span class="jj2m-detail-art"><img src="{{selecionado.img}}" alt=""></span><h3>{{selecionado.nome}}</h3></div>
+      <div class="jj2m-detail-summary">
+        <div class="jj2m-detail-top"><span>{{selecionado.caminho}}</span><span class="jj2m-state {{selecionado.estado}}">{{selecionado.estadoLabel}}</span></div>
+        <div class="jj2m-detail-heading"><span class="jj2m-detail-art"><img src="{{selecionado.img}}" alt=""></span><h3>{{#if selecionado.titulo}}{{selecionado.titulo}}{{else}}{{selecionado.nome}}{{/if}}</h3></div>
+      </div>
       <section class="jj2m-requirements"><h4>Requisitos</h4>
         {{#each requisitos}}
         <div class="jj2m-requirement {{#if ok}}cumprido{{else}}pendente{{/if}}">
@@ -85,14 +100,14 @@
       </section>
       <div class="jj2m-actions">
         {{#if creationMode}}
-          {{#if selecionado.picked}}<button type="button" class="jj2m-learn esquecer" data-action="esquecer" data-nome="{{selecionado.nome}}" {{#if busy}}disabled{{/if}}>Desfazer escolha</button>
-          {{else}}<button type="button" class="jj2m-learn" data-action="aprender" data-nome="{{selecionado.nome}}" {{#unless selecionado.canChoose}}disabled{{/unless}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}Escolher habilidade</button>{{/if}}
+          {{#if selecionado.picked}}<button type="button" id="{{@root.rootId}}-specialization-pick" class="jj2m-learn esquecer" data-action="esquecer" data-nome="{{selecionado.nome}}" {{#if busy}}disabled{{/if}}>Desfazer escolha</button>
+          {{else}}<button type="button" id="{{@root.rootId}}-specialization-pick" class="jj2m-learn" data-action="aprender" data-nome="{{selecionado.nome}}" {{#unless selecionado.canChoose}}disabled{{/unless}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}Escolher habilidade</button>{{/if}}
           {{#if selecionado.reason}}<p class="jj2c-tree-reason">{{selecionado.reason}}</p>{{/if}}
         {{else if podeEditar}}
           {{#if (eq selecionado.estado "adquirido")}}
             {{#if selecionado.concedida}}
-              {{#if ehGM}}<button type="button" class="jj2m-learn esquecer" data-action="revogar" data-nome="{{selecionado.nome}}">Revogar concessão</button>
-              {{else}}<button type="button" class="jj2m-learn" disabled>Concedida pelo Mestre</button>{{/if}}
+              {{#if (and ehGM selecionado.concessaoDoMestre)}}<button type="button" class="jj2m-learn esquecer" data-action="revogar" data-nome="{{selecionado.nome}}">Revogar concessão</button>
+              {{else}}<button type="button" class="jj2m-learn" disabled>Concedida</button>{{/if}}
             {{else}}<button type="button" class="jj2m-learn esquecer" data-action="esquecer" data-nome="{{selecionado.nome}}">Desfazer escolha</button>{{/if}}
           {{else}}
             {{#if ehGM}}<button type="button" class="jj2m-learn gm" data-action="conceder" data-nome="{{selecionado.nome}}">Conceder (Mestre) · sem custo</button>{{/if}}

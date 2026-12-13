@@ -6,6 +6,7 @@ import { commitCreation } from "../module/applications/actor/creation/creation-c
 import { creationDraft } from "../module/applications/actor/creation/creation-model-2.mjs";
 import { performValidatedCustomizationBatch } from "../module/applications/actor/jj/legacy2-customization.mjs";
 import Ruleset from "../module/systems/ruleset.mjs";
+import { applyReceptaculoGrants } from "../module/systems/legacy2-origin-grants.mjs";
 globalThis.game={settings:{get:(_scope,key)=>key==="rulesetVersion"?"2.0":{}}};
 
 const copy = value => structuredClone(value);
@@ -18,14 +19,15 @@ function merge(target, updates) {
     else parent[last] = copy(value);
   }
 }
-class NativeApplicationBoundary {
-  constructor(options={}) { this.options=options;this.element=null;this.rendered=false; }
+class NativeApplicationBoundary extends EventTarget {
+  constructor(options={}) { super();this.options=options;this.element=null;this.rendered=false; }
   async render() { this.rendered=true;this.element={querySelector:()=>null};return this; }
   async close(options={}) {
     // V14 returns before _onClose when automatic flows never rendered a window.
     if (!this.element) return this;
-    this.rendered=false;this.element=null;this._onClose(options);return this;
+    this.rendered=false;this.element=null;this._onClose(options);this.dispatchEvent(new Event("close"));return this;
   }
+  _onRender() {}
   _onClose() {}
 }
 class FlowBoundary extends NativeApplicationBoundary {
@@ -43,7 +45,8 @@ globalThis.foundry={utils:{isEmpty:obj=>!obj||Object.keys(obj).length===0}};
 // Run the production manager state machine; only Foundry's document/application boundaries are replaced.
 const managerSource=readFileSync(new URL("../module/applications/advancement/advancement-manager.mjs",import.meta.url),"utf8")
   .replace(/^import .*;\r?\n/gm,"").replace("export default class AdvancementManager","class AdvancementManager");
-const NativeManager=new Function("Advancement","Application5e","log",`${managerSource}\nreturn AdvancementManager;`)({ERROR:class extends Error{}},NativeApplicationBoundary,()=>{});
+const NativeManager=new Function("Advancement","Application5e","log","applyReceptaculoGrants",
+  `${managerSource}\nreturn AdvancementManager;`)({ERROR:class extends Error{}},NativeApplicationBoundary,()=>{},applyReceptaculoGrants);
 
 class PreviewBoundary {
   constructor(data,definitions=[]) { this.data=copy(data);this.definitions=definitions;this.reset(); }
@@ -248,6 +251,31 @@ test("ordinary native advancement still awaits its single real actor transaction
   release();await pending;assert.equal(done,true);assert.equal(manager.rendered,false);
 });
 
+test("Receptáculo Destinado grants Abençoado once and keeps both native advancement links", async () => {
+  const uuid = "Compendium.jujutsu-compendium.geral-2-0.Item.jj2a000000000065";
+  const root = "raceOrigin.variation";
+  const origin = "destinado.blessing";
+  const grant = {
+    id: "blessing", type: "ItemGrant", level: 0, value: {},
+    configuration: { optional: false, items: [{ uuid }] },
+    createItemData: async () => ({ _id: "blessed", type: "feat", name: "Abençoado Pelas Faíscas Negras" }),
+    updateSource: updates => merge(grant, updates)
+  };
+  const preview = {
+    items: [{
+      id: "destinado", system: { advancement: [grant] },
+      flags: { "jujutsu-system": { receptaculoDestinado: true }, JujutsuLegacy: { advancementRoot: root } }
+    }],
+    updateSource({ items }) { this.items.push(...items.map(item => ({ id: item._id, ...item }))); }
+  };
+  await applyReceptaculoGrants(preview);
+  await applyReceptaculoGrants(preview);
+  assert.equal(preview.items.length, 2);
+  assert.deepEqual(grant.value.added, { blessed: uuid });
+  assert.deepEqual(preview.items[1].flags.JujutsuLegacy, { sourceId: uuid, advancementOrigin: origin, advancementRoot: root });
+  assert.equal(preview.items[1].flags["jujutsu-system"].especializacaoDeOrigem, true);
+});
+
 test("a fixed origin size passes the typed value expected by the actual Size advancement",async()=>{
   const actor=empty();actor.definitions=[{item:"origin",id:"size",type:"Size",configuration:{sizes:new Set(["lg"])}}];
   const manager=new NativeManager(actor);manager.clone.updateSource({items:plan().create});
@@ -280,4 +308,53 @@ test("Restringido starts with full stamina instead of an empty generated-energy 
   const result=creationPlanFromPreview(actor);
   assert.equal(result.actor.system.energy.total,0);
   assert.equal(result.actor.system.energy.generated,8);
+});
+
+test("the benefits window and its confirmation use the preview character's style", async t => {
+  const modules = globalThis.game.modules;
+  globalThis.game.modules = new Map([["legacy-hub", { active: true, api: { hasMangaSheets: () => true } }]]);
+  const settings = globalThis.game.settings;
+  globalThis.game.settings = { get: (scope, key) => ({
+    characterSheetAppearance: "manga-light", characterSheetUsePurplePalette: false
+  })[key] ?? settings.get(scope, key) };
+  t.after(() => {
+    globalThis.game.modules = modules;
+    globalThis.game.settings = settings;
+  });
+
+  const actor = empty();
+  actor.definitions = [{ item: "style", id: "choice", type: "ItemChoice", level: 1 }];
+  let manager;
+  const opened = Promise.withResolvers();
+  class Manager extends NativeManager {
+    constructor(...args) { super(...args); manager = this; }
+    async render(...args) {
+      const result = await super.render(...args);
+      opened.resolve(result);
+      return result;
+    }
+    setPosition() {}
+    _confirmDialog(_config, document) { return document; }
+  }
+  const pending = collectCreationAdvancements(actor, plan(), { Manager, resolve });
+  await Promise.race([opened.promise, pending]);
+  assert(manager.rendered);
+  t.after(async () => { if (manager.rendered) await manager.close({ skipConfirmation: true }); });
+
+  manager.clone.type = "character";
+  manager.clone.itemTypes = { class: [{ system: { identifier: "especialista" }, getFlag: () => true }] };
+  const classes = new Set();
+  Object.assign(manager.element, {
+    classList: { toggle: (key, enabled) => enabled ? classes.add(key) : classes.delete(key) },
+    dataset: {},
+    ownerDocument: { getElementById: () => ({ replaceWith() {} }) }
+  });
+
+  await manager._onRender({}, {});
+  assert(classes.has("jj2-manga-dialog"));
+  assert(classes.has("jj2-manga-light"));
+  assert.equal(manager.element.dataset.jj2MangaPalette, "especialista");
+  assert.equal(manager._confirmDialog({}), manager.clone);
+  await manager.close({ skipConfirmation: true });
+  assert.equal(await pending, null);
 });

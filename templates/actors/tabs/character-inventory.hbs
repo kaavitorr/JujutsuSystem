@@ -1,10 +1,17 @@
 <section class="tab {{ tab.cssClass }}" data-tab="{{ tab.id }}" data-group="{{ tab.group }}">
 
+    {{#if jj2}}
+    <header class="jj2-page-heading jj2-manga-heading jj2-manga-only-heading">
+        <h2>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="inventory" mangaTab="inventory" }}Inventário</h2>
+    </header>
+    {{/if}}
+
     {{!-- Encumbrance & Containers --}}
     <div class="top">
 
         {{!-- Encumbrance --}}
         <div class="encumbrance card">
+            {{#if mangaSheet}}<h3 class="jj2-encumbrance-heading"><span>Carga</span></h3>{{/if}}
             {{> "systems/jujutsu-system/templates/inventory/encumbrance.hbs" encumbrance=system.attributes.encumbrance
                 hasBreakpoints=true }}
             <div class="info">

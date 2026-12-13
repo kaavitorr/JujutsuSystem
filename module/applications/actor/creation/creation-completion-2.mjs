@@ -3,6 +3,7 @@ import { channelingTechniqueGrants } from "../../../systems/legacy2-channeling-t
 import { alternativeSavesEnabled } from "../../../systems/legacy2-alternative-saves.mjs";
 import { collectCreationAdvancements, initialCreationEnergy } from "./creation-advancements-2.mjs";
 import { creationOriginResourceOffsets, creationOriginResourceUpdates } from "./creation-origin-resources-2.mjs";
+import { CUSTOMIZATION_SECTIONS } from "../jj/legacy2-customization.mjs";
 import { creationActor, validateCreation, rankSpent, ABILITY_KEYS, styleRules, creationPathOptions, creationSpecializationSlots, creationWeaponBonus,
   PENALIDADE_VITAL_NOME, penalidadeVitalUuid } from "./creation-model-2.mjs";
 
@@ -131,12 +132,12 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
     const node = catalog.graph.porNome.get(name);
     await addDocument(node.uuid, { especializacaoAdquirida: true, featureSection: "jj-combat" });
   }
-  for (const [category, uuids] of Object.entries(draft.customization)) {
-    for (const uuid of uuids) await addDocument(uuid, { featureSection: category });
+  for (const { id } of CUSTOMIZATION_SECTIONS) {
+    for (const uuid of draft.customization[id] ?? []) await addDocument(uuid, { featureSection: id });
   }
   create.push(...channelingTechniqueGrants(create, 1).map(item => ({ ...item, _id: idFactory() })));
   const preview = creationActor(draft, style);
-  const { pvEspecie, energiaEspecie } = creationOriginResourceOffsets(species);
+  const { pvEspecie, energiaEspecie } = creationOriginResourceOffsets(species, style);
   preview.system.legacy2.pvEspecie = pvEspecie;
   preview.system.legacy2.energiaEspecie = energiaEspecie;
   // Bônus de PV/Energia da Origem entram no cálculo inicial; o valor armazenado

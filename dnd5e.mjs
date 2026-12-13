@@ -750,7 +750,7 @@ Hooks.once("i18nInit", () => {
 /* -------------------------------------------- */
 
 /**
- * Once the entire VTT framework is initialized, check to see if we should perform a data migration
+ * Initialize the system after Foundry has loaded the world.
  */
 Hooks.once("ready", function() {
   // Wait to register certain hooks so that modules can register earlier if they want to
@@ -784,48 +784,16 @@ Hooks.once("ready", function() {
   }
 
   /**
-   * A hook event that fires after core's `ready` hook once any system migrations have completed.
+   * A hook event that fires after core's `ready` hook and system initialization.
    * @function dnd5e.ready
    * @memberof hookEvents
    */
 
-  // Run migrations & trigger system ready hook once complete
-  _handleMigration().then(() => Hooks.callAll("dnd5e.ready"));
+  queueMicrotask(() => Hooks.callAll("dnd5e.ready"));
 });
 
 /* -------------------------------------------- */
-
-/**
- * Determine whether a system migration is required and feasible and run it.
- * @returns {Promise}
- */
-async function _handleMigration() {
-  if ( !game.user.isGM ) return;
-  if ( dnd5e.settings.systemMigrationVersion && dnd5e.settings.firstRun ) {
-    await game.settings.set("jujutsu-system", "firstRun", false);
-  }
-
-  const cv = dnd5e.settings.systemMigrationVersion || game.world.flags["jujutsu-system"]?.version
-    || game.world.flags.JujutsuLegacy?.version;
-  const totalDocuments = game.actors.size + game.scenes.size + game.items.size;
-  if ( !cv && totalDocuments === 0 ) return game.settings.set("jujutsu-system", "systemMigrationVersion", game.system.version);
-  if ( cv && !foundry.utils.isNewerVersion(game.system.flags.needsMigrationVersion, cv) ) return;
-
-  // Compendium pack folder migration.
-  if ( foundry.utils.isNewerVersion("3.0.0", cv) ) {
-    migrations.reparentCompendiums("DnD5e SRD Content", "D&D SRD Content");
-  }
-
-  // Perform the migration
-  if ( cv && foundry.utils.isNewerVersion(game.system.flags.compatibleMigrationVersion, cv) ) {
-    ui.notifications.error("MIGRATION.DND5E.Warning.VersionTooOld", { localize: true, permanent: true });
-  }
-
-  await migrations.migrateWorld();
-}
-
-/* -------------------------------------------- */
-/*  Post-migration                              */
+/*  World Entry                                 */
 /* -------------------------------------------- */
 
 /**
@@ -833,6 +801,10 @@ async function _handleMigration() {
  */
 Hooks.once("dnd5e.ready", async () => {
   try {
+    // Worlds that already ran the retired updater have passed their first launch.
+    if ( game.user.isGM && dnd5e.settings.firstRun && dnd5e.settings.systemMigrationVersion ) {
+      await game.settings.set("jujutsu-system", "firstRun", false);
+    }
     if ( await presentWorldRules() ) return;
   } catch (error) {
     console.error("Jujutsu Legacy | Falha ao configurar as regras do mundo.", error);

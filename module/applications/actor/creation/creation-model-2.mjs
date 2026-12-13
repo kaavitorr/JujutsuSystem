@@ -70,9 +70,6 @@ export function creationDraft(actor) {
     species: null, style: null, primary: null, caminho: null, penalidadeVital: null, abilities: Object.fromEntries(ABILITY_KEYS.map(key => [key, 1])),
     specializations: [], proficiencies: Object.fromEntries(Object.entries(CREATION_RANK_KEYS).map(([key, keys]) => [key, zeros(keys)])),
     customization: Object.fromEntries(CUSTOMIZATION_SECTIONS.map(section => [section.id, []])),
-    // uuid → nome das características escolhidas (automações do draft, ex.:
-    // o bypass de requisitos do Receptáculo Destinado).
-    customizacaoNomes: {},
     physical: Object.fromEntries(["height", "hair", "weight", "gender", "skin", "age"].map(key => [key, ""])) };
 }
 
@@ -80,9 +77,15 @@ export const creationWeaponBonus = (style, caminho) =>
   scopeKey(style?.system?.identifier || style?.name) === "lutador" && caminho === "mestre-armas" ? 2 : 0;
 
 export function creationCombinationError(style, species) {
-  return scopeKey(style?.system?.identifier || style?.name) === "restringido"
-    && scopeKey(species?.system?.identifier || species?.name) === "imaculado"
-    ? "Imaculado não pode usar o Estilo Restringido, pois concede Canalização de Energia. Escolha outro Estilo ou Origem." : null;
+  const estilo = scopeKey(style?.system?.identifier || style?.name);
+  const origem = scopeKey(species?.system?.identifier || species?.name);
+  if (estilo === "restringido" && origem === "imaculado") {
+    return "Imaculado não pode usar o Estilo Restringido, pois concede Canalização de Energia. Escolha outro Estilo ou Origem.";
+  }
+  if (estilo && estilo !== "restringido" && ["restricao-celestial", "restricao celestial", "anomalia - restricao celestial"].includes(origem)) {
+    return "A variante Fisicamente Dotado de Restrição Celestial exige o Estilo Restringido.";
+  }
+  return null;
 }
 
 export function creationBudgets(style, caminho = null, species = null) {
@@ -217,7 +220,6 @@ export function creationActor(draft, style, learned = draft.specializations) {
       ...(alternativeSavesEnabled() ? { alternativeSaves: { ...draft.proficiencies.saves }, saves: {} } : {}),
       principalEscolhido: draft.primary } },
     itemTypes: { class: [{ name: style?.name, system: { identifier: style?.system?.identifier }, getFlag: () => rules }] }, items: [],
-    flags: { "jujutsu-system": { modLendarioNomes: Object.values(draft.customizacaoNomes ?? {}) } },
     getFlag: (scope, key) => key === "especializacoes" ? learned : undefined };
 }
 
@@ -232,7 +234,9 @@ export function evaluateCreationSpecialization(draft, style, node, learned = dra
       : `Seu Estilo concede habilidades de ${slots.grupos.map(grupo => grupo.rotulo).join(" e ")}.`;
     return { estado: "bloqueado", pendencias: [{ texto }], informativos: [] };
   }
-  return avaliarNo(creationActor(draft, style, learned), node);
+  const actor = creationActor(draft, style, learned);
+  actor.itemTypes.race = species ? [species] : [];
+  return avaliarNo(actor, node);
 }
 
 /** Whether the node can be picked right now: scope, engine availability and free slots in its group. */

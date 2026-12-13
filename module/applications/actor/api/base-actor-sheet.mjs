@@ -43,6 +43,7 @@ import ToolsConfig from "../config/tools-config.mjs";
 import TraitsConfig from "../config/traits-config.mjs";
 import WeaponsConfig from "../config/weapons-config.mjs";
 import TransformDialog from "../transform-dialog.mjs";
+import { isHubCombatChatEnabled } from "../jj/combat-chat-card.mjs";
 import ItemListControlsElement from "../../components/item-list-controls.mjs";
 
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
@@ -1389,6 +1390,16 @@ export default class BaseActorSheet extends PrimarySheetMixin(
         const ability = target.closest("[data-ability]")?.dataset.ability;
         if ( ability === "concentration" ) return this.actor.rollConcentration({ event, legacy: false });
         else if ( target.classList.contains("saving-throw") ) {
+          if ( isHubCombatChatEnabled() && ["character", "npc"].includes(this.actor.type) ) {
+            if ( !ability || !(this.actor.isOwner || game.user.isGM) ) return;
+            const rollMode = CONFIG.Dice.BasicRoll.getMessageMode();
+            return ChatMessage.implementation.create({
+              flags: { "jujutsu-system": { combatCard: "save", combatSaveRollMode: rollMode } },
+              speaker: ChatMessage.implementation.getSpeaker({ actor: this.actor, token: this.token ?? this.actor.token }),
+              system: { broadcast: false, buttons: [{ ability, type: "save" }] },
+              type: "prompt"
+            }, { messageMode: rollMode === "blind" ? "gm" : rollMode });
+          }
           return this.actor.rollSavingThrow({ ability, event });
         }
         else return this.actor.rollAbilityCheck({ ability, event });
@@ -1606,6 +1617,21 @@ export default class BaseActorSheet extends PrimarySheetMixin(
   /** @inheritDoc */
   _processFormData(event, form, formData) {
     const submitData = super._processFormData(event, form, formData);
+
+    // Keep the saved pools when the form displays values capped by a temporary maximum.
+    const legacy2 = submitData.system?.legacy2;
+    for ( const key of ["trauma", "espirito", "wounds"] ) {
+      const data = legacy2?.[key];
+      const input = data && form.elements.namedItem(`system.legacy2.${key}.value`);
+      if ( !input ) continue;
+      if ( input.value === input.defaultValue && event?.target !== input ) {
+        delete legacy2[key];
+      } else {
+        const value = Math.trunc(Number(data.value) || 0);
+        data.value = Math.clamp(value, 0, Number(input.max));
+        input.value = String(data.value);
+      }
+    }
 
     // Remove any flags that are false-ish (characterFlags no escopo JujutsuLegacy)
     for ( const [key, value] of Object.entries(submitData.flags?.JujutsuLegacy ?? {}) ) {

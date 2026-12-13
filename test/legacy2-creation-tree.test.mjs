@@ -29,6 +29,20 @@ test("creation shows the whole sheet map, including future abilities and its exa
   assert.equal(tree.categorias.length,2);assert.equal(d.specializations.length,0);
 });
 
+test("the creation and sheet maps use the Mestre de Fulgor path artwork", () => {
+  const category = "Habilidades de Combate";
+  const name = "Mestre de Fulgor";
+  const skill = { nome: "Acerto Preciso", caminho: name, categoria: category, requisitos: [] };
+  const combat = { nome: category, caminhos: [{ nome: name, nos: [skill] }, { nome: "Guerrilheiro", nos: [] }] };
+  const porNome = new Map([[skill.nome, skill]]);
+  const sheetMap = construirMapaCategoria(combat, porNome);
+  const creationTree = buildCreationTree(draft(), style, { graph: { categorias: [combat], porNome } }, { category });
+  assert.deepEqual(creationTree.mapa.caminhos, sheetMap.caminhos);
+  assert.equal(sheetMap.caminhos[0].icone, "systems/jujutsu-system/assets/skill-tree/mestre-de-fulgor.webp");
+  assert.equal(sheetMap.caminhos[1].icone, undefined);
+  assert.equal(creationTree.categoria.icone, "systems/jujutsu-system/assets/skill-tree/habilidades-de-combate.webp");
+});
+
 test("search highlights results without removing their predecessors or future path",()=>{
   const tree=buildCreationTree(draft(),style,catalog,{category:"Proezas Físicas",search:"avancada"});
   assert.equal(tree.mapa.nos.length,4);assert.equal(tree.searchMatches,1);
@@ -82,4 +96,22 @@ test("background dragging moves the map while node clicks remain available for i
   down({button:0,pointerId:1,clientX:100,clientY:80,target:{closest:()=>null},preventDefault(){}});
   move({pointerId:1,clientX:170,clientY:120});assert.equal(view.x,70);assert.equal(view.y,40);
   up({pointerId:1});assert.equal(view.drag,null);view.destroy();
+});
+
+test("a narrow viewport fits the whole map below 20% and zooms smoothly from that fit", () => {
+  const { root, map, viewport } = viewportFixture();
+  Object.assign(viewport, { clientWidth: 320, clientHeight: 490 });
+  Object.assign(map, { largura: 1684, altura: 2340 });
+  const view = new SkillTreeViewport();
+  view.mount(root, map, "Habilidades Especiais");
+  view.fit();
+  const fit = 320 / 1684;
+  assert.equal(view.zoom, fit);
+  assert.equal(view.x, 0);
+  assert.equal(view.y, (490 - 2340 * fit) / 2);
+  view.zoomAt(view.zoom * 1.1);
+  assert.equal(view.zoom, fit * 1.1);
+  view.zoomAt(fit / 2);
+  assert.equal(view.zoom, fit);
+  view.destroy();
 });

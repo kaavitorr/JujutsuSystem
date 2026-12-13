@@ -52,8 +52,10 @@ export function conditionRollAdvantages(actor, { kind, ability, skill, target, m
       && (weapon.system.properties?.has?.("des") ?? !!weapon.system.properties?.des));
     if (oversized) desvantagens += 2;
   } else if (kind === "attack") {
-    for (const id of ["jj-cego", "jj-caido", "jj-estremecido", "jj-impedido", "jj-hipotermico"])
+    for (const id of ["jj-cego", "jj-caido", "jj-estremecido", "jj-hipotermico"])
       if (has(actor, id)) desvantagens++;
+    // Impedido: sofre 2 desvantagens em rolagens de ataque.
+    if (has(actor, "jj-impedido")) desvantagens += 2;
     if (melee && has(actor, "jj-pesado")) desvantagens++;
     if (has(actor, "jj-invisivel")) vantagens++;
     for (const id of ["jj-cego", "jj-atordoado"]) if (has(target, id)) vantagens++;

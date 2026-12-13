@@ -5,7 +5,10 @@ import { carregarGrafo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, 
 const nodes=[
   ["Físico","Proezas Físicas","Corpo de Guerreiro"],["Canal","Proezas Físicas","Canalização de Energia"],
   ["Reversa","Energia Reversa","Energia Reversa"],["Energia Reversa","Energia Reversa","Energia Reversa"],
-  ["Barreira","Técnicas de Barreira","Barreiras"]
+  ["Barreira","Técnicas de Barreira","Barreiras"],
+  ["Domínio Incompleto","Domínio e Anti-Domínio","Técnicas de Expansão de Domínio"],
+  ["Domínio Simples","Domínio e Anti-Domínio","Técnicas Anti-Domínio"],
+  ["Amplificação de Domínio","Domínio e Anti-Domínio","Técnicas Anti-Domínio"]
 ].map(([name,categoria,caminho])=>({name,uuid:name,flags:{"jujutsu-system":{especializacao:{categoria,caminho,requisitos:[]}}},system:{}}));
 globalThis.CONFIG={JUJUTSU:{}};
 globalThis.game={settings:{get:(_,key)=>key==="rulesetVersion"?"2.0":{}},user:{isGM:false},packs:new Map([["jujutsu-compendium.geral-2-0",{getDocuments:async()=>nodes}]])};
@@ -47,4 +50,20 @@ test("old unrestricted purchases are preserved without granting choices beyond t
   await carregarGrafo();const a=actor("Caçador Sombrio",2,["Barreira","Outra barreira"]);
   assert.equal(escolhasRestritas(a).reduce((n,g)=>n+g.disponiveis,0),0);
   assert.equal(escolhasDisponiveis(a),0);assert.deepEqual(a.getFlag("jujutsu-system","especializacoes"),["Barreira","Outra barreira"]);
+});
+
+test("book progression reserves one choice for each eligible specialization group", async () => {
+  const { porNome } = await carregarGrafo();
+  const chosen = ["Físico", "Canal", "Barreira", "Energia Reversa", "Domínio Incompleto"];
+  const sheet = actor("Nenhuma", 0, chosen);
+  sheet.system.details.level = 6;
+  assert.equal(escolhasTotais(sheet), 11);
+  assert.equal(escolhasDisponiveis(sheet), 4);
+  const groups = new Map(escolhasRestritas(sheet).map(group => [group.id, group]));
+  assert.equal(groups.get("progressao-dominio").usados, 1);
+  assert.equal(groups.get("progressao-reversa").disponiveis, 1);
+  assert.equal(groups.get("progressao-anti-dominio").disponiveis, 1);
+  assert.equal(groups.get("progressao-anti-dominio").casa(porNome.get("Amplificação de Domínio")), false);
+  chosen.push("Domínio Simples", "Reversa");
+  assert.equal(escolhasDisponiveis(sheet), 4);
 });

@@ -2,6 +2,7 @@ import SaveSheet from "../../applications/activity/save-sheet.mjs";
 import BaseSaveActivityData from "../../data/activity/save-data.mjs";
 import { getSceneTargets } from "../../utils.mjs";
 import { maybePromptJJScale } from "../../applications/actor/jj/native-cards.mjs";
+import { combatRollMessage, isCombatChatCard, isHubCombatChatEnabled, runCombatCardRoll } from "../../applications/actor/jj/combat-chat-card.mjs";
 import ActivityMixin from "./mixin.mjs";
 import { alternativeSavesEnabled, alternativeSaveDefinition } from "../../systems/legacy2-alternative-saves.mjs";
 import { activityConditionsSnapshot } from "../../systems/activity-conditions.mjs";
@@ -112,6 +113,11 @@ export default class SaveActivity extends ActivityMixin(BaseSaveActivityData) {
    * @param {ChatMessage5e} message  Message associated with the activation.
    */
   static #rollDamage(event, target, message) {
+    if ( message.flags?.["jujutsu-system"]?.combatCard && isCombatChatCard(message) ) {
+      const config = combatRollMessage(message);
+      config.data.system.targets = message.system.targets;
+      return runCombatCardRoll(message, "damage", () => this.rollDamage({ event }, { configure: !isHubCombatChatEnabled() }, config));
+    }
     this.rollDamage({ event }, {}, { data: { system: { targets: message.system.targets } } });
   }
 
@@ -131,6 +137,7 @@ export default class SaveActivity extends ActivityMixin(BaseSaveActivityData) {
     const { ability, dc } = message.system.getButton(target)?.dataset ?? {};
     const bonus = CONFIG.Dice.BasicRoll.replaceFormulaData(this.save.bonus ?? "", this.getRollData(), { missing: 0 });
     const bonusData = CONFIG.Dice.BasicRoll.constructParts({ activityBonus: bonus });
+    const combatCard = message.flags?.["jujutsu-system"]?.combatCard && isCombatChatCard(message);
     for ( const token of targets ) {
       const actor = token instanceof Actor ? token : token.actor;
       const tokenDocument = token instanceof Actor ? undefined : token.document ?? token;
@@ -141,9 +148,9 @@ export default class SaveActivity extends ActivityMixin(BaseSaveActivityData) {
         target: Number.isFinite(dc) ? dc : this.save.dc.value
       };
       if ( bonusData.parts.length ) rollData.rolls = [bonusData];
-      await actor.rollSavingThrow(rollData, {}, {
-        data: { speaker, system: { ...this.messageSources, origin: message.id } }
-      });
+      const rollMessage = combatCard ? combatRollMessage(message) : { data: {} };
+      Object.assign(rollMessage.data, { speaker, system: { ...this.messageSources, origin: message.id } });
+      await actor.rollSavingThrow(rollData, {}, rollMessage);
     }
   }
 

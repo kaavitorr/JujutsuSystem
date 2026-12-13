@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import * as graph from "../module/systems/especializacoes-2.mjs";
 import * as maps from "../module/applications/actor/jj/skill-tree-map-2.mjs";
+import { registerCharacterSheetAppearance, watchMangaTheme } from "../module/applications/actor/jj/character-sheet-appearance.mjs";
 
 const NS = "jujutsu-system", PACK = "jujutsu-compendium.geral-2-0";
 function fixture() {
@@ -106,4 +107,64 @@ test("selecting tree nodes reuses the catalog and evaluates the current actor ea
   assert.equal(app.context.mapa.nos.find(node => node.nome === "Base").estado, "adquirido");
   assert.equal(app.context.mapa.nos.find(node => node.nome === "Avançada").estado, "disponivel");
   assert.deepEqual(f.counts, { reads: 1, world: 0, owned: 0, tokens: 0 });
+});
+
+test("the tree and its confirmation follow Legacy Hub access and sheet theme changes without rerendering the map", async () => {
+  const f = fixture(), callbacks = new Map();
+  const { get } = game.settings;
+  let appearance = "manga-light", purple = false, premium = true, reads = 0, dialog;
+  game.settings = { get: (scope, key) => key === "characterSheetAppearance" ? appearance
+    : key === "characterSheetUsePurplePalette" ? purple : get(scope, key),
+  register: (_scope, key, config) => callbacks.set(key, config.onChange) };
+  game.modules = new Map([["legacy-hub", { active: true, api: { hasMangaSheets: () => premium } }]]);
+  registerCharacterSheetAppearance();
+
+  function root() {
+    const classes = new Set();
+    return { classList: { toggle: (key, enabled) => enabled ? classes.add(key) : classes.delete(key),
+      contains: key => classes.has(key) }, dataset: {}, querySelector: () => null, addEventListener() {}, removeEventListener() {} };
+  }
+  const Base = class {
+    element = root();
+    async _prepareContext() { return {}; }
+    async render() { this.context = await this._prepareContext({}); this._onRender(this.context, {}); reads++; }
+    _onRender() {}
+    _onClose() {}
+    async close() { this._onClose({}); }
+  };
+  const foundry = { utils: { escapeHTML: String }, applications: {
+    api: { ApplicationV2: Base, DialogV2: { async wait(options) {
+      dialog = root(); options.render(null, { element: dialog });
+      assert(dialog.classList.contains("jj2-manga-dark"));
+      assert.equal(dialog.dataset.jj2MangaPalette, "lutador");
+      return null;
+    } } }, ux: { TextEditor: { implementation: { enrichHTML: async value => value } } }
+  } };
+  const dependencies = { ...graph, ...maps, watchMangaTheme, ApplicationV2Mixin: cls => cls, foundry };
+  const source = readFileSync(new URL("../module/applications/actor/jj/skill-tree-2.mjs", import.meta.url), "utf8");
+  const App = new Function(...Object.keys(dependencies), source.replace(/^import[\s\S]*?;/gm, "").replace("export default class", "return class"))(...Object.values(dependencies));
+  const style = { system: { identifier: "lutador" }, getFlag: () => ({ espIniciais: 1 }) };
+  const actor = { name: "Ator", isOwner: true, items: [], itemTypes: { class: [style] },
+    system: { details: { level: 1 }, legacy2: {} }, getFlag: () => [], getRollData: () => ({}) };
+  const app = new App(actor);
+  await app.render();
+  assert.equal(app.element.dataset.jj2MangaPalette, "lutador");
+  assert(app.element.classList.contains("jj2-manga-light"));
+  appearance = "manga-dark"; callbacks.get("characterSheetAppearance")();
+  assert(app.element.classList.contains("jj2-manga-dark"));
+  assert(!app.element.classList.contains("jj2-manga-light"));
+  await App.DEFAULT_OPTIONS.actions.aprender.call(app, {}, { closest: () => ({ dataset: { nome: "Base" } }) });
+  assert(dialog);
+  purple = true; callbacks.get("characterSheetUsePurplePalette")();
+  assert.equal(app.element.dataset.jj2MangaPalette, "purple");
+  assert.equal(dialog.dataset.jj2MangaPalette, "lutador", "closed dialog stops receiving updates");
+  premium = false; await f.emit("legacyHubMangaSheetsChanged");
+  assert(!app.element.classList.contains("jj2-manga-sheet"));
+  assert.equal(app.element.dataset.jj2MangaPalette, undefined);
+  premium = true; appearance = "original"; callbacks.get("characterSheetAppearance")();
+  assert(!app.element.classList.contains("jj2-manga-sheet"));
+  await app.close();
+  appearance = "manga-light"; callbacks.get("characterSheetAppearance")();
+  assert(!app.element.classList.contains("jj2-manga-sheet"), "closed tree stops receiving updates");
+  assert.equal(reads, 1);
 });

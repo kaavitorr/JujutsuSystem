@@ -173,7 +173,7 @@
 .jj2-character-creation .jj2c-vital-choice button { min-height:28px; padding:0 12px; color:var(--jj2c-paper); background:#221c2b; border:1px solid #a67bda66; font-weight:700; }
 
 /* The creation step embeds the actual sheet skill tree, with the same map and cards. */
-.jj2c-content:has(.jj2c-style-workspace) { padding:12px 16px; overflow:hidden; }
+.jj2c-content:has(.jj2c-style-workspace) { padding:12px 16px; }
 .jj2c-style-workspace { display:flex; flex-direction:column; gap:10px; height:100%; min-height:0; }
 .jj2c-style-setup { flex:none; padding:10px 14px; border:1px solid #a67bda55; border-left:3px solid var(--jj2c-purple); background:#19141f; }
 .jj2c-style-setup-row { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px 18px; }
@@ -194,8 +194,9 @@
 .jj2c-style-setup .jj2c-path-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .jj2c-style-setup .jj2c-path-copy strong { text-transform:none; letter-spacing:0; font-size:13px; }
 .jj2c-style-setup .jj2c-path-copy small { font-size:11px; }
-.jj2-character-creation .jj2c-tree { position:relative; inset:auto; flex:1; width:100%!important; height:auto!important; min-height:0; min-width:0; overflow:hidden; margin:0; border:1px solid #a67bda55; z-index:auto; }
-.jj2-character-creation .jj2c-tree .jj2m-layout { grid-template-columns:190px minmax(0,1fr) 300px; }
+.jj2-character-creation .jj2c-tree { position:relative; inset:auto; flex:1; width:100%!important; height:auto!important; min-height:500px; min-width:0; overflow:hidden; margin:0; border:1px solid #a67bda55; z-index:auto; }
+.jj2-character-creation .jj2c-tree .jj2m-shell { overflow:hidden; }
+.jj2-character-creation .jj2c-tree .jj2m-layout { grid-template-columns:190px minmax(0,1fr) 300px; flex:1; min-height:0; }
 .jj2-character-creation .jj2c-tree .jj2m-categories { padding:14px 9px; }
 .jj2-character-creation .jj2c-tree .jj2m-category { min-height:69px; padding:8px 6px; gap:8px; }
 .jj2-character-creation .jj2c-tree .jj2m-category-copy strong { font-size:14px; }
@@ -223,8 +224,7 @@
   .jj2c-style-setup .jj2c-paths { margin-top:7px; }
 }
 @media(max-width:950px) {
-  .jj2c-content:has(.jj2c-style-workspace) { overflow:auto; }
-  .jj2c-style-workspace { min-height:850px; }
+  .jj2-character-creation .jj2c-tree { min-height:590px; }
   .jj2-character-creation .jj2c-tree .jj2m-layout { display:grid; grid-template-columns:minmax(0,1fr) 250px; grid-template-rows:auto minmax(0,1fr); }
   .jj2-character-creation .jj2c-tree .jj2m-categories { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px; overflow:auto; border-right:0; border-bottom:1px solid var(--jj2-border); }
   .jj2-character-creation .jj2c-tree .jj2m-categories h3,.jj2-character-creation .jj2c-tree .jj2m-nav-note { display:none; }
@@ -234,11 +234,13 @@
   .jj2-character-creation .jj2c-tree .jj2m-detail { overflow:auto; }
 }
 @media(max-width:760px) {
-  .jj2c-content:has(.jj2c-style-workspace) { overflow:auto; padding:10px; }
+  .jj2c-content:has(.jj2c-style-workspace) { padding:10px; }
   .jj2c-style-workspace { height:auto; min-height:0; }
-  .jj2-character-creation .jj2c-tree { flex:none; }
-  .jj2-character-creation .jj2c-tree .jj2m-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 540px auto; }
-  .jj2-character-creation .jj2c-tree .jj2m-detail { max-height:400px; }
+  .jj2-character-creation .jj2c-tree { flex:none; min-height:0; }
+  .jj2-character-creation .jj2c-tree .jj2m-shell { height:auto; }
+  .jj2-character-creation .jj2c-tree .jj2m-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; flex:none; }
+  .jj2-character-creation .jj2c-tree .jj2m-viewport { min-height:clamp(210px, 44dvh, 370px); }
+  .jj2-character-creation .jj2c-tree .jj2m-detail { overflow:visible; }
   .jj2c-style-gallery { flex-basis:100%; }
   .jj2c-tree-budget { margin-left:0; }
   .jj2c-style-setup .jj2c-path-options { grid-template-columns:minmax(0,1fr); }
@@ -246,11 +248,653 @@
 }
 .jj2-character-creation .jj2c-style-workspace button { text-transform:none; letter-spacing:normal; }
 @media(max-height:760px) and (min-width:761px) {
-  .jj2c-content:has(.jj2c-style-workspace) { overflow:auto; }
-  .jj2c-style-workspace { min-height:760px; }
   .jj2c-style-setup .jj2c-path-copy small { display:none; }
   .jj2c-style-setup { padding:7px 12px; }
   .jj2c-style-setup .jj2c-paths { margin-top:5px; padding-block:4px; }
   .jj2-character-creation .jj2c-tree .jj2m-map-heading { padding-block:6px; }
 }
 .jj2-character-creation .jj2c-vital-choice button.selected { color:#17131e; background:var(--jj2c-gold); border-color:var(--jj2c-gold); }
+
+/* Mangá character creation */
+.jj2c-hero-art,
+.jj2-character-creation:not(.jj2-manga-sheet) .jj2c-style-portrait > .jj2c-style-art {
+  display: none;
+}
+
+.jj2-character-creation.jj2-manga-sheet {
+  --jj2c-ink: var(--jj2-ink);
+  --jj2c-panel: var(--jj2-raised);
+  --jj2c-paper: var(--jj2-paper);
+  --jj2c-muted: var(--jj2-muted);
+  --jj2c-purple: var(--jj2-purple);
+  --jj2c-gold: var(--jj2-manga-secondary);
+  --jj2c-line: var(--jj2-manga-border);
+  --jj2c-field: var(--jj2-manga-field);
+  --jj2c-accent-ink: light-dark(#fff, #201822);
+  --jj2-gold: light-dark(#765016, #efbf51);
+  --jj2-manga-header: linear-gradient(112deg,
+    var(--jj2c-panel) 0 66%, transparent 66%), var(--jj2-manga-band);
+  --input-background-color: var(--jj2c-field);
+  --input-border-color: var(--jj2c-line);
+  --input-text-color: var(--jj2c-paper);
+  --button-text-color: var(--jj2c-paper);
+  background: var(--jj2-manga-dots), var(--jj2c-ink);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-header {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-rows: minmax(86px, auto) auto;
+  gap: 0 14px;
+  padding: 0 clamp(12px, 2.4vw, 38px);
+  border-bottom: 2px solid var(--jj2c-line);
+  background: var(--jj2-manga-dots), var(--jj2-manga-hero);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--jj2-manga-band);
+  clip-path: polygon(58% 0, 100% 0, 100% 100%, 54% 100%);
+  content: "";
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-hero-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  display: block;
+  width: min(60%, 1100px);
+  height: 100%;
+  object-fit: cover;
+  object-position: right 9%;
+  clip-path: polygon(11% 0, 100% 0, 100% 100%, 3% 100%);
+  pointer-events: none;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-brand {
+  position: relative;
+  z-index: 0;
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 24px 11px 0;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-brand::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 -38px;
+  background: linear-gradient(102deg, var(--jj2c-field) 80%, transparent 100%);
+  content: "";
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-brand > span {
+  display: inline-block;
+  padding: 2px 12px 2px 7px;
+  background: var(--jj2c-purple);
+  color: var(--jj2c-accent-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  text-transform: uppercase;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-brand h1 {
+  margin-top: 4px;
+  color: var(--jj2c-paper);
+  font-size: clamp(24px, 3.2vw, 43px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-close {
+  grid-column: 2;
+  grid-row: 1;
+  width: 36px;
+  height: 36px;
+  background: var(--jj2c-field);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: 4px;
+  max-width: 960px;
+  width: 100%;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps button {
+  position: relative;
+  justify-content: flex-start;
+  min-height: 42px;
+  min-width: 0;
+  padding: 7px clamp(5px, 1.35vw, 16px);
+  border-bottom: 0;
+  border-color: var(--jj2c-line);
+  background: var(--jj2-manga-header);
+  font: italic 700 clamp(11px, 1.6vw, 16px)/1.05 JJ2Condensed, sans-serif;
+  text-align: left;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps .active {
+  background: linear-gradient(112deg, var(--jj2c-purple) 0 90%, var(--jj2c-line) 90%);
+  border-color: var(--jj2c-purple);
+  color: var(--jj2c-accent-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps .completed {
+  border-top-color: var(--jj2c-gold);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps .active .jj2c-step-number {
+  color: inherit;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps button:focus-visible {
+  outline-offset: -3px;
+}
+
+.jj2-character-creation.jj2-manga-sheet :is(button, input, select) {
+  border-color: var(--jj2c-line);
+  background: var(--jj2c-field);
+  color: var(--jj2c-paper);
+}
+
+.jj2-character-creation.jj2-manga-sheet button:not(:disabled):hover {
+  border-color: var(--jj2c-purple);
+  background-color: var(--jj2c-panel);
+  color: var(--jj2c-paper);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-steps button.active:hover {
+  color: var(--jj2c-accent-ink);
+}
+
+.jj2-character-creation.jj2-manga-sheet input::placeholder {
+  color: var(--jj2c-muted);
+  opacity: 1;
+}
+
+.jj2-character-creation.jj2-manga-sheet select option {
+  background: var(--jj2c-field);
+  color: var(--jj2c-paper);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-panel {
+  border-color: var(--jj2c-line);
+  border-left-color: var(--jj2c-purple);
+  background: var(--jj2-manga-dots), var(--jj2c-panel);
+  box-shadow: 3px 3px var(--jj2-manga-press);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-panel-heading {
+  background: var(--jj2-manga-header);
+  border-color: var(--jj2c-line);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-panel-heading :is(h2, h3) {
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-budget {
+  padding: 1px 7px;
+  background: var(--jj2c-field);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-search {
+  border-color: var(--jj2c-line);
+  background: var(--jj2c-field);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-search:focus-within {
+  outline: 1px solid var(--jj2c-purple);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-search input {
+  background: transparent;
+  outline: none;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-species-title {
+  margin-block: 7px 0;
+  border-color: var(--jj2c-purple);
+  background: var(--jj2-manga-header);
+  color: var(--jj2c-paper);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-choice {
+  grid-template-columns: 38px minmax(0, 1fr) 14px;
+  min-width: 0;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-choice strong {
+  font: 700 14px/1.2 JJ2Condensed, sans-serif;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-choice.selected {
+  border-color: var(--jj2c-gold);
+  background: var(--jj2-manga-secondary-dots, var(--jj2-manga-dots)),
+    var(--jj2-manga-secondary-field, var(--jj2c-field));
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-choice.selected svg {
+  width: 14px;
+  height: 14px;
+  color: var(--jj2c-gold);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute {
+  --jj2c-stat-color: var(--ability-accent, #c8afea);
+  --jj2c-stat-text: light-dark(color-mix(in srgb, var(--jj2c-stat-color) 25%, #291c2a), var(--jj2c-stat-color));
+  gap: 10px;
+  padding: 0 4px 10px;
+  border: 1px solid var(--jj2c-line);
+  background: var(--jj2-manga-dots), var(--jj2c-field);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute > div:first-child {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 29px;
+  margin-inline: -4px;
+  background: repeating-linear-gradient(132deg, transparent 0 4px, #20182226 4px 5px)
+    right / 22% 100% no-repeat, var(--jj2c-stat-color);
+  color: #241a22;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute > span {
+  color: var(--jj2c-muted);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute-counter input {
+  width: clamp(32px, 4.6vw, 50px);
+  height: 45px;
+  min-height: 45px;
+  border: 1px solid var(--jj2c-line);
+  color: var(--jj2c-stat-text);
+  background: var(--jj2c-ink);
+  clip-path: none;
+  font: italic 700 31px/1 JJ2Condensed, sans-serif;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute-counter button {
+  color: var(--jj2c-stat-text);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-attribute-total {
+  border-color: var(--jj2c-line);
+  background: var(--jj2-manga-band);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-detail-art {
+  width: min(100%, 230px);
+  height: clamp(116px, 23vh, 216px);
+  margin: 12px auto 0;
+  background: var(--jj2-manga-dots), var(--jj2-manga-portrait);
+  border: 1px solid var(--jj2c-line);
+  object-fit: contain;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-detail .jj2c-rich {
+  font-size: 14px;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-detail .jj2c-rich :is(h1, h2, h3, h4) {
+  color: var(--jj2c-purple);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-footer {
+  border-top: 1px solid var(--jj2c-line);
+  background: var(--jj2-manga-header);
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-footer-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-footer-note [role="alert"] {
+  max-height: 24vh;
+  overflow: auto;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-footer-actions .jj2c-primary-action {
+  border-color: var(--jj2c-purple);
+  background: var(--jj2c-purple);
+  color: var(--jj2c-accent-ink);
+  clip-path: none;
+}
+
+.jj2-character-creation.jj2-manga-sheet .jj2c-footer-actions .jj2c-primary-action:not(:disabled):hover {
+  border-color: var(--jj2c-gold);
+  background: var(--jj2c-gold);
+  color: var(--jj2c-accent-ink);
+}
+
+@media (max-width: 760px) {
+  .jj2-character-creation.jj2-manga-sheet .jj2c-header {
+    grid-template-rows: minmax(72px, auto) auto;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-origin-list .jj2c-list {
+    align-content: start;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-origin-list .jj2c-list > :is(h4, p) {
+    grid-column: 1 / -1;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-choice {
+    grid-template-columns: 30px minmax(0, 1fr) 14px;
+    gap: 5px;
+    padding: 5px;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-choice img {
+    width: 30px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 520px) {
+  .jj2-character-creation.jj2-manga-sheet .jj2c-steps button {
+    min-height: 38px;
+    gap: 4px;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-footer:has([role="alert"]) {
+    flex-wrap: wrap;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-footer-note:has([role="alert"]) {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .jj2-character-creation.jj2-manga-sheet .jj2c-steps button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .jj2-character-creation.jj2-manga-sheet .jj2c-origin-list .jj2c-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Combat Style and the embedded specialization map */
+.jj2-character-creation.jj2-manga-sheet {
+  & .jj2c-style-setup {
+    border-color: var(--jj2c-line);
+    border-inline-start-color: var(--jj2c-purple);
+    background: var(--jj2-manga-dots), var(--jj2c-panel);
+  }
+
+  & .jj2c-style-setup-row { gap: 8px 14px; }
+  & .jj2c-style-gallery { flex-basis: 480px; }
+  & .jj2c-style-gallery > span {
+    align-self: flex-start;
+    padding: 4px 20px 4px 8px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    background: var(--jj2c-purple);
+    color: var(--jj2c-accent-ink);
+    font: italic 700 15px/1.1 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+  }
+
+  & .jj2c-style-choices { padding: 3px 3px 7px; }
+  & .jj2c-style-portrait {
+    position: relative;
+    isolation: isolate;
+    flex-basis: 116px;
+    max-width: 172px;
+    min-height: 84px;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 0;
+    padding: 0;
+    border-color: var(--jj2c-line);
+    background: var(--jj2-manga-hero);
+  }
+
+  & .jj2c-style-portrait > .jj2c-style-art {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 82% top;
+  }
+
+  & .jj2c-style-portrait > .jj2c-style-icon {
+    align-self: center;
+    width: 36px;
+    height: 36px;
+    margin-block: 5px;
+  }
+
+  & .jj2c-style-portrait:has(.jj2c-style-art) > .jj2c-style-icon { display: none; }
+  & .jj2c-style-portrait .jj2c-style-label {
+    position: relative;
+    min-height: 26px;
+    max-width: 100%;
+    justify-content: space-between;
+    padding: 5px 13px 5px 7px;
+    border-inline-start: 2px solid var(--jj2c-purple);
+    background: linear-gradient(112deg, var(--jj2c-field) calc(100% - 8px), transparent calc(100% - 7px));
+    color: var(--jj2c-paper);
+    font: italic 700 13px/1.1 JJ2Condensed, sans-serif;
+    text-align: start;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  & .jj2c-style-portrait .jj2c-style-label svg { color: currentColor; }
+  & .jj2c-style-portrait:not(:disabled):hover { border-color: var(--jj2c-purple); }
+  & .jj2c-style-portrait.selected {
+    border-color: var(--jj2c-gold);
+    background: var(--jj2-manga-hero);
+    box-shadow: inset 0 -2px var(--jj2c-gold);
+  }
+
+  & .jj2c-style-portrait.selected .jj2c-style-label {
+    border-inline-start-color: var(--jj2c-gold);
+    background: linear-gradient(112deg, var(--jj2c-gold) calc(100% - 8px), transparent calc(100% - 7px));
+    color: var(--jj2c-accent-ink);
+  }
+
+  & .jj2c-style-portrait:disabled { opacity: .62; }
+  & .jj2c-style-setup :is(.jj2c-primary, .jj2c-style-info) { min-width: 0; }
+  & .jj2c-style-setup .jj2c-primary > span {
+    color: var(--jj2c-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  & .jj2c-style-info {
+    border-color: var(--jj2c-line);
+    background: var(--jj2c-field);
+    color: var(--jj2c-paper);
+    font-weight: 700;
+  }
+
+  & .jj2c-tree-budget {
+    align-self: flex-end;
+    gap: 0;
+    min-height: 38px;
+    max-width: 100%;
+    border: 1px solid var(--jj2-manga-secondary-line, var(--jj2c-line));
+    background: var(--jj2-manga-secondary-field, var(--jj2c-field));
+  }
+
+  & .jj2c-tree-budget strong {
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+    min-width: 37px;
+    padding-inline: 6px;
+    border-inline-end: 1px solid var(--jj2-manga-secondary-line, var(--jj2c-line));
+    background: var(--jj2-manga-secondary-surface, var(--jj2c-panel));
+    font: italic 700 25px/1 JJ2Condensed, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .jj2c-tree-budget span { padding: 3px 8px; color: var(--jj2c-paper); }
+  & .jj2c-style-setup > [role="alert"] { color: var(--jj2-manga-resistance-negative) !important; }
+  & .jj2c-style-setup .jj2c-paths {
+    border-color: var(--jj2c-line);
+    background: var(--jj2-manga-band);
+  }
+
+  & .jj2c-paths legend { font-style: italic; letter-spacing: .04em; }
+  & .jj2c-style-setup .jj2c-path {
+    min-width: 0;
+    justify-content: flex-start;
+    border-color: var(--jj2c-line);
+    background: var(--jj2c-field);
+    clip-path: none;
+  }
+
+  & .jj2c-style-setup .jj2c-path:hover { border-color: var(--jj2c-purple); }
+  & .jj2c-style-setup .jj2c-path.selected {
+    border-color: var(--jj2c-gold);
+    background: var(--jj2-manga-secondary-field, var(--jj2c-field));
+  }
+
+  & .jj2c-path-icon {
+    border-color: var(--jj2c-line);
+    background: var(--jj2c-panel);
+    clip-path: none;
+  }
+
+  & .jj2c-style-setup .jj2c-path-copy strong { font-style: italic; overflow-wrap: anywhere; }
+  & .jj2c-style-setup .jj2c-path > svg { margin-inline-start: auto; }
+  & .jj2c-tree { border-color: var(--jj2c-line); }
+}
+
+/* Identity, proficiencies and personal traits */
+.jj2-character-creation.jj2-manga-sheet {
+  & .jj2c-physical label,
+  & .jj2c-name > span {
+    color: var(--jj2c-muted);
+    font-weight: 700;
+  }
+
+  & .jj2c-name input { color: var(--jj2c-paper); font-weight: 700; }
+  & .jj2c-portraits button {
+    min-width: 0;
+    gap: 0;
+    padding: 0;
+    border-color: var(--jj2c-line);
+    background: var(--jj2-manga-portrait);
+  }
+
+  & .jj2c-portraits button:hover { border-color: var(--jj2c-purple); }
+  & .jj2c-portraits img { padding: 6px; }
+  & .jj2c-portraits button > span {
+    align-self: stretch;
+    justify-content: center;
+    min-height: 30px;
+    padding-inline: 5px;
+    background: var(--jj2c-field);
+    color: var(--jj2c-paper);
+    font-weight: 700;
+  }
+
+  & .jj2c-portraits button > span svg { color: var(--jj2c-purple); }
+  & .jj2c-physical { border-color: var(--jj2c-line); }
+  & .jj2c-section-heading {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--jj2c-line);
+    border-inline-start: 3px solid var(--jj2c-purple);
+    background: linear-gradient(112deg, var(--jj2-manga-hover) 0 58%, transparent 58%), var(--jj2-manga-band);
+  }
+
+  & .jj2c-section-heading h2 { font-size: clamp(19px, 2vw, 24px); text-transform: uppercase; }
+  & .jj2c-rank-row {
+    border-color: var(--jj2c-line);
+    background: var(--jj2c-field);
+  }
+
+  & .jj2c-rank-row:nth-child(even) { background: var(--jj2c-panel); }
+  & .jj2c-rank-dots button {
+    border-color: var(--jj2c-purple);
+    background: var(--jj2c-ink);
+  }
+
+  & .jj2c-rank-dots button.filled { background: var(--jj2c-purple); }
+  & .jj2c-rank-dots button.selected {
+    border-color: var(--jj2c-gold);
+    background: var(--jj2c-purple);
+    box-shadow: inset 0 0 0 2px var(--jj2c-field);
+  }
+
+  & .jj2c-customization-options button {
+    min-height: 32px;
+    justify-content: flex-start;
+    border-color: var(--jj2c-line);
+    background: var(--jj2c-field);
+    color: var(--jj2c-paper);
+    font-size: 12px;
+  }
+
+  & .jj2c-customization-options button span { min-width: 0; overflow-wrap: anywhere; }
+  & :is(.jj2c-customization-options, .jj2c-vital-choice) button.selected {
+    border-color: var(--jj2c-gold);
+    background: var(--jj2-manga-secondary-field, var(--jj2c-field));
+    color: var(--jj2c-gold);
+  }
+
+  & .jj2c-points-title {
+    width: 100%;
+    background: var(--jj2-manga-secondary-band, var(--jj2-manga-band));
+  }
+
+  & .jj2c-customization-card.drag-hover {
+    border-color: var(--jj2c-gold);
+    background: var(--jj2-manga-secondary-field, var(--jj2c-field));
+  }
+
+  & :is(.jj2c-defect-note, .jj2c-vital-choice) { background: var(--jj2c-field); }
+  & .jj2c-vital-choice button { border-color: var(--jj2c-line); background: var(--jj2c-panel); }
+}
+
+@media (max-width: 760px) {
+  .jj2-character-creation.jj2-manga-sheet {
+    & .jj2c-style-gallery { flex-basis: 100%; }
+
+    & .jj2c-style-choices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    & .jj2c-style-portrait { min-width: 0; max-width: none; }
+    & .jj2c-style-portrait .jj2c-style-label { font-size: 12px; }
+    & .jj2c-style-setup .jj2c-primary { flex: 1 1 130px; }
+    & .jj2c-tree .jj2m-map-toolbar { padding: 6px 8px; }
+    & .jj2c-tree .jj2m-zoom { margin-inline-start: 0; }
+  }
+}
+
+@media (max-width: 520px) {
+  .jj2-character-creation.jj2-manga-sheet {
+    & .jj2c-style-setup { padding: 8px; }
+    & .jj2c-style-portrait { min-height: 65px; }
+    & .jj2c-style-portrait .jj2c-style-label { padding-inline: 4px 8px; }
+    & .jj2c-style-portrait .jj2c-style-label svg { width: 10px; height: 10px; }
+    & .jj2c-tree .jj2m-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .jj2c-portraits img { height: 120px; }
+    & .jj2c-rank-dots button { width: 26px; height: 26px; min-height: 26px; }
+  }
+}

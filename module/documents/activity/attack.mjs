@@ -5,9 +5,10 @@ import TargetsField from "../../data/chat-message/fields/targets-field.mjs";
 import D20RollModificationField from "../../data/shared/d20-roll-modification-field.mjs";
 import { prepareJJAttackContext, postJJAttackRoll, commitLegacy2Attack, fulgorAtivoPara, excedenteCriticoPara } from "../../applications/actor/jj/native-cards.mjs";
 import { doencaInterrompeAtaque, marcarDoencaUsada } from "../../systems/peculiaridades-automacao.mjs";
-import Ruleset from "../../systems/ruleset.mjs";
+import Ruleset, { MAX_VANTAGENS } from "../../systems/ruleset.mjs";
 import { extraEscalaDano } from "../../systems/escala-dano.mjs";
 import { activationChoices } from "../../applications/activity/legacy2-activation.mjs";
+import { combatRollMessage, isCombatChatCard, isHubCombatChatEnabled, runCombatCardRoll } from "../../applications/actor/jj/combat-chat-card.mjs";
 import ActivityMixin from "./mixin.mjs";
 
 /**
@@ -101,7 +102,16 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     // jujutsu: Fulgor Negro e Crítico Excedente dependem do resultado do
     // acerto (com awaits internos) — rodados AQUI, aguardados, para estarem
     // no stash antes do dano automático abaixo.
-    if ( rolls?.length ) await postJJAttackRoll(this, rolls);
+    if ( rolls?.length ) {
+      const outcome = await postJJAttackRoll(this, rolls, { deferred: config.jj2CombatDeferred === true });
+      if (config.jj2CombatDeferred) {
+        const blocked = rolls[0].isCritical && doencaInterrompeAtaque(this.actor);
+        if (blocked) await marcarDoencaUsada(this.actor);
+        if (outcome?.excedenteCritico || outcome?.fulgorAtivo || blocked) {
+          await rolls[0].parent?.setFlag("jujutsu-system", "combatAttack", { ...outcome, blocked });
+        }
+      }
+    }
 
     // jujutsu: rola o DANO junto com o ataque (comportamento da mesa) — sem
     // diálogo, herdando ability/munição/modo e o crítico do ataque. A escolha
@@ -121,7 +131,8 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
       const kokusen = fulgorAtivoPara(this);
       const criticoEfetivo = rolls[0].isCritical || excedenteCriticoPara(this);
       await this.rollDamage(
-        { ability, ammunition, attackMode, isCritical: criticoEfetivo && !kokusen, legacy2: config.legacy2 },
+        { ability, ammunition, attackMode, isCritical: criticoEfetivo && !kokusen,
+          legacy2: rolls[0].options?.legacy2 ?? config.legacy2 },
         { configure: false }
       );
     }
@@ -138,7 +149,7 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     const buildConfig = this._buildAttackConfig.bind(this);
 
     const rollConfig = foundry.utils.mergeObject({
-      ability: this.item.getFlag("jujutsu-system", `last.${this.id}.ability`),
+      ability: Ruleset.isV2() ? undefined : this.item.getFlag("jujutsu-system", `last.${this.id}.ability`),
       ammunition: this.item.getFlag("jujutsu-system", `last.${this.id}.ammunition`),
       attackMode: this.item.getFlag("jujutsu-system", `last.${this.id}.attackMode`),
       halflingLucky: this.actor?.getFlag("jujutsu-system", "halflingLucky"),
@@ -321,17 +332,26 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     let ability = formData?.get("ability") ?? process.ability;
     let ammunition = formData?.get("ammunition") ?? process.ammunition;
     let attackMode = formData?.get("attackMode") ?? process.attackMode;
+    let legacy2 = process.legacy2;
     if (Ruleset.isV2()) {
       const choices = { ability, ammunition, attackMode, ...(process.legacy2 ?? {}) };
-      for (const key of ["vantagens", "desvantagens", "pa", "bonus", "ability", "ammunition", "attackMode", "scale", "mastery"]) {
+      for (const key of ["vantagens", "desvantagens", "pa", "bonus", "ability", "ammunition", "attackMode", "scale", "mastery", "danoAdicional"]) {
         if (formData?.has(`legacy2.${key}`)) choices[key] = formData.get(`legacy2.${key}`);
       }
-      process.legacy2 = activationChoices(this, choices);
-      ({ ability, ammunition, attackMode } = process.legacy2);
+      legacy2 = process.legacy2 = activationChoices(this, choices);
+      ({ ability, ammunition, attackMode } = legacy2);
+      const shortcuts = process.jjKeyRollModes;
+      if (!process.jj2CombatDeferred && !formData && (shortcuts?.vantagens || shortcuts?.desvantagens)) {
+        // Fast-forward grants one modifier per shortcut without changing the saved dialog counters.
+        legacy2 = { ...legacy2,
+          vantagens: Math.min(MAX_VANTAGENS, legacy2.vantagens + (shortcuts.vantagens ?? 0)),
+          desvantagens: Math.min(MAX_VANTAGENS, legacy2.desvantagens + (shortcuts.desvantagens ?? 0))
+        };
+      }
     }
     const mastery = formData?.get("legacy2.mastery") ?? formData?.get("mastery") ?? process.legacy2?.mastery ?? process.mastery;
 
-    let { parts, data } = this.getAttackData({ ability, ammunition, attackMode, legacy2: process.legacy2 });
+    let { parts, data } = this.getAttackData({ ability, ammunition, attackMode, legacy2 });
     const { maximum, minimum } = this.actor ? D20RollModificationField.combineFields(this.actor.system, [
       `abilities.${ability}.attack.roll`,
       "rolls.attack", `rolls.attack.${this.getActionType(attackMode)}`
@@ -347,7 +367,7 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     if ( attackMode !== undefined ) options.attackMode = attackMode;
     if ( mastery !== undefined ) options.mastery = mastery;
     if (Ruleset.isV2()) {
-      options.legacy2 = process.legacy2;
+      options.legacy2 = legacy2;
       options.advantage = options.disadvantage = false;
       options.advantageMode = CONFIG.Dice.D20Roll.ADV_MODE.NORMAL;
       if (process.legacy2.bonus) { parts.push("@jj2ManualBonus"); data.jj2ManualBonus = process.legacy2.bonus; }
@@ -370,7 +390,15 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
    * @param {ChatMessage5e} message  Message associated with the activation.
    */
   static #rollAttack(event, target, message) {
-    this.rollAttack({ event }, {}, { data: { system: { origin: message.id } } });
+    if (!isCombatChatCard(message)) return this.rollAttack({ event }, {}, { data: { system: { origin: message.id } } });
+    return runCombatCardRoll(message, "attack", async () => {
+      const activation = message.flags["jujutsu-system"].activation ?? {};
+      const legacy2 = activationChoices(this, activation);
+      this._jj2Activation = { ...legacy2, prepaid: true };
+      this._jj2OriginMessage = message.id;
+      return this.rollAttack({ event, legacy2, skipAutoDamage: true, jj2CombatDeferred: true },
+        { configure: !isHubCombatChatEnabled() }, combatRollMessage(message));
+    });
   }
 
   /* -------------------------------------------- */
@@ -386,10 +414,25 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     const lastAttack = message.getAssociatedRolls("attack").pop();
     const { ability, ammunitionItem: ammunition, mode: attackMode } = lastAttack?.system ?? {};
     const isCritical = lastAttack?.rolls[0]?.isCritical;
+    if (isCombatChatCard(message)) {
+      const outcome = lastAttack?.flags?.["jujutsu-system"]?.combatAttack;
+      if (outcome?.blocked) return;
+      const activation = message.flags["jujutsu-system"].activation;
+      return runCombatCardRoll(message, "damage", () => this.rollDamage({
+        event,
+        ability: ability ?? activation?.ability,
+        ammunition: ammunition ?? this.actor?.items.get(activation?.ammunition),
+        attackMode: attackMode ?? activation?.attackMode,
+        isCritical: !outcome?.fulgorAtivo && (isCritical || outcome?.excedenteCritico),
+        jj2CombatFulgor: outcome?.fulgorAtivo === true,
+        legacy2: lastAttack?.rolls[0]?.options?.legacy2 ?? activation
+      }, { configure: !isHubCombatChatEnabled() }, combatRollMessage(message)));
+    }
     const dialogConfig = {};
     if ( isCritical ) dialogConfig.options = { defaultButton: "critical" };
 
-    this.rollDamage({ event, ability, ammunition, attackMode, isCritical }, dialogConfig);
+    this.rollDamage({ event, ability, ammunition, attackMode, isCritical,
+      legacy2: lastAttack?.rolls[0]?.options?.legacy2 }, dialogConfig);
   }
 
   /* -------------------------------------------- */
@@ -425,7 +468,7 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
       .filter(ability => ability in CONFIG.DND5E.abilities)
       .sort((a, b) => (actorAbilities[b]?.mod ?? 0) - (actorAbilities[a]?.mod ?? 0))
       .map(value => ({ value, label: CONFIG.DND5E.abilities[value].label }));
-    if (Ruleset.isV2() && this.item.type === "weapon" && !this.attack.ability) {
+    if (Ruleset.isV2() && !this.attack.ability) {
       const principal = this.actor?.type === "npc" ? Ruleset.npcPrincipal(this.actor) : Ruleset.atributoPrincipal(this.actor);
       if (CONFIG.DND5E.abilities[principal]) {
         const index = options.findIndex(option => option.value === principal);

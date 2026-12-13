@@ -44,6 +44,25 @@
                  label="DND5E.Type" localize=true classes="label-top multi-select" rootId=@root.partId }}
 </div>
 
+{{#if (eq directDamageField "trauma")}}
+{{ formField fields.applyToTrauma name=(concat prefix "applyToTrauma") value=source.applyToTrauma
+             label="JUJUTSU.Damage.ApplyToTrauma" hint=false localize=true
+             input=@root.inputs.createCheckboxInput rootId=@root.partId }}
+{{else}}
+{{#if source.applyToTrauma}}
+<input type="hidden" name="{{ prefix }}applyToTrauma" value="true" data-dtype="Boolean">
+{{/if}}
+{{/if}}
+{{#if (eq directDamageField "wounds")}}
+{{ formField fields.applyToWounds name=(concat prefix "applyToWounds") value=source.applyToWounds
+             label="JUJUTSU.Damage.ApplyToWounds" hint=false localize=true
+             input=@root.inputs.createCheckboxInput rootId=@root.partId }}
+{{else}}
+{{#if source.applyToWounds}}
+<input type="hidden" name="{{ prefix }}applyToWounds" value="true" data-dtype="Boolean">
+{{/if}}
+{{/if}}
+
 {{#if canScale}}
 {{#with fields.scaling.fields as |fields|}}
 {{!-- Escala nativa (por spell level) oculta — substituída pela Escala de Energia (JJ) --}}

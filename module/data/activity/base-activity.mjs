@@ -5,6 +5,7 @@ import { safePropertyExists, simplifyBonus, staticID } from "../../utils.mjs";
 import FormulaField from "../fields/formula-field.mjs";
 import IdentifierField from "../fields/identifier-field.mjs";
 import ActivationField from "../shared/activation-field.mjs";
+import { DamageData } from "../shared/damage-field.mjs";
 import DurationField from "../shared/duration-field.mjs";
 import PropertyField from "../shared/property-field.mjs";
 import RangeField from "../shared/range-field.mjs";
@@ -899,7 +900,9 @@ export default class BaseActivityData extends foundry.abstract.DataModel {
       bonus: AppliedRules.collect(`${this.constructor.damageRuleCategory}:bonus`, this.actor, this.item).toArray(),
       consumed: new Set()
     };
-    rollConfig.rolls = this._getDamageParts(config)
+    const parts = this._getDamageParts(config);
+    this._appendDanoAdicional(parts, config);
+    rollConfig.rolls = parts
       .map((d, index) => this._processDamagePart(d, rollConfig, rollData, index, { formulaOptions, rules }))
       .filter(d => d.parts.length)
       .concat(config.rolls ?? []);
@@ -916,6 +919,25 @@ export default class BaseActivityData extends foundry.abstract.DataModel {
    */
   _getDamageParts(config={}) {
     return Array.from(this.damage.parts);
+  }
+
+  /**
+   * Append the formula entered in the activity or attack dialog. Explicit damage types come from roll flavors.
+   * @param {DamageData[]} parts
+   * @param {Partial<DamageRollProcessConfiguration>} config
+   * @protected
+   */
+  _appendDanoAdicional(parts, config) {
+    const extra = String(config.legacy2?.danoAdicional ?? "").trim();
+    if ( !Ruleset.isV2() || !extra ) return;
+    if ( !Roll.validate(extra) ) {
+      ui.notifications.warn(`Dano adicional inválido: "${extra}" — ignorado.`);
+      return;
+    }
+    const part = parts.length ? parts[0].clone() : new DamageData({}, { parent: this.damage });
+    part.custom = { enabled: true, formula: extra };
+    part.types = new Set();
+    parts.push(part);
   }
 
   /* -------------------------------------------- */
@@ -986,6 +1008,8 @@ export default class BaseActivityData extends foundry.abstract.DataModel {
       options: {
         type: data.roll.damage.type,
         types: Array.from(types),
+        ...(Ruleset.isV2() && damage.applyToTrauma ? { applyToTrauma: true } : {}),
+        ...(Ruleset.isV2() && damage.applyToWounds ? { applyToWounds: true } : {}),
         properties: data.roll.properties
       }
     };

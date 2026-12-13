@@ -129,6 +129,7 @@ export async function collectCreationAdvancements(actor, plan, {
   class CreationAdvancementManager extends Manager {
     static DEFAULT_OPTIONS = {
       ...Manager.DEFAULT_OPTIONS,
+      classes: [...(Manager.DEFAULT_OPTIONS.classes ?? []), "jj2-creation-benefits"],
       actions: Object.fromEntries(Object.entries(Manager.DEFAULT_OPTIONS.actions).map(([action, handler]) => [
         action, async function(event, target) {
           if (["next", "complete"].includes(action)) {
@@ -143,6 +144,15 @@ export async function collectCreationAdvancements(actor, plan, {
         }
       ]))
     };
+
+    async _onRender(context, options) {
+      if (this.element?.classList) mountMangaDialog(this, this.clone);
+      await super._onRender(context, options);
+    }
+
+    _confirmDialog(config) {
+      return super._confirmDialog(config, this.clone);
+    }
 
     _settleCreation() {
       if (settled) return;
@@ -193,6 +203,7 @@ export async function collectCreationAdvancements(actor, plan, {
     }
 
     async _complete() {
+      await applyReceptaculoGrants(this.clone);
       this.creationResult = creationPlanFromPreview(this.clone);
       await this.close({ skipConfirmation: true });
       // V14 skips _onClose when every flow was automatic and no window rendered.
@@ -211,14 +222,19 @@ export async function collectCreationAdvancements(actor, plan, {
   manager.clone.updateSource({ ...plan.actor, items: plan.create });
   manager.clone.reset();
   manager.steps = creationAdvancementFlows(manager);
-  if (!manager.steps.length) return creationPlanFromPreview(manager.clone);
+  if (!manager.steps.length) {
+    await applyReceptaculoGrants(manager.clone);
+    return creationPlanFromPreview(manager.clone);
+  }
   await manager.render({ force: true });
   return result;
 }
+import { mountMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { EnergySystem } from "../../../systems/energy.mjs";
 import { channelingTechniqueGrants } from "../../../systems/legacy2-channeling-techniques.mjs";
 import { creationOriginResourceUpdates } from "./creation-origin-resources-2.mjs";
+import { applyReceptaculoGrants } from "../../../systems/legacy2-origin-grants.mjs";
 
 /** Initialize resources using the same reserve transfer and stamina rules as a normal turn. */
 export function initialCreationEnergy(actor, maximum = actor.system.energy?.max ?? 0) {

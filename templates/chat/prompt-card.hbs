@@ -1,3 +1,25 @@
+{{#if combatCard}}
+<div class="chat-card jj2-combat-card">
+    <section class="card-header no-description">
+        {{#if combatCard.img}}
+        <div class="item-icon">
+            <img class="gold-icon" src="{{ combatCard.img }}" alt="">
+        </div>
+        {{/if}}
+        <div class="name-stacked">
+            <span class="title">{{ combatCard.title }}</span>
+            {{#if combatCard.name}}<span class="subtitle">{{ combatCard.name }}</span>{{/if}}
+        </div>
+    </section>
+    {{#if combatCard.canRoll}}
+    <div class="jj2-combat-controls">
+        <div class="jj2-combat-actions">
+            <button type="button" data-action="roll" data-index="0">{{ localize "DND5E.Roll" }}</button>
+        </div>
+    </div>
+    {{/if}}
+</div>
+{{else}}
 <div class="chat-card request-card">
     <div class="card-buttons">
         {{#each buttons}}
@@ -8,3 +30,4 @@
         {{/each}}
     </div>
 </div>
+{{/if}}

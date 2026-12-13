@@ -111,7 +111,7 @@ export function activationChoices(activity, choices = {}) {
   const npc = Ruleset.isV2() && actor.type === "npc";
   const principal = npc ? Ruleset.npcPrincipal(actor) : Ruleset.atributoPrincipal(actor);
   const configured = activity.attack?.ability || activity.ability || activity.spellcastingAbility;
-  const fallback = npc && (activity.item.type !== "weapon" || activity.attack?.ability)
+  const fallback = Ruleset.isV2() && activity.type === "attack" && activity.attack?.ability
     && abilities.some(o => o.value === configured) ? configured
     : abilities.some(o => o.value === principal) ? principal
       : (configured ?? "int");
@@ -164,7 +164,7 @@ export function activationContext(activity, choices = {}) {
   const config = activationChoices(activity, choices), actor = activity.item.actor;
   const data = activity.getAttackData?.({ ...config, legacy2: config })?.data ?? {};
   const fixedAttack = activity.attack?.flat && !(Ruleset.isV2() && actor.type === "npc");
-  const halfAttackAttribute = Ruleset.isV2() && activity.type === "attack" && activity.item.type === "weapon" && !fixedAttack;
+  const halfAttackAttribute = Ruleset.isV2() && activity.type === "attack" && !fixedAttack;
   const rawAbilityValue = actor.system.abilities?.[config.ability]?.value ?? 0;
   const abilityValue = fixedAttack ? 0 : data.mod ?? (halfAttackAttribute ? Math.floor(rawAbilityValue / 2) : rawAbilityValue);
   const skillValue = fixedAttack ? 0 : data.legacyRank ?? (activity.type === "attack" ? Ruleset.bonusArma(actor, activity.item) : 0);
@@ -259,6 +259,17 @@ export function energyConsumptionPlan(activity, config) {
     costs[physicalImpulse ? "energy.generated" : target.target] += Math.max(0, Math.ceil(value) - reduction);
   }
   costs["energy.generated"] += activationChoices(activity, config.legacy2).pa;
+  // Sobrecustos de condição (2.0) sobre as técnicas do perfil — feitiços
+  // inatos ou herdados (slot inata = Aspecto, m1–m3 = Memórias):
+  // Impedido +4 · Lento/Estremecido +3 · Concussão +3 (aspecto/memórias).
+  const slotTecnica = activity.item?.getFlag?.("jujutsu-system", "feitico.slot");
+  const tecnicaDoPerfil = activity.item?.type === "spell"
+    && ["inata", "m1", "m2", "m3"].includes(slotTecnica);
+  const sobrecusto = !tecnicaDoPerfil ? 0
+    : actor.statuses?.has?.("jj-impedido") ? 4
+    : (actor.statuses?.has?.("jj-lento") || actor.statuses?.has?.("jj-estremecido")
+      || actor.statuses?.has?.("jj-concussao")) ? 3 : 0;
+  if ( sobrecusto ) costs["energy.generated"] += sobrecusto;
   // Gestos (2.0): PA da ordem + rider de condição na energia refinada
   const escolhas = activationChoices(activity, config.legacy2);
   if ( escolhas.gesto ) costs["energy.generated"] += ordemDaTecnica(activity.item) + (escolhas.condicao ? riderCondicional(escolhas.gesto) : 0);

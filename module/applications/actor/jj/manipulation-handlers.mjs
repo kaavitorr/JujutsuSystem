@@ -4,6 +4,7 @@
  * Todas as funções recebem `actor` como primeiro parâmetro em vez de usar `this`.
  */
 
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { prepareManipulationAbilities, prepareTrainings, MANIPULATION_ABILITIES, TRAININGS_DATA, getAvailableTrainingPoints } from "../../../systems/manipulation-data.mjs";
 import { showBlackFlashPopup } from "./popup.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
@@ -121,7 +122,7 @@ export async function onIntensiveTraining(actor) {
     maxEnergyTrainings: it.maxEnergy ?? 0, generatedTrainings: currentGeneratedBonus,
     cursePoints, canTrainCursePoints: !isRestringido && !isV2 });
 
-  const choice = await foundry.applications.api.DialogV2.wait({
+  const choice = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     classes: ["jj2-training-dialog"],
     position: { width: 460 },
     window: { title: "Treinamento Intenso" },
@@ -144,7 +145,7 @@ export async function onIntensiveTraining(actor) {
     ],
     rejectClose: false,
     close: () => null
-  });
+  }));
 
   if ( !choice ) return;
 
@@ -214,13 +215,13 @@ export async function onUndoIntensiveTraining(actor, field) {
     return;
   }
 
-  const confirm = await foundry.applications.api.DialogV2.confirm({
+  const confirm = await foundry.applications.api.DialogV2.confirm(withMangaDialog(actor, {
     window: { title: "↩️ Desfazer Treinamento" },
     content: `<p>Desfazer o último treino de <strong>${config.label}</strong>?<br>
-              <span style="font-size:12px;color:#aaa;">Isso reverterá o bônus de <strong>-${config.amount}</strong>.</span></p>`,
+              <span style="font-size:12px;color:var(--jj2-manga-dialog-muted, #aaa);">Isso reverterá o bônus de <strong>-${config.amount}</strong>.</span></p>`,
     yes: { label: "Desfazer" },
     no: { label: "Cancelar" }
-  });
+  }));
   if ( !confirm ) return;
 
   await actor.update(config.undo(it));

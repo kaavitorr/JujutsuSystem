@@ -130,10 +130,11 @@ test("the secondary personality only penalizes trained skills and maps automatic
 
 test("Medíocre prevents critical excess and natural-20 damage triggers in the actual post-attack pipeline", async () => {
   const source = await fs.readFile(new URL("../module/applications/actor/jj/native-cards.mjs", import.meta.url), "utf8");
-  const body = source.match(/export async function postJJAttackRoll\(activity, rolls\) \{([\s\S]*?)\n\}/)[1];
+  const body = source.match(/export async function postJJAttackRoll\(activity, rolls, \{ deferred = false \} = \{\}\) \{([\s\S]*?)\n\}/)[1];
   const extras = {}, messages = [], triggers = [];
   const post = new (Object.getPrototypeOf(async function(){}).constructor)("flawPreventsCriticals", "margemExcedente", "_ensureExtras", "ChatMessage",
-    "checkFulgorNegro", "_fulgorPendentes", "_stashKey", "registrarGatilhoDano", `return async function(activity,rolls){${body}}`);
+    "checkFulgorNegro", "_fulgorPendentes", "_stashKey", "registrarGatilhoDano",
+    `return async function(activity, rolls, { deferred = false } = {}) {${body}}`);
   const run = await post(api.flawPreventsCriticals, () => 10, () => extras,
     { create: message => messages.push(message), getSpeaker: () => ({}) }, async () => false, new Set(), () => "attack", (...args) => triggers.push(args));
   game.user.targets = new Set([{ actor: { system: { attributes: { ac: { value: 10 } } } } }]);
@@ -142,6 +143,9 @@ test("Medíocre prevents critical excess and natural-20 damage triggers in the a
   await run(activity, rolls); assert.deepEqual(extras, {}); assert.equal(triggers.length, 0); assert.equal(messages.length, 0);
   delete actor.flags["jujutsu-system"].flawRules;
   await run(activity, rolls); assert.equal(extras.excedenteCritico, true); assert.equal(triggers.length, 1);
+  delete extras.excedenteCritico;
+  assert.equal((await run(activity, rolls, { deferred: true })).excedenteCritico, true);
+  assert.equal(extras.excedenteCritico, undefined);
   game.user.targets = new Set();
 });
 

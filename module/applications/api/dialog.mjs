@@ -1,4 +1,5 @@
 import Application5e from "./application.mjs";
+import { mountMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 /**
  * Application for creating dnd5e dialogs.
@@ -7,6 +8,8 @@ export default class Dialog5e extends Application5e {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "dialog",
+    mangaActor: null,
+    mangaDocument: null,
     templates: [],
     window: {
       contentTag: "form",
@@ -30,6 +33,18 @@ export default class Dialog5e extends Application5e {
   /* -------------------------------------------- */
   /*  Rendering                                   */
   /* -------------------------------------------- */
+
+  /** Origin of the dialog's Mangá appearance, when applicable. */
+  get _mangaDocument() {
+    return this.options.mangaActor ?? this.options.mangaDocument ?? this.actor
+      ?? this.options.document?.actor ?? this.options.document;
+  }
+
+  /** @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    mountMangaDialog(this, this._mangaDocument);
+  }
 
   /** @inheritDoc */
   _configureRenderParts(options) {

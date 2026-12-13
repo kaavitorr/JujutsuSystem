@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import * as YAML from "js-yaml";
 import { selosMax } from "../module/applications/activity/legacy2-activation.mjs";
-import { HAND_SEALS_DESCRIPTION, handSealProgressUpdates, handSealsRestUpdates } from "../module/systems/legacy2-hand-seals.mjs";
+import { HAND_SEALS_DESCRIPTION, HAND_SEALS_REQUIREMENT, HAND_SEALS_RULES_VERSION,
+  handSealProgressUpdates, handSealsRestUpdates } from "../module/systems/legacy2-hand-seals.mjs";
 import { specializationDocuments } from "../utils/especializacoes-2-0.mjs";
 
 export function sealFeat(name = "Selos de Mão") {
@@ -59,7 +60,8 @@ test("the shipped feat and generator contain the eight-use rule with the same st
   const generated = specializationDocuments.find(item => item.name === "Selos de Mão");
   for (const item of [source, generated]) {
     assert.equal(item._id, "jj2a000000000002"); assert(item.system.description.value.includes(HAND_SEALS_DESCRIPTION));
-    assert.equal(item.flags["jujutsu-system"].handSealsRulesVersion, 1);
+    assert.equal(item.flags["jujutsu-system"].handSealsRulesVersion, HAND_SEALS_RULES_VERSION);
+    assert.deepEqual(item.flags["jujutsu-system"].especializacao.requisitos, [HAND_SEALS_REQUIREMENT]);
   }
 });
 test("forgetting and relearning an ability cannot restore spent seals", () => {

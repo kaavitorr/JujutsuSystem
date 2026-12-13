@@ -1,4 +1,7 @@
 import aggregateDamageRolls from "../../dice/aggregate-damage-rolls.mjs";
+import { combatBreakdown } from "../../dice/combat-breakdown.mjs";
+import { isSpiritDamageType } from "../../systems/legacy2-resistances.mjs";
+import Ruleset from "../../systems/ruleset.mjs";
 import RollMessageData from "./roll-message-data.mjs";
 
 const { StringField } = foundry.data.fields;
@@ -84,13 +87,23 @@ export default class DamageMessageData extends RollMessageData {
     const rolls = aggregate ? aggregateDamageRolls(this.parent.rolls) : this.parent.rolls;
     const isPrivate = !this.parent.isContentVisible;
     const activity = this.parent.getAssociatedActivity();
+    const isV2 = Ruleset.isV2();
+    const spiritDisabled = isV2 && Ruleset.spiritDisabled();
     const context = {
       isPrivate,
+      combatCard: options.combatCard,
       formula: rolls.map(r => aggregate ? r.formula : ` + ${r.formula}`).join("").replace(/^ \+ /, ""),
       parts: rolls.map(roll => {
         const part = roll.aggregateTerms();
         part.config = CONFIG.DND5E.damageTypes[part.type] ?? CONFIG.DND5E.healingTypes[part.type] ?? null;
-        part.label = part.config?.labelShort ?? part.config?.label ?? "";
+        part.label = (options.combatCard && part.config?.label) || part.config?.labelShort || part.config?.label || "";
+        if ( isV2 && isSpiritDamageType(part.type) ) {
+          if ( spiritDisabled && roll.options.applyToWounds === true ) {
+            part.label = game.i18n.format("JUJUTSU.Damage.WoundsDestination", { type: part.label });
+          } else if ( !spiritDisabled && roll.options.applyToTrauma === true ) {
+            part.label = game.i18n.format("JUJUTSU.Damage.TraumaDestination", { type: part.label });
+          }
+        }
         return part;
       }),
       rows: {
@@ -104,8 +117,16 @@ export default class DamageMessageData extends RollMessageData {
       total: rolls.reduce((total, roll) => total + Math.max(0, roll.total), 0)
     };
 
+    if ( options.combatCard && !isPrivate ) {
+      context.label = options.combatLabel ?? "Dano";
+      context.components = rolls.map((roll, index) => {
+        const part = context.parts[index];
+        return combatBreakdown(roll, part.label || roll.options.flavor || "Dano", part.total);
+      });
+      if (this.parent.rolls.some(roll => roll.isCritical)) context.classes = "critical";
+    }
     const item = this.parent.getAssociatedItem();
-    if ( !isPrivate && item ) context.header = {
+    if ( !isPrivate && item && !options.combatCard ) context.header = {
       item,
       activity: this.activity,
       subtitle: [this.activity.name, activity?.damageFlavor].filterJoin(" • ")

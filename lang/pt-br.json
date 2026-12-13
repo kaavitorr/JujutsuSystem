@@ -1,5 +1,46 @@
 {
   "JUJUTSU": {
+    "ResistanceClass": {
+      "Label": "Classe de Resistência",
+      "Configuration": "Configuração",
+      "CurrentFormula": "Cálculo em uso",
+      "ModeLabel": "Cálculo",
+      "Formula": "Fórmula",
+      "CustomFormula": "Fórmula personalizada",
+      "Bonuses": "Bônus de CR",
+      "Mode": {
+        "balanced": "Padrão",
+        "simple": "Simplificado",
+        "custom": "Personalizado"
+      },
+      "AgilityHint": "Quando Agilidade é o atributo principal, seu valor entra duas vezes.",
+      "CustomHint": "Use @principal, @agi e @con para o atributo principal, Agilidade e Constituição.",
+      "CustomFallback": "Sem uma fórmula personalizada válida, a CR usa o cálculo Padrão.",
+      "RoundingHint": "O resultado do cálculo é arredondado para baixo.",
+      "InvalidFormula": "Digite uma fórmula de CR válida, com resultado numérico e sem dados.",
+      "Override": "CR fixa",
+      "OverrideHint": "Deixe em branco para usar o cálculo automático.",
+      "OverrideActive": "O total está usando a CR fixa.",
+      "ArmorActive": "A armadura equipada está definindo a CR base."
+    },
+    "SheetAppearance": {
+      "Label": "Aparência da ficha",
+      "Original": "Original",
+      "MangaDark": "Mangá Escuro",
+      "MangaLight": "Mangá Claro",
+      "SaveError": "Não foi possível salvar a aparência da ficha.",
+      "UsePurplePalette": "Usar tema roxo",
+      "UseStylePalette": "Voltar ao tema do Estilo de Combate",
+      "PaletteSaveError": "Não foi possível salvar o tema da ficha."
+    },
+    "Damage": {
+      "ApplyToTrauma": "Aplicar no Trauma",
+      "TraumaDestination": "{type} no Trauma",
+      "ApplyToWounds": "Aplicar na Ferida",
+      "WoundsDestination": "{type} nas Feridas",
+      "DisableSpiritAndTrauma": "Desativar Espírito e Trauma",
+      "DisableSpiritAndTraumaHint": "Na 2.0, oculta Espírito e Trauma nas fichas. Dano Psíquico e de Alma atinge a Vida ou aumenta Feridas quando a opção Aplicar na Ferida estiver marcada."
+    },
     "MasteryPoints": "Pontos de Maestria (PT Investido)",
     "Feitico": {
       "SlotEmpty": "Arraste uma manifestação aqui",

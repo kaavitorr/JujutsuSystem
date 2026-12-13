@@ -1,5 +1,6 @@
 import { savedSystemValue } from "./actor-source.mjs";
 import { npcProfile } from "./legacy2-npc-profiles.mjs";
+import { legacy2OriginResourceState, legacy2OriginKind } from "./legacy2-origin-resources.mjs";
 
 const numeric = value => value !== null && value !== undefined && String(value).trim() !== ""
   && Number.isFinite(Number(value)) ? Number(value) : null;
@@ -19,6 +20,10 @@ const legacyKeys = Object.freeze({
 });
 const inputKeys = new Set([...Object.keys(legacyKeys), ...Object.values(legacyKeys),
   "system.attributes.hp.bonus", "system.energy.bonus"]);
+const originState = (actor, style) => legacy2OriginResourceState(actor.items
+  ?? Object.values(actor.itemTypes ?? {}).flat(), { style, actorFlags: actor.flags?.["jujutsu-system"] ?? {} });
+const originOffset = (state, key, fallback, prepared = true) => state?.managed.has(key)
+  ? (prepared ? state.offsets : state.totalOffsets)[key] : fallback;
 
 /**
  * Resource inputs are prepared before deriving maxima; final maximum effects keep their normal phase.
@@ -86,8 +91,9 @@ export function prepareLegacy2ResourceBases(system, actor, ruleset, { projectCol
   const hp = system.attributes.hp;
   const energy = system.energy;
   const saved = (path, fallback) => savedSystemValue(actor, path, fallback);
-  const legacyHP = number(saved("legacy2.pvEspecie", system.legacy2?.pvEspecie));
-  const legacyEnergy = number(saved("legacy2.energiaEspecie", system.legacy2?.energiaEspecie));
+  const origin = originState(actor, style);
+  const legacyHP = originOffset(origin, "pvEspecie", number(saved("legacy2.pvEspecie", system.legacy2?.pvEspecie)));
+  const legacyEnergy = originOffset(origin, "energiaEspecie", number(saved("legacy2.energiaEspecie", system.legacy2?.energiaEspecie)));
   const hpOverride = numeric(saved("attributes.hp.base", null));
   const energyOverride = numeric(saved("energy.base", null));
   hp.base = hpOverride ?? number(style?.vidaBase ?? 4) + legacyHP;
@@ -112,13 +118,17 @@ export function legacy2HitPointParts(actor, ruleset) {
   const hp = actor.system?.attributes?.hp ?? {};
   const style = ruleset.estilo(actor);
   const prepared = ruleset.isV2() && numeric(hp.base) !== null;
+  const origin = ruleset.isV2() ? originState(actor, style) : null;
   const base = Math.max(1, prepared ? number(hp.base)
-    : number(style?.vidaBase ?? 4) + number(actor.system?.legacy2?.pvEspecie));
+    : number(style?.vidaBase ?? 4) + originOffset(origin, "pvEspecie", number(actor.system?.legacy2?.pvEspecie), false));
   const bonus = prepared ? number(hp.bonus) : number(hp.bonus) + originBonus(actor, "hp");
   const level = ruleset.nivel(actor);
   const constitution = numeric(actor.system?.abilities?.con?.value) ?? 1;
   const scaled = (level + constitution) * base;
-  return { base, bonus, level, constitution, scaled, total: Math.max(1, scaled + bonus) };
+  // Força (2.0): cada Ponto de Atributo de Força adiciona 2 Pontos de Vida.
+  const strength = (ruleset.isV2?.() && actor?.type === "character")
+    ? 2 * (numeric(actor.system?.abilities?.str?.value) ?? 0) : 0;
+  return { base, bonus, level, constitution, strength, scaled, total: Math.max(1, scaled + bonus + strength) };
 }
 
 /**
@@ -133,9 +143,11 @@ export function legacy2EnergyParts(actor, ruleset, { intenseMax = null } = {}) {
   const energy = actor.system?.energy ?? {};
   const style = ruleset.estilo(actor);
   const prepared = ruleset.isV2() && numeric(energy.base) !== null;
+  const origin = ruleset.isV2() ? originState(actor, style) : null;
   let base = energyRoot(actor, style);
   if (style && ("energiaBase" in style) && number(actor.flags?.["jujutsu-system"]?.energiaColossal) > 0) base *= 2;
-  base = Math.max(0, prepared ? number(energy.base) : base + number(actor.system?.legacy2?.energiaEspecie));
+  base = Math.max(0, prepared ? number(energy.base)
+    : base + originOffset(origin, "energiaEspecie", number(actor.system?.legacy2?.energiaEspecie), false));
   const trainingBonus = number(intenseMax ?? energy.intensiveTraining?.maxEnergy) * base;
   const bonus = (prepared ? number(energy.bonus) - number(energy.trainingBonus)
     : number(energy.bonus) + originBonus(actor, "energy")) + trainingBonus;
@@ -160,9 +172,22 @@ export function prepareLegacy2ResourceBonuses(system, actor, ruleset) {
   if (system.energy.base === null) {
     let root = energyRoot(actor, style);
     if (style && ("energiaBase" in style) && number(actor.flags?.["jujutsu-system"]?.energiaColossal) > 0) root *= 2;
-    system.energy.base = ruleset.isRestringido?.(actor) ? 0 : Math.max(0, root + number(system.legacy2?.energiaEspecie));
+    system.energy.base = ruleset.isRestringido?.(actor) ? 0
+      : Math.max(0, root + number(system.legacy2?.energiaEspecie));
   }
   const parts = legacy2EnergyParts(actor, ruleset);
   system.energy.bonus = parts.bonus;
   system.energy.trainingBonus = parts.trainingBonus;
+}
+
+/**
+ * Maldições recover all wounds on a long rest; other characters recover twenty percent, rounded up.
+ * @param {Actor} actor  Resting actor.
+ * @returns {number} Remaining wounds after a long rest.
+ */
+export function legacy2LongRestWounds(actor) {
+  const wounds = Math.max(0, Math.floor(number(actor.system?.legacy2?.wounds?.value)));
+  const origins = actor.itemTypes?.race ?? Array.from(actor.items ?? []).filter(item => item.type === "race");
+  if (origins.some(origin => legacy2OriginKind(origin) === "maldicao")) return 0;
+  return Math.max(0, wounds - Math.max(1, Math.ceil(wounds * 0.2)));
 }

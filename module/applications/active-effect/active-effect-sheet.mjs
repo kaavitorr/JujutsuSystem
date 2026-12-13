@@ -1,5 +1,6 @@
 import ApplicationV2Mixin from "../api/application-v2-mixin.mjs";
 import EffectChangeConfig from "./effect-change-config.mjs";
+import { mountMangaDialog, withMangaDialog } from "../shared/manga-dialog-theme.mjs";
 
 const { ActiveEffectConfig } = foundry.applications.sheets;
 
@@ -174,6 +175,7 @@ export default class ActiveEffectSheet5e extends ApplicationV2Mixin(ActiveEffect
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    mountMangaDialog(this, this.document);
 
     // Special durations imply their own value & units, so the normal duration fields are not configurable.
     const duration = this.element.querySelector("[data-duration]");
@@ -247,7 +249,7 @@ export default class ActiveEffectSheet5e extends ApplicationV2Mixin(ActiveEffect
     const { changeId } = target.closest("[data-change-id]")?.dataset ?? {};
     switch ( action ) {
       case "delete":
-        return foundry.applications.api.DialogV2.confirm({
+        return foundry.applications.api.DialogV2.confirm(withMangaDialog(this.document, {
           content: `<p><strong>${_loc("COMMON.AreYouSure")}</strong> ${_loc("SIDEBAR.DeleteWarning", {
             type: _loc("DND5E.EFFECT.Change.Label")
           })}</p>`,
@@ -262,7 +264,7 @@ export default class ActiveEffectSheet5e extends ApplicationV2Mixin(ActiveEffect
             icon: "fa-solid fa-trash",
             title: `${_loc("DOCUMENT.Delete", { type: _loc("DND5E.EFFECT.Change.Label") })}: ${changeId}`
           }
-        });
+        }));
       case "duplicate":
         const changeData = this.document.system.toObject().changes.find(c => c._id === changeId);
         delete changeData._id;

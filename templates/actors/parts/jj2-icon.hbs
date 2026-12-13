@@ -1,3 +1,6 @@
+{{#if (and @root.mangaSheet mangaTab)}}
+<img class="jj2-manga-tab-icon" src="systems/jujutsu-system/assets/ficha/abas-manga/{{ mangaTab }}.webp" alt="" width="30" height="30" draggable="false">
+{{else}}
 <svg class="jj2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 {{#if (eq key "str")}}<path d="M8 12V5a2 2 0 0 1 4 0v7m0-6a2 2 0 0 1 4 0v6m0-4a2 2 0 0 1 4 0v8l-4 5H8l-4-7V9a2 2 0 0 1 4 0"/>
 {{else if (eq key "dex")}}<path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h5a3 3 0 1 1-3 3"/>
@@ -13,6 +16,7 @@
 {{else if (eq key "collapse")}}<path d="m14 5-7 7 7 7"/>
 {{else if (eq key "config")}}<circle cx="12" cy="12" r="3"/><path d="M9.81 4.83L10.26 2.15L13.74 2.15L14.19 4.83L15.52 5.38L17.74 3.81L20.19 6.26L18.62 8.48L19.17 9.81L21.85 10.26L21.85 13.74L19.17 14.19L18.62 15.52L20.19 17.74L17.74 20.19L15.52 18.62L14.19 19.17L13.74 21.85L10.26 21.85L9.81 19.17L8.48 18.62L6.26 20.19L3.81 17.74L5.38 15.52L4.83 14.19L2.15 13.74L2.15 10.26L4.83 9.81L5.38 8.48L3.81 6.26L6.26 3.81L8.48 5.38Z"/>
 {{else if (eq key "movement")}}<path d="m3 20 4-4 3 3 5-8m-7-5 4 3 4-2 5 3M7 16l-1-5 6-2"/><circle cx="15" cy="3" r="2"/>
+{{else if (eq key "compass")}}<circle cx="12" cy="12" r="9"/><path d="m16 8-2.3 5.7L8 16l2.3-5.7L16 8Z"/>
 {{else if (eq key "rest")}}<path d="M3 20V8m0 8h18v4m0-4v-5H3m3 0V7h5v4"/>
 {{else if (eq key "short")}}<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/>
 {{else if (eq key "long")}}<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>
@@ -42,3 +46,4 @@
 {{else}}<path d="M5 6h14M5 12h14M5 18h14"/>
 {{/if}}
 </svg>
+{{/if}}

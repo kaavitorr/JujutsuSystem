@@ -1,6 +1,6 @@
 /** Shared skill identifiers and labels for character sheets and NPC profile authoring. */
 export const SKILL_GROUPS = [
-  { label: "Exploração", icon: "movement", skills: [
+  { label: "Exploração", icon: "compass", skills: [
     ["ath", "Atletismo", "str"], ["acr", "Coordenação", "dex"], ["prc", "Percepção", "wis"],
     ["ste", "Furtividade", "dex"], ["sur", "Sobrevivência", "wis"]
   ] },

@@ -1,6 +1,7 @@
 import D20RollConfigurationDialog from "./d20-configuration-dialog.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import { activationContext, stepActivationCounter } from "../activity/legacy2-activation.mjs";
+import { mountDamageTypeAutocomplete } from "../activity/damage-type-autocomplete.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
 
 /**
@@ -60,6 +61,7 @@ export default class AttackRollConfigurationDialog extends D20RollConfigurationD
   async _onRender(context, options) {
     await super._onRender(context, options);
     mountLegacy2DocumentTheme(this.element, "attack", { enabled: Ruleset.isV2() });
+    mountDamageTypeAutocomplete(this.element);
   }
 
   /** @inheritDoc */

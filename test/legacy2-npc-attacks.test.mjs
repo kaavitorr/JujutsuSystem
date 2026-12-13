@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import Ruleset from "../module/systems/ruleset.mjs";
+import Ruleset, { MAX_VANTAGENS } from "../module/systems/ruleset.mjs";
 import { prepareSizeRules, restoreSizeRules } from "../module/systems/legacy2-size.mjs";
 import { activationChoices, activationContext } from "../module/applications/activity/legacy2-activation.mjs";
 import { acertoSeisOlhos } from "../module/systems/seis-olhos.mjs";
@@ -56,12 +56,19 @@ test("direct NPC attack data uses the configured attribute even when the old fla
 });
 test("the native roll builder preserves NPC attack terms and adds situational bonus exactly once",()=>{
  const native=readFileSync(new URL("../module/documents/activity/attack.mjs",import.meta.url),"utf8").match(/_buildAttackConfig\(process, config, formData, index\) \{([\s\S]*?)\n  \}/)[1];
- const Builder=new Function("Ruleset","activationChoices","D20RollModificationField",`return class extends Object {_buildAttackConfig(process,config,formData,index){${native}}}`)(Ruleset,activationChoices,{combineFields:()=>({})});
+ const Builder=new Function("Ruleset","MAX_VANTAGENS","activationChoices","D20RollModificationField",`return class extends Object {_buildAttackConfig(process,config,formData,index){${native}}}`)(Ruleset,MAX_VANTAGENS,activationChoices,{combineFields:()=>({})});
  CONFIG.Dice.D20Roll={mergeOptions:(a,b)=>({...a,...b}),ADV_MODE:{NORMAL:0}};
  const {attack}=fixture(),doc=Object.assign(new Builder(),attack);doc.getAttackData=attack.getAttackData.bind(attack);
  const roll={options:{advantage:true}},process={ability:"str"};doc._buildAttackConfig(process,roll,new Map([["legacy2.bonus","4"],["legacy2.vantagens","2"],["legacy2.desvantagens","1"]]),0);
  assert.equal(roll.data.mod,6);assert.equal(roll.data.bonus,7);assert.equal(roll.data.jj2ManualBonus,4);assert.equal(roll.parts.filter(p=>p==="@jj2ManualBonus").length,1);
  assert.equal(roll.options.advantage,false);assert.equal(roll.data.legacyAdv,1);
+ const fastProcess={ability:"str",legacy2:{vantagens:2,desvantagens:1},jjKeyRollModes:{vantagens:0,desvantagens:1}};
+ for(const index of [0,1]){
+  const fastRoll={options:{disadvantage:true}};
+  doc._buildAttackConfig(fastProcess,fastRoll,null,index);
+  assert.equal(fastRoll.options.legacy2.desvantagens,2);assert.equal(fastRoll.options.disadvantage,false);
+  assert(!fastRoll.parts.includes("@legacyAdv"));assert.equal(fastProcess.legacy2.desvantagens,1);
+ }
 });
 test("default player and NPC weapons use their principal attribute, halve odd values down and keep every additional bonus",()=>{
  CONFIG.DND5E.abilities.wis={label:"Sabedoria"};
@@ -78,10 +85,21 @@ test("default player and NPC weapons use their principal attribute, halve odd va
   assert.equal(actor.system.abilities.wis.value,11,"full attributes remain available to damage and other rolls");
  }
 });
-test("spell attacks retain their full attribute instead of inheriting the weapon-only divisor",()=>{
- const {attack}=fixture();attack.item.type="spell";attack.attack.flat=false;
- assert.equal(attack.getAttackData({ability:"str"}).data.mod,12);
- assert.equal(activationContext(attack,{ability:"str"}).halfAttackAttribute,false);
+test("spell and feat attacks match weapon attacks on odd principal scores and net advantage",()=>{
+ CONFIG.DND5E.abilities.wis={label:"Sabedoria"};
+ for(const [type,itemType] of [["character","spell"],["npc","feat"]]){
+  const {actor,attack}=fixture(type);attack.item.type=itemType;attack.attack.flat=false;attack.attack.ability="";
+  actor.system.abilities.wis={value:9,mod:0};
+  if(type==="character")actor.itemTypes.class=[{getFlag:()=>({atributoPrincipal:"wis"})}];
+  else actor.items.push({id:"archetype",type:"archetype",system:{pesos:{wis:12}}});
+  const legacy2={vantagens:2,desvantagens:1};
+  const roll=attack.getAttackData({legacy2,situational:2});
+  assert.equal(roll.data.mod,4);assert.equal(roll.data.legacyAdv,1);
+  assert.equal(roll.data.situational,2);assert.equal(roll.data.ruleBonus,3);
+  assert(!roll.parts.includes("@legacyRank"));
+  assert.equal(activationContext(attack,legacy2).abilityValue,4);
+  assert.equal(activationContext(attack,legacy2).halfAttackAttribute,true);
+ }
 });
 test("direct chat attacks offer the principal first even when it is outside the weapon's old native attribute list",()=>{
  const source=readFileSync(new URL("../module/documents/activity/attack.mjs",import.meta.url),"utf8");

@@ -1,5 +1,6 @@
 import RollConfigurationDialog from "../applications/dice/roll-configuration-dialog.mjs";
 import BasicDie from "./basic-die.mjs";
+import { combatBreakdown } from "./combat-breakdown.mjs";
 
 const { DiceTerm, NumericTerm, PoolTerm, RollTerm } = foundry.dice.terms;
 
@@ -300,7 +301,11 @@ export default class BasicRoll extends Roll {
   /* -------------------------------------------- */
 
   async _prepareChatRenderContext(options) {
-    const context = await super._prepareChatRenderContext(options);
+    const context = options.combatCard ? {
+      label: options.combatLabel,
+      total: options.isPrivate ? "?" : this.total,
+      components: options.isPrivate ? [] : [combatBreakdown(this)]
+    } : await super._prepareChatRenderContext(options);
     context.classes = "";
     context.icons = [];
     context.isPrivate = options.isPrivate;

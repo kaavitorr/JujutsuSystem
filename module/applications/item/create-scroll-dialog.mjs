@@ -73,6 +73,11 @@ export default class CreateScrollDialog extends Dialog5e {
     return this.#spell;
   }
 
+  /** @inheritDoc */
+  get _mangaDocument() {
+    return (this.spell?.documentName === "Item" ? this.spell : this.spell?.actor) ?? super._mangaDocument;
+  }
+
   /* -------------------------------------------- */
   /*  Rendering                                   */
   /* -------------------------------------------- */

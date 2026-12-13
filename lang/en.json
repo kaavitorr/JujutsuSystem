@@ -1,4 +1,18 @@
 {
+  "JUJUTSU.SheetAppearance.Label": "Sheet Appearance",
+  "JUJUTSU.SheetAppearance.Original": "Original",
+  "JUJUTSU.SheetAppearance.MangaDark": "Dark Manga",
+  "JUJUTSU.SheetAppearance.MangaLight": "Light Manga",
+  "JUJUTSU.SheetAppearance.SaveError": "Could not save the sheet appearance.",
+  "JUJUTSU.SheetAppearance.UsePurplePalette": "Use purple theme",
+  "JUJUTSU.SheetAppearance.UseStylePalette": "Use combat style theme",
+  "JUJUTSU.SheetAppearance.PaletteSaveError": "Could not save the sheet theme.",
+  "JUJUTSU.Damage.ApplyToTrauma": "Apply to Trauma",
+  "JUJUTSU.Damage.TraumaDestination": "{type} to Trauma",
+  "JUJUTSU.Damage.ApplyToWounds": "Apply to Wounds",
+  "JUJUTSU.Damage.WoundsDestination": "{type} to Wounds",
+  "JUJUTSU.Damage.DisableSpiritAndTrauma": "Disable Spirit and Trauma",
+  "JUJUTSU.Damage.DisableSpiritAndTraumaHint": "In 2.0, hides Spirit and Trauma from sheets. Psychic and Soul damage affects Hit Points or goes to Wounds when Apply to Wounds is checked.",
   "DOCUMENT.Activity": "Activity",
   "DOCUMENT.Advancement": "Advancement",
   "DOCUMENT.DND5E": {
@@ -6993,13 +7007,6 @@
       "Failed": "Migration failed for compendium {compendium}.",
       "Migrate": "Migrating compendium {compendium} for version {version}.",
       "Refresh": "Refreshing compendium {compendium}."
-    },
-    "World": {
-      "Begin": "Applying D&D 5e System Migration for version {version}. Please be patient and do not close your game or shut down your server.",
-      "Complete": "D&D 5e System Migration to version {version} completed!"
-    },
-    "Warning": {
-      "VersionTooOld": "Your D&D 5e system data is from too old a Foundry version and cannot be reliably migrated to the latest version. The process will be attempted, but errors may occur."
     }
   },
   "SETTINGS.5eAutoCollapseCardL": "Colapsar automaticamente descrições de Cartas de Item no Chat",
@@ -7476,6 +7483,29 @@
   "DND5E.ABILITYSTRABBR": "FOR",
   "DND5E.ABILITYSTRABR": "FOR",
   "JUJUTSU": {
+    "ResistanceClass": {
+      "Label": "Resistance Class",
+      "Configuration": "Configuration",
+      "CurrentFormula": "Current Calculation",
+      "ModeLabel": "Calculation",
+      "Formula": "Formula",
+      "CustomFormula": "Custom Formula",
+      "Bonuses": "RC Bonuses",
+      "Mode": {
+        "balanced": "Standard",
+        "simple": "Simplified",
+        "custom": "Custom"
+      },
+      "AgilityHint": "When Agility is the primary attribute, it is counted twice.",
+      "CustomHint": "Use @principal, @agi, and @con for the primary attribute, Agility, and Constitution.",
+      "CustomFallback": "Without a valid custom formula, RC uses the Standard calculation.",
+      "RoundingHint": "The calculation rounds the result down.",
+      "InvalidFormula": "Enter a valid RC formula with a numeric result and no dice.",
+      "Override": "Fixed RC",
+      "OverrideHint": "Leave blank to use the automatic calculation.",
+      "OverrideActive": "The total is using the fixed RC.",
+      "ArmorActive": "The equipped armor determines the base RC."
+    },
     "MasteryPoints": "Mastery Points (Invested TP)",
     "Feitico": {
       "SlotEmpty": "Drop a manifestation here",

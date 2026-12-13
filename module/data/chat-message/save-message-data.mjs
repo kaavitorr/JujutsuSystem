@@ -129,7 +129,7 @@ export default class SaveMessageData extends RollMessageData {
     });
     const item = this.parent.getAssociatedItem();
     const isPrivate = !this.parent.isContentVisible;
-    if ( !isPrivate && item ) context.header = {
+    if ( !isPrivate && item && !options.combatCard ) context.header = {
       item,
       activity: this.activity,
       subtitle: [this.activity.name, this.parent.flavor].filterJoin(" • ")

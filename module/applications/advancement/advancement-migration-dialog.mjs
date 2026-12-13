@@ -62,6 +62,7 @@ export default class AdvancementMigrationDialog extends Dialog5e {
     const { promise, resolve, reject } = Promise.withResolvers();
     const dialog = new this({
       advancements,
+      mangaDocument: item,
       buttons: [
         {
           action: "complete",

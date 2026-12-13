@@ -21,21 +21,23 @@ function fixture(type = "character") {
         hp: { value: 40, max: 40 }, spellcasting: "con", prof: 20, movement: {} }, energy: {} } };
   return actor;
 }
-test("the player's technique DC follows the current selected principal, using whole attributes", () => {
+test("the player's technique DC uses the selected principal and Constitution scores", () => {
   const actor = fixture();
-  assert.equal(buildLegacy2Context(actor, config, Ruleset).techniqueDC?.value, 17);
+  assert.equal(buildLegacy2Context(actor, config, Ruleset).techniqueDC?.value, 15);
   actor.system.legacy2.principalEscolhido = "wis";actor.system.abilities.wis.value = 11;
+  actor.system.abilities.con.value = 4;
   const data = buildLegacy2Context(actor, config, Ruleset).techniqueDC;
-  assert.equal(data.value, 21);assert.equal(data.ability, "wis");assert.match(data.tooltip, /10.*11.*21/);
+  assert.equal(data.value, 17.5);assert.equal(data.ability, "wis");
+  assert.equal(data.tooltip, "10 + (wis (11) + con (4)) / 2 = 17.5");
 });
 test("the NPC's technique DC uses its archetype principal and refreshes after profile/attribute changes", () => {
   const actor = fixture("npc");actor.system.abilities.dex.value = 8;
   const archetype = { type: "archetype", id: "arch", name: "Ágil", system: { pesos: { str: 1, dex: 5, con: 2, int: 2, wis: 1, cha: 1 } } };
   actor.items.push(archetype);
-  assert.equal(buildNpc2Context(actor, config, Ruleset).techniqueDC?.value, 18);
+  assert.equal(buildNpc2Context(actor, config, Ruleset).techniqueDC?.value, 15.5);
   archetype.system.pesos = { str: 1, dex: 1, con: 2, int: 1, wis: 2, cha: 5 };actor.system.abilities.cha.value = 9;
   const data = buildNpc2Context(actor, config, Ruleset).techniqueDC;
-  assert.equal(data.value, 19);assert.equal(data.ability, "cha");
+  assert.equal(data.value, 16);assert.equal(data.ability, "cha");
 });
 
 const saveBody = readFileSync(new URL("../module/data/activity/save-data.mjs", import.meta.url), "utf8")
@@ -48,13 +50,14 @@ function save(actor, calculation, formula = "", bonus = "") {
   return Object.assign(new Save(), { actor, ability: "con", labels: {},
     save: { dc: { calculation, formula, bonus } }, getRollData: () => ({}), prepareDamageLabel() {} });
 }
-test("automatic save activities use the same 10 + principal DC as the metric for players and NPCs", () => {
+test("automatic save activities use the same fractional technique DC as the sheet, with bonuses", () => {
   for (const type of ["character", "npc"]) {
     const actor = fixture(type);
     if (type === "npc")actor.items.push({ type: "archetype", system: { pesos: { int: 12 } } });
+    actor.system.abilities.con.value = 4;
     const automatic = save(actor, "spellcasting", "", "2");automatic.prepareFinalData();
-    assert.equal(automatic.save.dc.value, 19);
-    const noFormula = save(actor, "");noFormula.prepareFinalData();assert.equal(noFormula.save.dc.value, 17);
+    assert.equal(automatic.save.dc.value, 17.5);
+    const noFormula = save(actor, "");noFormula.prepareFinalData();assert.equal(noFormula.save.dc.value, 15.5);
   }
 });
 test("explicit custom DCs and the native 1.0 calculation remain available", () => {
@@ -70,5 +73,56 @@ test("the actor's prepared spell DC agrees with the technique metric", () => {
   const prepare = new Function("Ruleset", "techniqueDifficulty", "CONFIG", `return function(){${body}}`)(
     Ruleset, (...args) => helper.techniqueDifficulty?.(...args), CONFIG);
   const actor = fixture();actor.system.parent = actor;
-  prepare.call(actor.system);assert.equal(actor.system.attributes.spell.dc, 17);
+  actor.system.abilities.con.value = 4;
+  prepare.call(actor.system);assert.equal(actor.system.attributes.spell.dc, 15.5);
+});
+
+test("class spellcasting cards use the same technique DC in 2.0", () => {
+  const body = readFileSync(new URL("../module/data/item/fields/spellcasting-field.mjs", import.meta.url), "utf8")
+    .match(/static prepareData\(rollData\) \{([\s\S]*?)\n  \}/)[1];
+  const prepare = new Function("Ruleset", "techniqueDifficulty", "simplifyBonus", "CONFIG",
+    `return function(rollData){${body}}`)(Ruleset, helper.techniqueDifficulty, () => 0, {
+    DND5E: { spellProgression: {}, spellcasting: {} }
+  });
+  const actor = fixture();
+  actor.system.abilities.con.value = 4;
+  const item = { parent: { actor }, spellcasting: { ability: "wis", preparation: {} } };
+  prepare.call(item, {});
+  assert.equal(item.spellcasting.save, 15.5);
+  version = "1.0";
+  try { prepare.call(item, {}); assert.equal(item.spellcasting.save, 99); }
+  finally { version = "2.0"; }
+});
+
+test("summons configured to match saving throws use the summoner's automatic DC", async () => {
+  const body = readFileSync(new URL("../module/documents/activity/summon.mjs", import.meta.url), "utf8")
+    .match(/async getChanges\(actor, profile, options\) \{([\s\S]*?)\n  \}/)[1];
+  class MockEffect {
+    constructor(data) { this.data = data; }
+    toObject() { return this.data; }
+  }
+  const prepare = new Function("Ruleset", "techniqueDifficulty", "CONFIG", "staticID", "ActiveEffect", "_loc",
+    `return async function(actor, profile, options) {${body}}`)(Ruleset, helper.techniqueDifficulty,
+    { Dice: { BasicRoll: { replaceFormulaData: () => "" } } }, key => key, MockEffect, key => key);
+  const summoner = fixture();
+  summoner.system.abilities.con.value = 4;
+  const summon = { getRollData: () => ({}), items: [{
+    id: "técnica", hasSave: true, effects: [], system: { activities: { size: 1 } }
+  }] };
+  const activity = {
+    actor: summoner, ability: "int", item: {}, match: { saves: true }, bonuses: {},
+    creatureSizes: new Set(), creatureTypes: new Set(), getApplicableEffects: () => [],
+    getRollData: () => ({ abilities: { int: { dc: 99 } }, attributes: { spell: { dc: 9 } } })
+  };
+  const getDC = async () => {
+    const { actorUpdates } = await prepare.call(activity, summon, {}, {});
+    return actorUpdates.items[0].effects[0].system.changes[0].value;
+  };
+  assert.equal(await getDC(), 15.5);
+  activity.flat = { save: 21 };
+  assert.equal(await getDC(), 21);
+  delete activity.flat;
+  version = "1.0";
+  try { assert.equal(await getDC(), 99); }
+  finally { version = "2.0"; }
 });

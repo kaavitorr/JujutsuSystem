@@ -10,8 +10,7 @@ export const MAX_PECULIARIDADES = 1;
 export const CUSTOMIZATION_SECTIONS = [
   { id: "jj-flaws", label: "Defeitos", icon: "wounds", max: MAX_DEFEITOS },
   { id: "jj-peculiarities", label: "Peculiaridades", icon: "cha", max: MAX_PECULIARIDADES },
-  { id: "jj-variant-penalties", label: "Penalidades Variantes", icon: "con" },
-  { id: "jj-legendary-modifiers", label: "Modificadores Lendários", icon: "energy" }
+  { id: "jj-variant-penalties", label: "Penalidades Variantes", icon: "con" }
 ];
 const categories = new Set(CUSTOMIZATION_SECTIONS.map(section => section.id));
 export const isCustomizationCategory = id => categories.has(id);

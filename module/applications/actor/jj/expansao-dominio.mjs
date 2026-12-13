@@ -17,6 +17,7 @@
  *  - Botão direito no botão: vincular técnica (spell) e definir o GIF.
  */
 
+import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { promptAttributeIncrease } from "./mastery-milestones.mjs";
 import { rollModeAtual } from "../../../utils.mjs";
 
@@ -142,7 +143,7 @@ async function _resolverExpansao(actor, combat) {
   await promptAttributeIncrease(actor, {
     amount: 2,
     title: "🌀 Expansão de Domínio — Evolução de Atributo",
-    intro: `Você dominou a <strong>Expansão de Domínio</strong>! Escolha um atributo para receber <strong style="color:#c0a0ff;">+2</strong> (limite de 30).`,
+    intro: `Você dominou a <strong>Expansão de Domínio</strong>! Escolha um atributo para receber <strong style="color:var(--jj2-manga-dialog-accent, #c0a0ff);">+2</strong> (limite de 30).`,
     flavor: `🌀 <strong>${actor.name}</strong>`
   });
 }
@@ -380,10 +381,10 @@ export async function configureExpansaoDominio(actor) {
     .concat(spells.map(s => `<option value="${s.uuid}" ${s.uuid === tecnicaAtual ? "selected" : ""}>${s.name}</option>`))
     .join("");
 
-  const result = await foundry.applications.api.DialogV2.wait({
+  const result = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
     window: { title: "🌀 Configurar Expansão de Domínio" },
     content: `
-      <div style="padding:8px 0; font-size:13px; color:#ccc; line-height:1.6;">
+      <div style="padding:8px 0; font-size:13px; color:var(--jj2-manga-dialog-text, #ccc); line-height:1.6;">
         <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:12px;">
           <label>Técnica vinculada (usada ao expandir):</label>
           <select id="jj-dominio-tecnica" style="width:100%;">${spellOptions}</select>
@@ -439,7 +440,7 @@ export async function configureExpansaoDominio(actor) {
     },
     rejectClose: false,
     close: () => null
-  });
+  }));
 
   if ( !result ) return;
   await actor.update({

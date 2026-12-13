@@ -31,7 +31,7 @@ test("free abilities and count gates do not invent linear prerequisite connectio
   assert.equal(JSON.stringify(cat), before, "Layout must not modify compendium data");
   assert.equal(result.nos.length, 3);
 });
-test("domain expansion with level and external requirements reads horizontally without invented links", () => {
+test("domain expansion aliases draw the actual dependencies without inventing local links to other categories", () => {
   const caminho = "Técnicas de Expansão de Domínio";
   const { cat, porNome } = fixture([
     node("Expansão Especial", caminho, ["Feitiço com Expansão de Domínio Especial"]),
@@ -43,9 +43,11 @@ test("domain expansion with level and external requirements reads horizontally w
   cat.nome = "Domínio e Anti-Domínio";
   porNome.set("Barreira Vazia", { ...node("Barreira Vazia", "Barreiras"), categoria: "Técnicas de Barreira" });
   const result = map.construirMapaCategoria(cat, porNome);
-  assert.equal(new Set(result.nos.map(n => n.y)).size, 1);
-  assert(result.nos.every((n,i) => i === 0 || n.x > result.nos[i-1].x));
-  assert.equal(result.linhas.length, 0);
+  assert.deepEqual(result.linhas.map(({ de, para }) => [de, para]), [
+    ["Domínio Incompleto", "Configurando Expansão"],
+    ["Expansão de Domínio", "Configurando Expansão"],
+    ["Expansão de Domínio", "Modificação de Domínio"]
+  ]);
   assert.deepEqual(result.nos[3].requisitos, ["10º nível de personagem", "Barreira Vazia"]);
 });
 test("dependencies on a horizontal lane still progress to the right of their prerequisite", () => {

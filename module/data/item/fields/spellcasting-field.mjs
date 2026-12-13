@@ -1,4 +1,6 @@
 import { simplifyBonus } from "../../../utils.mjs";
+import Ruleset from "../../../systems/ruleset.mjs";
+import { techniqueDifficulty } from "../../../systems/legacy2-technique-dc.mjs";
 import FormulaField from "../../fields/formula-field.mjs";
 
 const { SchemaField, StringField } = foundry.data.fields;
@@ -58,6 +60,7 @@ export default class SpellcastingField extends SchemaField {
     const attackBonus = ability?.attack.bonus ?? 0;
     this.spellcasting.attack = modProf + attackBonus + (msakBonus === rsakBonus ? msakBonus : 0)
       + actor.conditionRollReduction;
-    this.spellcasting.save = ability?.dc ?? (8 + modProf);
+    this.spellcasting.save = Ruleset.isV2() && ["character", "npc"].includes(actor.type)
+      ? techniqueDifficulty(actor, Ruleset).value : ability?.dc ?? (8 + modProf);
   }
 }
