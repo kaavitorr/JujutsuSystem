@@ -1,4 +1,5 @@
 import ActivitySheet from "./activity-sheet.mjs";
+import { WEAPON_GROUPS } from "../../systems/legacy2-proficiencies.mjs";
 
 /**
  * Sheet for the attack activity.
@@ -64,6 +65,9 @@ export default class AttackSheet extends ActivitySheet {
     ];
 
     context.hasBaseDamage = this.item.system.offersBaseDamage;
+    if (context.jj2Acoes && ["spell", "feat"].includes(this.item.type)) {
+      context.proficiencyGroups = Object.fromEntries(WEAPON_GROUPS.map(group => [group.key, group.label]));
+    }
 
     return context;
   }

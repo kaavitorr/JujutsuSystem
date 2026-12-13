@@ -76,7 +76,7 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
     // Mesmo ator para todas as linhas deste item — calcular uma vez só, não por linha.
     const hasActor = !!item.actor;
     const actorRes = item.actor?.getFlag?.("jujutsu-system", "customResources") ?? [];
-    const noResOptionLabel = hasActor ? "— sem recursos —" : "— item sem personagem —";
+    const noResOptionLabel = hasActor ? "Sem recursos" : "Sem personagem";
 
     rows.forEach(row => {
       // Evitar duplicação
@@ -96,36 +96,42 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
       const rcAmt = Number(rc.amount) > 0 ? rc.amount : "";
       const poolAbbr = pool === "total" ? "T" : "G";
       const resOptions = actorRes.length
-        ? `<option value="">—</option>` + actorRes.map(r =>
+        ? `<option value="">Nenhum</option>` + actorRes.map(r =>
             `<option value="${foundry.utils.escapeHTML(String(r.id))}" ${r.id === rcId ? "selected" : ""}>${foundry.utils.escapeHTML(String(r.name ?? ""))}</option>`
           ).join("")
         : `<option value="">${noResOptionLabel}</option>`;
 
-      // Campo de Custo (PA) — reserva mostra só G/T fechada; nome inteiro no dropdown
+      // A ficha clássica usa a abreviação da reserva.
       const wrapper = document.createElement("div");
       wrapper.className = "jj-pa-cost-field";
       wrapper.innerHTML = `
-        <input type="number" class="jj-pa-amount" value="${amount}" placeholder="PA" min="0"
-               title="Custo em PA" ${amount ? 'disabled' : ''}>
+        <input type="number" class="jj-pa-amount" value="${foundry.utils.escapeHTML(String(amount))}" placeholder="${html.classList.contains("jj2-document") ? "0" : "PA"}" min="0"
+               aria-label="Custo em PA" title="Custo em PA" ${amount ? 'disabled' : ''}>
         <span class="jj-pool-wrap">
-          <select class="jj-pa-pool" title="Reserva de PA" ${amount ? 'disabled' : ''}>
-            <option value="generated" ${pool === "generated" ? "selected" : ""}>⚡ Gerada</option>
-            <option value="total"     ${pool === "total"     ? "selected" : ""}>🔮 Total</option>
+          <select class="jj-pa-pool" aria-label="Reserva de PA" title="Reserva de PA" ${amount ? 'disabled' : ''}>
+            <option value="generated" ${pool === "generated" ? "selected" : ""}>Gerada</option>
+            <option value="total"     ${pool === "total"     ? "selected" : ""}>Total</option>
           </select>
           <span class="jj-pool-abbr">${poolAbbr}</span>
         </span>
-        ${amount ? `<button class="jj-pa-clear" title="Remover custo">✕</button>` : ""}
+        ${amount ? `<button type="button" class="jj-pa-clear" aria-label="Remover custo de PA" title="Remover custo de PA">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M6 18 18 6"/></svg>
+        </button>` : ""}
       `;
 
       // Campo de Recurso customizado (consumido ao usar a atividade)
       const resWrapper = document.createElement("div");
       resWrapper.className = "jj-resource-cost-field";
       resWrapper.innerHTML = `
-        <select class="jj-res-select" title="Recurso consumido ao usar" ${actorRes.length ? "" : "disabled"}>
-          ${resOptions}
-        </select>
-        <input type="number" class="jj-res-amount" value="${rcAmt}" placeholder="Qtd" min="0"
-               title="Quantidade consumida" ${actorRes.length ? "" : "disabled"}>
+        <span class="jj-resource-choice">
+          <select class="jj-res-select" aria-label="Recurso consumido" title="Recurso consumido ao usar" ${actorRes.length ? "" : "disabled"}>
+            ${resOptions}
+          </select>
+          <span class="jj-resource-name" aria-hidden="true"></span>
+        </span>
+        <input type="number" class="jj-res-amount" value="${foundry.utils.escapeHTML(String(rcAmt))}" placeholder="Qtd" min="0"
+               aria-label="Quantidade consumida" title="Quantidade consumida" ${actorRes.length ? "" : "disabled"}>
       `;
 
       const input      = wrapper.querySelector(".jj-pa-amount");
@@ -134,6 +140,11 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
       const clearBtn   = wrapper.querySelector(".jj-pa-clear");
       const resSelect  = resWrapper.querySelector(".jj-res-select");
       const resAmount  = resWrapper.querySelector(".jj-res-amount");
+      const resourceName = resWrapper.querySelector(".jj-resource-name");
+      function showResourceName() {
+        resourceName.textContent = resSelect.selectedOptions[0]?.textContent ?? "";
+      }
+      showResourceName();
 
       // Atualiza a abreviação G/T conforme a reserva escolhida
       select.addEventListener("change", () => {
@@ -176,7 +187,10 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
 
       input.addEventListener("keydown", e => { if ( e.key === "Enter" ) { e.preventDefault(); _saveCost(); } });
       input.addEventListener("blur", _saveCost);
-      resSelect.addEventListener("change", _saveResource);
+      resSelect.addEventListener("change", () => {
+        showResourceName();
+        _saveResource();
+      });
       resAmount.addEventListener("keydown", e => { if ( e.key === "Enter" ) { e.preventDefault(); _saveResource(); } });
       resAmount.addEventListener("blur", _saveResource);
 
@@ -196,8 +210,10 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
       // Inserir dentro de .item-row, antes dos controles (Custo + Recursos)
       const itemRow = row.querySelector(".item-row") ?? row;
       const controls = itemRow.querySelector(".item-controls, .activity-controls, .controls");
-      if ( controls ) { itemRow.insertBefore(wrapper, controls); itemRow.insertBefore(resWrapper, controls); }
-      else { itemRow.appendChild(wrapper); itemRow.appendChild(resWrapper); }
+      const costs = document.createElement("div");
+      costs.className = "jj-activity-costs";
+      costs.append(wrapper, resWrapper);
+      itemRow.insertBefore(costs, controls);
     });
     if ( html.classList.contains("jj2-document") ) paintLegacy2DocumentIcons(html);
   }
@@ -272,125 +288,5 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
     if ( !item?.system?.activities ) return;
     setTimeout(() => _watchForm(form, item), 150);
   }, true);
-
-  // CSS inline (via <style> injetado no head)
-  if ( !document.querySelector("#jj-pa-cost-style") ) {
-    const style = document.createElement("style");
-    style.id = "jj-pa-cost-style";
-    style.textContent = `
-      /* Cabeçalhos "Cargas" (usos limitados nativos) / "Custo" / "Recursos" —
-         3 colunas de cabeçalho pras 3 colunas de conteúdo que a linha pode ter
-         (usos limitados nativos do dnd5e, quando configurados, continuam
-         renderizando ao lado do Custo/Recursos — sem cabeçalho próprio ficariam
-         desalinhados). */
-      .activities-element .items-header .jj-native-uses-header { width: 70px !important; flex: 0 0 70px !important; justify-content: center; }
-      .activities-element .items-header .jj-cost-header { width: 96px !important; flex: 0 0 96px !important; justify-content: center; }
-      .activities-element .items-header .jj-res-header  { width: 132px !important; flex: 0 0 132px !important; justify-content: center; text-align: center; }
-      /* Esconde a coluna de cargas vazia nas linhas (some quando não há usos limitados) */
-      .activities-element .item-detail.item-uses.empty { display: none !important; }
-
-      .jj-pa-cost-field {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        width: 96px;
-        flex: none;
-        box-sizing: border-box;
-      }
-      .jj-resource-cost-field {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        width: 132px;
-        flex: none;
-        box-sizing: border-box;
-      }
-      .jj-pa-amount {
-        width: 38px;
-        height: 22px;
-        padding: 0 4px;
-        font-size: 11px;
-        text-align: center;
-        background: #0e0e18;
-        border: 1px solid #2a2a40;
-        border-radius: 3px;
-        color: #c0a8ff;
-      }
-      .jj-pa-amount:disabled {
-        color: #6060a0;
-        opacity: 0.8;
-      }
-      /* Reserva de PA — fechada mostra só G/T (overlay); nome inteiro só no dropdown */
-      .jj-pool-wrap { position: relative; display: inline-flex; align-items: center; }
-      .jj-pa-pool {
-        appearance: none;
-        -webkit-appearance: none;
-        height: 22px;
-        width: 30px;
-        font-size: 10px;
-        padding: 0 2px;
-        background: #0e0e18;
-        border: 1px solid #2a2a40;
-        border-radius: 3px;
-        color: transparent;
-        cursor: pointer;
-      }
-      .jj-pa-pool option { color: #cfc6ff; background: #0e0e18; }
-      .jj-pa-pool:disabled { opacity: 0.7; cursor: default; }
-      .jj-pool-abbr {
-        position: absolute;
-        left: 5px;
-        top: 50%;
-        transform: translateY(-50%);
-        pointer-events: none;
-        font-size: 11px;
-        font-weight: 700;
-        color: #b9a6ff;
-      }
-      .jj-pool-abbr::after { content: "⌄"; margin-left: 1px; font-size: 9px; color: #6a6a90; }
-
-      /* Recurso customizado consumido ao usar a atividade */
-      .jj-res-select {
-        height: 22px;
-        max-width: 86px;
-        font-size: 10px;
-        padding: 0 2px;
-        background: #0e0e18;
-        border: 1px solid #2a2a40;
-        border-radius: 3px;
-        color: #c8b0ff;
-        cursor: pointer;
-      }
-      .jj-res-select:disabled { opacity: 0.6; cursor: default; }
-      .jj-res-amount {
-        width: 34px;
-        height: 22px;
-        padding: 0 3px;
-        font-size: 11px;
-        text-align: center;
-        background: #0e0e18;
-        border: 1px solid #2a2a40;
-        border-radius: 3px;
-        color: #c8b0ff;
-      }
-      .jj-res-amount:disabled { opacity: 0.6; }
-      .jj-pa-clear {
-        width: 18px;
-        height: 18px;
-        font-size: 9px;
-        background: #1a0808;
-        border: 1px solid #5a1a1a;
-        border-radius: 3px;
-        color: #c05050;
-        cursor: pointer;
-        padding: 0;
-        line-height: 1;
-      }
-      .jj-pa-clear:hover { background: #2a0808; color: #ff6060; }
-    `;
-    document.head.appendChild(style);
-  }
 
 })();

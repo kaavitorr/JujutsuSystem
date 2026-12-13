@@ -167,7 +167,9 @@ export function activationContext(activity, choices = {}) {
   const halfAttackAttribute = Ruleset.isV2() && activity.type === "attack" && !fixedAttack;
   const rawAbilityValue = actor.system.abilities?.[config.ability]?.value ?? 0;
   const abilityValue = fixedAttack ? 0 : data.mod ?? (halfAttackAttribute ? Math.floor(rawAbilityValue / 2) : rawAbilityValue);
-  const skillValue = fixedAttack ? 0 : data.legacyRank ?? (activity.type === "attack" ? Ruleset.bonusArma(actor, activity.item) : 0);
+  const proficiencyGroup = fixedAttack ? undefined : Ruleset.techniqueAttackGroup(activity.item, activity.attack);
+  const skillValue = fixedAttack ? 0 : data.legacyRank
+    ?? (activity.type === "attack" ? Ruleset.bonusArma(actor, activity.item, activity.attack) : 0);
   const nativeBonus = [data.toHit, data.bonus, data.weaponMagic, data.ammoMagic, data.ruleBonus].filter(v => v !== undefined && v !== null && v !== "");
   const bonusLabel = nativeBonus.length ? nativeBonus.join(" + ") : "0";
   const range = activity.range ?? activity.item.system.range;
@@ -210,6 +212,7 @@ export function activationContext(activity, choices = {}) {
     burstLimit, burstMax, burstFormula: `${config.pa * (config.physicalImpulse ? 2 : 1)}d4`, availablePA: integer(energyPayer(actor).system?.energy?.generated),
     burstTitle: config.physicalImpulse ? "Impulso Físico" : "Explosão Ofensiva", burstUnit: config.physicalImpulse ? "PE" : "PA",
     abilityValue, halfAttackAttribute, abilityLabel: CONFIG.DND5E.abilities[config.ability]?.label ?? config.ability, skillValue,
+    proficiencyLabel: proficiencyGroup?.label,
     skillValueLabel: `${skillValue >= 0 ? "+" : "-"}${Math.abs(skillValue)}`, bonusLabel,
     showGestures, gestures: [...GESTURES, ...(!GESTURES.some(([value]) => value === config.gesture) ? [[config.gesture, "Formato nativo da técnica"]] : [])]
       .map(([value, label]) => ({ value, label, selected: value === config.gesture, disabled: value !== config.gesture })),

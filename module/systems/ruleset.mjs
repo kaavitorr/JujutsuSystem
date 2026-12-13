@@ -1,4 +1,4 @@
-import { weaponGroupRank, npcWeaponProficiency, proficienciaPorDefeitos } from "./legacy2-proficiencies.mjs";
+import { WEAPON_GROUPS, weaponGroupRank, npcWeaponProficiency, proficienciaPorDefeitos } from "./legacy2-proficiencies.mjs";
 import { extrasAtributosEstado, npcAttributeDistribution, npcNd, npcProfile, npcProficiencyRank } from "./legacy2-npc-profiles.mjs";
 import { npcClassification } from "./legacy2-npc-classification.mjs";
 import { ESCALA_DANO, linhaEscalaDano, formulaEscalaDano } from "./escala-dano.mjs";
@@ -333,16 +333,18 @@ export default class Ruleset {
     return Math.max(weaponGroupRank(actor?.system?.legacy2?.armas, category), this.npcWeaponRank(actor));
   }
 
-  /**
-   * Rank 0-4 da categoria de arma do item. Técnicas/feitiços (spell) não são
-   * armas: contam como Treinado (0) — sem penalidade de Destreinado.
-   * O override manual (flag "grupo", seletor na ficha da arma) vence o tipo.
-   */
-  static armaRank(actor, item) {
-    // Só ARMAS têm degrau de proficiência (acerto e dano). Técnicas e outros
-    // itens contam como Treinado (0) — sem bônus e sem a penalidade de
-    // Destreinado, que não existe fora de armas.
-    if ( !item || (item.type !== "weapon") ) return 1;
+  /** Cada atividade de ataque da técnica pode usar um grupo diferente. */
+  static techniqueAttackGroup(item, attack) {
+    if (!attack?.proficiencyGroup || !["spell", "feat"].includes(item?.type) || !this.isV2()) return;
+    return WEAPON_GROUPS.find(group => group.key === attack.proficiencyGroup);
+  }
+
+  /** Técnicas sem grupo mantêm o ajuste neutro de Treinado (+0). */
+  static armaRank(actor, item, attack) {
+    if (item?.type !== "weapon") {
+      const group = this.techniqueAttackGroup(item, attack);
+      return group && actor ? this.weaponRank(actor, group.key) : 1;
+    }
     // "" (Automático do seletor) conta como ausente — ||, não ??
     const override = item.getFlag?.("jujutsu-system", "grupo") || null;
     const category = override ?? item.system?.type?.value ?? item.system?.weaponType;
@@ -369,15 +371,15 @@ export default class Ruleset {
    * Bônus de proficiência do ataque com ESTA arma — a propriedade Intuitiva
    * reduz a penalidade de Destreinado de −4 para −2.
    */
-  static bonusArma(actor, item) {
-    const bonus = this.rankBonus(this.armaRank(actor, item));
-    if ( (bonus <= -4) && this.temPropriedade(item, "intu") ) return -2;
+  static bonusArma(actor, item, attack) {
+    const bonus = this.rankBonus(this.armaRank(actor, item, attack));
+    if ( (bonus <= -4) && item.type === "weapon" && this.temPropriedade(item, "intu") ) return -2;
     return bonus;
   }
 
   /** Parte de fórmula do bônus de proficiência da arma (Intuitiva inclusa). */
-  static rankPartArma(actor, item) {
-    const bonus = this.bonusArma(actor, item);
+  static rankPartArma(actor, item, attack) {
+    const bonus = this.bonusArma(actor, item, attack);
     return bonus === 0 ? null : bonus;
   }
 

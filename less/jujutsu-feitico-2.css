@@ -70,7 +70,54 @@
 .jj2-ruptura .jj2-feitico .feitico-tecnica-chip img { width: 30px; height: 32px; object-fit: contain; border: 1px solid #a67bda44; border-radius: 0; }
 .jj2-ruptura .jj2-feitico .feitico-tecnica-chip-name { display: block; max-width: none; color: var(--jj2-paper); font: 700 13px/1.2 JJ2Condensed,sans-serif; overflow-wrap: anywhere; white-space: normal; }
 .jj2-ruptura .jj2-feitico .jj2-feitico-technique-title small { color: var(--jj2-muted); font-size: 10px; }
+.jj2-ruptura .jj2-feitico .jj2-feitico-technique-title {
+  min-width: 0;
+  & .jj2-tech-heading, & .jj2-tech-tags, & .jj2-tech-costs { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; }
+  & .jj2-tech-heading { gap: 2px 7px; }
+  & .jj2-tech-heading small { white-space: nowrap; }
+  & .jj2-tech-tags {
+    margin-block-start: 4px;
+    font: 700 11px/1.2 JJ2Condensed,sans-serif;
+    color: var(--jj2-muted);
+    overflow-wrap: anywhere;
+  }
+  & .jj2-tech-tags span {
+    max-width: 100%;
+    padding: 2px 5px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    background: color-mix(in srgb, currentColor 6%, var(--jj2-manga-field,#100d17));
+  }
+  & .jj2-tech-tags strong { flex-basis: 100%; color: var(--jj2-paper); }
+  & .jj2-tech-tags + .jj2-tech-tags { padding-top: 4px; border-top: 1px solid var(--jj2-manga-line,#443451); }
+  & .jj2-tech-actions { color: var(--jj2-gold); }
+  & .jj2-tech-pa { color: color-mix(in srgb, var(--jj2-purple) 65%, var(--jj2-paper)); }
+  & .jj2-tech-reaction, & .jj2-tech-requirement { color: var(--jj2-paper); }
+}
 .jj2-ruptura .jj2-feitico .feitico-tecnica-chip-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 4px; margin: 0; }
 .jj2-ruptura .jj2-feitico .jj2-feitico-lock { color: #e798a2; }
 .jj2-ruptura .jj2-feitico .jj2-feitico-lock svg { width: 14px; height: 14px; }
 .jj2-ruptura .jj2-feitico .feitico-drop-zone.drag-hover { border-color: var(--jj2-gold); background-color: #efbf510c; box-shadow: inset 0 0 0 1px #efbf5155; }
+
+.jj2-ruptura .jj2-feitico :is(.jj2-vows,[data-feitico-slot="inerente"]) {
+  & .feitico-slot-label-row { flex-wrap: wrap; }
+  & .feitico-slot-label { flex: 1 1 auto; }
+  & .feitico-manif-create-btn {
+    width: auto; flex: none; min-height: 27px; margin: 0; padding: 4px 8px;
+    font: 700 13px/1.2 JJ2Condensed,sans-serif;
+  }
+  & .feitico-tecnicas-row { border: 0; padding: 0; }
+  & .jj2-vow-count { color: var(--jj2-gold); font: 700 13px/1.2 JJ2Condensed,sans-serif; }
+  & .jj2-vow-hint { color: var(--jj2-muted); margin: 0; font-size: 12px; }
+  & .jj2-vow {
+    display: grid; gap: 5px; padding: 8px; overflow-wrap: anywhere;
+    background: var(--jj2-manga-field,#100d17); border-inline-start: 2px solid var(--jj2-purple);
+    font-size: 13px; line-height: 1.35;
+  }
+  & .jj2-vow.is-prepared { border-inline-start-color: var(--jj2-gold); }
+  & .jj2-vow-header { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  & .jj2-vow-header strong { flex: 1 1 110px; color: var(--jj2-paper); font: 700 16px/1.15 JJ2Condensed,sans-serif; }
+  & .jj2-vow-header [aria-pressed="true"] { color: var(--jj2-gold); border-color: currentColor; }
+  & .jj2-vow-header button:disabled { opacity: .5; }
+  & .jj2-vow-description { min-width: 0; overflow: auto; }
+  & .jj2-vow-description p { margin-block: 2px; }
+}

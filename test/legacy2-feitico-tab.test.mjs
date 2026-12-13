@@ -49,7 +49,8 @@ test("restored tab uses saved manifestations, linked techniques and level requir
   const sheet = new CharacterSheet(actor([spell("manifestation", { slot: "m1", requirements: [{ level: 5 }] }), spell("technique", { parent: "m1" }, 2), spell("auxiliary", { parent: "m1" }, 0)]));
   const { feitico } = await sheet._prepareFeiticoContext({}, {});
   assert.equal(feitico.name, "Ilimitado");
-  assert.equal(feitico.slots.length, 4);
+  assert.equal(feitico.slots.length, 5);
+  assert.equal(feitico.slots.at(-1).id, "inerente");
   const slot = feitico.slots.find(s => s.id === "m1");
   assert.equal(slot.manifestacao.id, "manifestation");
   assert.deepEqual(slot.tecnicasGrau.map(t => t.id), ["technique"]);

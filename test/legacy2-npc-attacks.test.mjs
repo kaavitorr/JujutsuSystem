@@ -85,6 +85,43 @@ test("default player and NPC weapons use their principal attribute, halve odd va
   assert.equal(actor.system.abilities.wis.value,11,"full attributes remain available to damage and other rolls");
  }
 });
+test("each technique attack uses the selected weapon group once in the preview and the roll", () => {
+  const { actor, attack } = fixture("character");
+  actor.system.legacy2.armas = { simpleM: 0, martialM: 1, martialR: 2, improv: 3, natural: 4 };
+  attack.item.type = "spell";
+  attack.attack.flat = false;
+  for (const [group, label, bonus] of [
+    ["simpleM", "Leve", -4], ["martialM", "Pesada", 0], ["simpleR", "Projétil", 1],
+    ["improv", "Desarmado", 2], ["natural", "Natural", 3], ["", undefined, 0], ["unknown", undefined, 0]
+  ]) {
+    attack.attack.proficiencyGroup = group;
+    const roll = attack.getAttackData({ ability: "str" });
+    assert.equal(roll.data.legacyRank ?? 0, bonus);
+    assert.equal(roll.parts.filter(part => part === "@legacyRank").length, bonus ? 1 : 0);
+    assert.equal(roll.data.mod, 6);
+    const view = activationContext(attack, { ability: "str" });
+    assert.equal(view.skillValue, bonus);
+    assert.equal(view.proficiencyLabel, label);
+  }
+  attack.attack.proficiencyGroup = "natural";
+  attack.attack.flat = true;
+  assert.equal(activationContext(attack).skillValue, 0);
+  assert.ok(!attack.getAttackData().parts.includes("@legacyRank"));
+});
+
+test("NPC technique proficiency follows ND and respects higher assigned ranks", () => {
+  const { actor, attack } = fixture();
+  attack.item.type = "spell";
+  attack.attack.proficiencyGroup = "simpleM";
+  actor.system.legacy2.nd = "11";
+  assert.equal(attack.getAttackData().data.legacyRank, 2);
+  actor.system.legacy2.armas.simpleM = 4;
+  assert.equal(attack.getAttackData().data.legacyRank, 3);
+  assert.equal(activationContext(attack).skillValue, 3);
+  attack.item.type = "weapon";
+  assert.equal(attack.getAttackData().data.legacyRank, 2);
+});
+
 test("spell and feat attacks match weapon attacks on odd principal scores and net advantage",()=>{
  CONFIG.DND5E.abilities.wis={label:"Sabedoria"};
  for(const [type,itemType] of [["character","spell"],["npc","feat"]]){

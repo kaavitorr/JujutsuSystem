@@ -30,7 +30,24 @@
   {{#*inline "jj2FeiticoTechnique"}}
   <div class="feitico-tecnica-chip {{#if blocked}}blocked{{/if}}" data-item-id="{{id}}" draggable="true" {{#if blocked}}data-tooltip="A manifestação não atende aos requisitos de nível"{{/if}}>
     <img src="{{img}}" alt="{{name}}">
-    <div class="jj2-feitico-technique-title"><span class="feitico-tecnica-chip-name">{{name}}</span><small>{{#if grau}}Grau {{grau}}{{else}}Auxiliar{{/if}}</small></div>
+    <div class="jj2-feitico-technique-title">
+      <div class="jj2-tech-heading">
+        <span class="feitico-tecnica-chip-name">{{name}}</span>
+        <small>{{#if grau}}Grau {{grau}}{{else}}Auxiliar{{/if}}</small>
+      </div>
+      {{#each tags as |tag|}}
+      <div class="jj2-tech-tags">
+        {{#if tag.name}}<strong>{{tag.name}}</strong>{{/if}}
+        {{#if tag.condition}}<span class="jj2-tech-requirement" title="Requisito">{{tag.condition}}</span>
+        {{else}}{{#unless (or ../blocked tag.reaction)}}<span>Sem requisito</span>{{/unless}}{{/if}}
+        {{#if tag.reaction}}<span class="jj2-tech-reaction">{{tag.reaction}}</span>{{/if}}
+        <div class="jj2-tech-costs">
+          <span class="jj2-tech-actions">{{tag.actions}}</span>
+          <span class="jj2-tech-pa" title="Custo base de energia">{{tag.energy}}</span>
+        </div>
+      </div>
+      {{/each}}
+    </div>
     {{#if blocked}}<span class="jj2-feitico-lock" aria-label="Bloqueada">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="lock"}}</span>{{/if}}
     <div class="feitico-tecnica-chip-actions">
       <button type="button" data-action="feitico-roll" data-item-id="{{id}}" data-tooltip="Usar técnica" aria-label="Usar técnica">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dice"}}</button>
@@ -42,12 +59,40 @@
 
   <div class="feitico-slots">
     {{#each feitico.slots as |slot|}}
+    {{#if slot.techniquesOnly}}
+    <article class="feitico-slot-card jj2-vows">
+      <header class="feitico-slot-label-row">
+        <h3 class="feitico-slot-label">Manipulação de Feitiço</h3>
+        <span class="jj2-vow-count">{{@root.feitico.manipulacoes.ativas}} / {{@root.feitico.manipulacoes.limite}} preparados</span>
+        <button type="button" class="feitico-manif-create-btn" data-action="manip-create">Novo voto</button>
+      </header>
+      <p class="jj2-vow-hint">Com Manipulação Rápida, prepare até dois votos ao final de cada descanso longo.</p>
+      {{#each @root.feitico.manipulacoes.lista as |voto|}}
+      <div class="jj2-vow {{#if voto.ativa}}is-prepared{{/if}}">
+        <div class="jj2-vow-header">
+          <strong>{{voto.nome}}</strong>
+          <button type="button" class="feitico-manif-create-btn" data-action="manip-toggle" data-id="{{voto.id}}"
+            aria-pressed="{{#if voto.ativa}}true{{else}}false{{/if}}" {{#if voto.bloqueada}}disabled{{/if}}>{{#if voto.ativa}}Preparado{{else}}Preparar{{/if}}</button>
+          <button type="button" class="feitico-manif-create-btn" data-action="manip-chat" data-id="{{voto.id}}" data-tooltip="Enviar para o chat">Chat</button>
+          <button type="button" class="feitico-action" data-action="manip-edit" data-id="{{voto.id}}" aria-label="Editar voto" data-tooltip="Editar voto">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="edit"}}</button>
+        </div>
+        {{#if voto.desc}}<div class="jj2-vow-description">{{{voto.desc}}}</div>{{/if}}
+        {{#if voto.requisito}}<div><b>Requisito</b> · {{voto.requisito}}</div>{{/if}}
+        {{#if voto.duracao}}<div><b>Duração</b> · {{voto.duracao}}</div>{{/if}}
+      </div>
+      {{/each}}
+    </article>
+    {{/if}}
     <article class="feitico-slot-card {{#if slot.blocked}}blocked{{/if}} {{#if (or slot.manifestacao slot.hasTecnicas)}}is-filled{{/if}}" data-feitico-slot="{{slot.id}}">
       <header class="feitico-slot-label-row">
-        <h3 class="feitico-slot-label">{{slot.label}}</h3>
+        <h3 class="feitico-slot-label">{{#if slot.techniquesOnly}}{{localize slot.label}}{{else}}{{slot.label}}{{/if}}</h3>
+        {{#if slot.techniquesOnly}}
+        <button type="button" class="feitico-manif-create-btn" data-action="feitico-create-tecnica" data-slot="{{slot.id}}">{{localize "JUJUTSU.Feitico.Inherent.Create"}}</button>
+        {{/if}}
         {{#if slot.blocked}}<span class="feitico-blocked-badge" data-tooltip="{{slot.blockedReason}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="lock"}}<span>Bloqueada</span></span>{{/if}}
       </header>
 
+      {{#unless slot.techniquesOnly}}
       {{#if slot.manifestacao}}
       <div class="feitico-manif-row {{#if slot.manifestacao.blocked}}blocked{{/if}}" data-item-id="{{slot.manifestacao.id}}" draggable="true" data-action="feitico-display-card" data-tooltip="{{#if slot.blocked}}{{slot.blockedReason}}{{else}}Enviar para o chat{{/if}}">
         <div class="feitico-manif-portrait {{#if @root.feitico.isEditMode}}is-editable{{/if}}" {{#if @root.feitico.isEditMode}}data-action="feitico-change-image" data-item-id="{{slot.manifestacao.id}}" data-tooltip="Trocar imagem"{{/if}}>
@@ -80,14 +125,17 @@
       </div>
       {{/if}}
 
+      {{/unless}}
       <div class="feitico-tecnicas-row feitico-tecnicas-split feitico-drop-zone" data-feitico-drop="tecnica">
+        {{#unless slot.techniquesOnly}}
         <div class="jj2-feitico-techniques-heading"><span class="feitico-tecnicas-label">{{slot.tecnicasLabel}}</span><button type="button" class="feitico-tecnica-add-chip" data-action="feitico-create-tecnica" data-slot="{{slot.id}}" data-tooltip="Criar técnica" aria-label="Criar técnica">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}</button></div>
+        {{/unless}}
         {{#if slot.hasTecnicas}}
         <div class="feitico-tecnicas-cols">
           <div class="feitico-tecnicas-col feitico-tecnicas-col-grau">{{#each slot.tecnicasGrau}}{{> jj2FeiticoTechnique}}{{/each}}</div>
           {{#if slot.tecnicasAux}}<div class="feitico-tecnicas-col feitico-tecnicas-col-aux">{{#each slot.tecnicasAux}}{{> jj2FeiticoTechnique}}{{/each}}</div>{{/if}}
         </div>
-        {{else}}<span class="feitico-tecnicas-empty-hint">Arraste uma técnica ou use o botão + para criar.</span>{{/if}}
+        {{else}}<span class="feitico-tecnicas-empty-hint">{{#if slot.techniquesOnly}}{{localize "JUJUTSU.Feitico.Inherent.Empty"}}{{else}}Arraste uma técnica ou use o botão + para criar.{{/if}}</span>{{/if}}
       </div>
     </article>
     {{/each}}

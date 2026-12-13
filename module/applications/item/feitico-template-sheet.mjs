@@ -1,6 +1,5 @@
 import ItemSheet5e from "./item-sheet.mjs";
 import { ensureFeiticoPack } from "../../data/item/feitico-template.mjs";
-import Ruleset from "../../systems/ruleset.mjs";
 import { INHERENT_FEITICO_SLOT } from "../../systems/feitico-inerente.mjs";
 import { setFeiticoAssociation } from "../../systems/feitico-associations.mjs";
 import { withMangaDialog } from "../shared/manga-dialog-theme.mjs";
@@ -86,10 +85,7 @@ export default class FeiticoTemplateSheet extends ItemSheet5e {
 
     const items = Array.from(await this.item.system.contents);
 
-    const definitions = [...SLOTS];
-    if (!Ruleset.isV2() || items.some(item => item.getFlag("jujutsu-system", "feitico.parent") === INHERENT_FEITICO_SLOT.id)) {
-      definitions.push(INHERENT_FEITICO_SLOT);
-    }
+    const definitions = [...SLOTS, INHERENT_FEITICO_SLOT];
     const slots = definitions.map(def => {
       const manifestacao = items.find(i => i.getFlag("jujutsu-system", "feitico.slot") === def.id) ?? null;
       const tecnicas = items

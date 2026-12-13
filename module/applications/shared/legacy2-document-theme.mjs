@@ -73,13 +73,6 @@ export function paintLegacy2DocumentIcons(element) {
   for (const header of element.querySelectorAll(".item-descriptions .description.collapsible > .header")) {
     if (!header.querySelector(".jj2-description-chevron")) header.prepend(icon(element.ownerDocument, "down", "jj2-description-chevron"));
   }
-  for (const button of element.querySelectorAll(".jj-pa-clear")) {
-    if (!button.querySelector("svg")) for (const node of [...button.childNodes].filter(node => node.nodeType === 3)) replace(element, node, "close");
-  }
-  for (const option of element.querySelectorAll(".jj-pa-pool option")) {
-    const label = option.value === "generated" ? "Gerada" : option.value === "total" ? "Total" : null;
-    if (label && option.textContent !== label) option.textContent = label;
-  }
 }
 
 export function mountLegacy2DocumentTheme(element, kind, { enabled = true, itemType } = {}) {

@@ -5,8 +5,10 @@ import Ruleset from "../module/systems/ruleset.mjs";
 import { NPC2_TABS, configureNpc2Parts } from "../module/applications/actor/jj/legacy2-npc-sheet.mjs";
 import { INHERENT_FEITICO_SLOT } from "../module/systems/feitico-inerente.mjs";
 let version = "2.0";
+const translations = lang => JSON.parse(readFileSync(new URL(`../lang/${lang}.json`, import.meta.url), "utf8").replace(/^\uFEFF/, ""));
+const pt = translations("pt-br");
 globalThis.game = { settings: { get: () => version }, user: { isGM: true },
-  i18n: { localize: key => ({ "JUJUTSU.Feitico.Inherent.New": "Novo Feitiço Inerente" })[key] ?? key } };
+  i18n: { localize: key => getProperty(pt, key) ?? key } };
 globalThis.CONFIG = { DND5E: { spellSchools: {} } };
 const getProperty = (object, key) => key.split(".").reduce((v, k) => v?.[k], object);
 const setProperty = (object, key, value) => { const keys = key.split("."), last = keys.pop(); let target = object; for (const part of keys) target = target[part] ??= {}; target[last] = value; };
@@ -193,7 +195,7 @@ test("the inherent create action opens a genuine at-will spell and respects shee
   const target = { dataset: { action: "feitico-create-tecnica", slot: "inerente" } };
   await sheet._onClickAction({}, target);
   assert.equal(data.type, "spell");
-  assert.equal(data.name, "Novo Feitiço Inerente");
+  assert.equal(data.name, "Nova Técnica Inerente");
   assert.equal(data.system.method, "atwill");
   assert.equal(data.flags["jujutsu-system"].feitico.parent, "inerente");
   assert.equal(opened, 1);
@@ -202,14 +204,83 @@ test("the inherent create action opens a genuine at-will spell and respects shee
   assert.equal(creations, 1);
 });
 
-test("a 1.0 inherent technique remains accessible in the ordinary spellbook after switching to 2.0", async () => {
+test("the inherent section and create button stay in Portuguese with Foundry's fallback locale", () => {
+  for (const locale of [pt, translations("en")]) {
+    const labels = locale.JUJUTSU.Feitico.Inherent;
+    assert.equal(labels.Label, "Técnica Inerente");
+    assert.equal(labels.Create, "Criar Técnica Inerente");
+  }
+});
+
+test("2.0 NPC cards group equivalent reactions and respect the manifestation lock without a level tag", async () => {
+  const technique = spell("Transporte Rápido", { parent: "m1" }, 0);
+  const consumption = { targets: [{ type: "attribute", target: "energy.generated", value: "2" }] };
+  technique.system.activation = { value: 1, condition: "Fenda Espacial" };
+  technique.system.activities = new Map([
+    ["normal", { consumption }],
+    ["reaction", { activation: { type: "reaction", condition: "Fenda Espacial · Reação" }, consumption }],
+    ["hidden", { activation: { value: 6 }, isHidden: true }]
+  ]);
+  const { sheet } = fixture([spell("manifestation", { slot: "m1", requirements: [{ level: 1 }, { level: 9 }] }), technique]);
+  const { feitico } = await sheet._prepareFeiticoContext({});
+  const card = feitico.slots.find(s => s.id === "m1").tecnicas[0];
+  assert.equal(card.blocked, true);
+  assert.equal("minLevel" in card, false);
+  assert.deepEqual(card.tags, [{ name: "", condition: "Fenda Espacial", reaction: "Reação opcional", actions: "1 ação", energy: "2 PA" }]);
+});
+
+test("2.0 player cards distinguish paid and free activities, reserve costs and formulas", async () => {
+  const technique = spell("Marca", { parent: "inerente" });
+  technique.system.activities = {
+    activate: { name: "Ativar", activation: { value: 3 }, consumption: { targets: [
+      { type: "attribute", target: "energy.total", value: "5" }, { type: "itemUses", target: "", value: "1" }
+    ] } },
+    redirect: { name: "Redirecionar", activation: { value: 0, condition: "Enquanto estiver ativa" } },
+    extra: { name: "Ampliar", activation: { value: 2 }, consumption: { targets: [{ target: "energy.generated", value: "@prof" }] } }
+  };
+  const { sheet } = playerFixture([technique]);
+  version = "2.0";
+  const { feitico } = await sheet._prepareFeiticoContext({});
+  const card = feitico.slots.at(-1).tecnicas[0];
+  assert.equal(card.blocked, false);
+  assert.deepEqual(card.tags, [
+    { name: "Ativar", condition: "", reaction: "", actions: "3 ações", energy: "5 PA (reserva)" },
+    { name: "Redirecionar", condition: "Enquanto estiver ativa", reaction: "", actions: "0 ações", energy: "0 PA" },
+    { name: "Ampliar", condition: "", reaction: "", actions: "2 ações", energy: "@prof PA" }
+  ]);
+});
+
+test("2.0 keeps inherent techniques in the last dedicated section without duplicating them in the spellbook", async () => {
   const inherent = spell("inherent", { parent: "inerente" });
   const ordinary = spell("ordinary", { parent: "m1" });
   const { sheet } = playerFixture([inherent, ordinary]);
   version = "2.0";
   const { feitico } = await sheet._prepareFeiticoContext({});
-  assert(!feitico.slots.some(slot => slot.id === "inerente"));
-  assert.deepEqual(sheet._prepareSpellbook({ itemCategories: { spells: [inherent, ordinary] } }).map(item => item.id), ["inherent"]);
+  assert.equal(feitico.slots.at(-1).id, "inerente");
+  assert.equal(feitico.slots.at(-1).tecnicas[0].id, "inherent");
+  assert.deepEqual(sheet._prepareSpellbook({ itemCategories: { spells: [inherent, ordinary] } }), []);
+  const npc = fixture([inherent]);
+  const ctx = await npc.sheet._prepareFeiticoContext({});
+  assert.equal(ctx.feitico.slots.at(-1).tecnicas[0].id, "inherent");
+});
+
+test("Manipulação Rápida allows multiple vows but only two prepared regardless of proficiency", async () => {
+  const { actor, sheet } = fixture();
+  actor.system.attributes.prof = 5;
+  let votes = ["a","b","c"].map(id => ({ id, nome: id, ativa: false }));
+  actor.getFlag = (_, key) => key === "feiticoManipulacoes" ? votes : undefined;
+  actor.setFlag = (_, key, value) => { assert.equal(key, "feiticoManipulacoes"); votes = value; };
+  const toggle = id => sheet._onClickAction({}, { dataset: { action: "manip-toggle", id } });
+  for (const id of ["a","b","c"]) await toggle(id);
+  const { feitico } = await sheet._prepareFeiticoContext({});
+  assert.equal(feitico.manipulacoes.ativas, 2);
+  assert.equal(feitico.manipulacoes.lista[2].bloqueada, true);
+  await toggle("a");
+  await toggle("c");
+  assert.deepEqual(votes.filter(v => v.ativa).map(v => v.id), ["b","c"]);
+  actor.isOwner = false;
+  await toggle("c");
+  assert.equal(votes[2].ativa, true);
 });
 
 test("installing a spell mold restores inherent techniques into their section with their activities and effects", async () => {
@@ -246,6 +317,9 @@ test("the mold editor exposes inherent techniques in 1.0 and keeps existing inhe
   const sheet = new MoldSheet();
   for (const rules of ["1.0", "2.0"]) {
     version = rules;
+    sheet.item = { system: { contents: [] } };
+    const empty = await sheet._prepareFeiticoContext({ tabs: { feitico: {} } });
+    assert.equal(empty.feitico.slots.at(-1).id, "inerente");
     sheet.item = { system: { contents: [spell("inherent", { parent: "inerente" })] } };
     const { feitico } = await sheet._prepareFeiticoContext({ tabs: { feitico: {} } });
     assert.equal(feitico.slots.at(-1).id, "inerente");

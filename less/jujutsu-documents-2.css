@@ -231,34 +231,251 @@
 .application.jj2-document.jj2-item-sheet .activities-element .activity-controls button { display: grid; place-items: center; width: 22px; height: 23px; min-height: 0; padding: 3px; border: 1px solid #ffffff1a; background: #100d17; border-radius: 0; color: var(--jj2-purple); }
 .application.jj2-document.jj2-item-sheet .activities-element .activity-controls button:hover { border-color: var(--jj2-purple); color: var(--jj2-paper); }
 .application.jj2-document.jj2-item-sheet .activities-element .item-row > .item-uses { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
-.application.jj2-document.jj2-item-sheet .activities-element :is(.jj-pa-cost-field, .jj-resource-cost-field) { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 4px; width: 100%; min-width: 0; padding-top: 5px; border-top: 1px solid #ffffff12; }
-.application.jj2-document.jj2-item-sheet .activities-element .jj-pa-cost-field { grid-column: 1; grid-row: 2; }
-.application.jj2-document.jj2-item-sheet .activities-element .jj-resource-cost-field { grid-column: 2; grid-row: 2; }
-.application.jj2-document.jj2-item-sheet :is(.jj-pa-cost-field, .jj-resource-cost-field)::before { display: block; flex: 0 0 auto; color: var(--jj2-muted); font: 700 9px/1 JJ2Condensed, sans-serif; }
-.application.jj2-document.jj2-item-sheet .jj-pa-cost-field::before { content: 'PA'; }
-.application.jj2-document.jj2-item-sheet .jj-resource-cost-field::before { content: 'Recurso'; }
-.application.jj2-document.jj2-item-sheet .activities-element :is(.jj-pa-amount, .jj-res-amount, .jj-pa-pool, .jj-res-select) { height: 24px; min-height: 24px; padding: 1px 3px; border-radius: 0; border-color: #a67bda44; font-size: 10px; }
-.application.jj2-document.jj2-item-sheet .activities-element .jj-pa-amount { flex: 0 0 34px; width: 34px; }
-.application.jj2-document.jj2-item-sheet .activities-element .jj-res-amount { flex: 0 0 30px; width: 30px; }
-.application.jj2-document.jj2-item-sheet .jj-resource-cost-field .jj-res-select { flex: 1; width: auto; max-width: none; min-width: 0; }
-.application.jj2-document.jj2-item-sheet .jj-pa-pool { color: transparent; padding: 0; }
-.application.jj2-document.jj2-item-sheet .jj-pool-abbr { color: var(--jj2-purple); }
-.application.jj2-document.jj2-item-sheet .jj-pa-clear { display: grid; place-items: center; width: 24px; height: 27px; padding: 3px; border-radius: 0; background: #e4776810; border-color: #e4776866; color: #e47768; }
-.application.jj2-document.jj2-item-sheet .jj-pa-clear svg { width: 13px; height: 13px; }
-/* The PA group stays left; the resource group shares the right edge of the header controls. */
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 6px 8px; padding: 6px 8px; }
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row > .activity-controls { position: static; inset: auto; justify-self: end; display: flex; align-items: center; justify-content: flex-end; width: auto; min-width: 0; height: 26px; padding: 0; margin: 0; gap: 4px; }
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .activity-controls > button { position: static; inset: auto; box-sizing: border-box; display: grid; place-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; min-height: 24px; padding: 3px; margin: 0; line-height: 1; }
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .activity-controls > button svg { display: block; width: 14px; height: 14px; margin: 0; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row > :is(.jj-pa-cost-field, .jj-resource-cost-field) { box-sizing: border-box; display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; justify-content: stretch; width: 100%; min-width: 0; min-height: 38px; gap: 6px; padding: 6px 7px; margin: 0; border: 1px solid #a67bda33; background: #100d1780; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row > .jj-pa-cost-field { justify-self: start; width: min(100%, 180px); grid-template-columns: 18px minmax(0, 1fr) 32px; gap: 8px; padding: 6px 8px; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row > .jj-pa-cost-field:has(.jj-pa-clear) { grid-template-columns: 18px minmax(0, 1fr) 32px 24px; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .item-row > .jj-resource-cost-field { justify-self: end; width: min(100%, 176px); }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element :is(.jj-pa-cost-field, .jj-resource-cost-field)::before { align-self: center; min-width: 0; margin: 0; color: var(--jj2-purple); font: 700 9px/1 JJ2Condensed, sans-serif; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element :is(.jj-pa-amount, .jj-res-select, .jj-res-amount, .jj-pa-pool, .jj-pa-clear) { box-sizing: border-box; width: 100%; min-width: 0; max-width: none; height: 24px; min-height: 24px; margin: 0; padding: 1px 3px; border-radius: 0; font-size: 11px; line-height: 22px; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element :is(.jj-pa-amount, .jj-res-amount) { text-align: center; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .jj-pool-wrap { position: relative; display: block; min-width: 0; width: 32px; height: 24px; margin: 0; }
-.application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet .activities-element .jj-pa-clear { display: grid; place-items: center; padding: 3px; line-height: 1; }
+.activities-element .item-detail.item-uses.empty { display: none !important; }
+
+/* Somente a ficha clássica reserva colunas fixas para os custos. */
+.activities-element:not(.jj2-item-sheet *) {
+  & .items-header .jj-native-uses-header { width: 70px !important; flex: 0 0 70px !important; justify-content: center; }
+  & .items-header .jj-cost-header { width: 96px !important; flex: 0 0 96px !important; justify-content: center; }
+  & .items-header .jj-res-header  { width: 132px !important; flex: 0 0 132px !important; justify-content: center; text-align: center; }
+  .jj-activity-costs, .jj-resource-choice { display: contents; }
+  .jj-resource-name { display: none; }
+  .jj-pa-cost-field {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 96px;
+    flex: none;
+    box-sizing: border-box;
+  }
+  .jj-resource-cost-field {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 132px;
+    flex: none;
+    box-sizing: border-box;
+  }
+  .jj-pa-amount {
+    width: 38px;
+    height: 22px;
+    padding: 0 4px;
+    font-size: 11px;
+    text-align: center;
+    background: #0e0e18;
+    border: 1px solid #2a2a40;
+    border-radius: 3px;
+    color: #c0a8ff;
+  }
+  .jj-pa-amount:disabled {
+    color: #6060a0;
+    opacity: 0.8;
+  }
+  /* Reserva de PA — fechada mostra só G/T (overlay); nome inteiro só no dropdown */
+  .jj-pool-wrap { position: relative; display: inline-flex; align-items: center; }
+  .jj-pa-pool {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 22px;
+    width: 30px;
+    font-size: 10px;
+    padding: 0 2px;
+    background: #0e0e18;
+    border: 1px solid #2a2a40;
+    border-radius: 3px;
+    color: transparent;
+    cursor: pointer;
+  }
+  .jj-pa-pool option { color: #cfc6ff; background: #0e0e18; }
+  .jj-pa-pool:disabled { opacity: 0.7; cursor: default; }
+  .jj-pool-abbr {
+    position: absolute;
+    left: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b9a6ff;
+  }
+  .jj-pool-abbr::after { content: "⌄"; margin-left: 1px; font-size: 9px; color: #6a6a90; }
+
+  /* Recurso customizado consumido ao usar a atividade */
+  .jj-res-select {
+    height: 22px;
+    max-width: 86px;
+    font-size: 10px;
+    padding: 0 2px;
+    background: #0e0e18;
+    border: 1px solid #2a2a40;
+    border-radius: 3px;
+    color: #c8b0ff;
+    cursor: pointer;
+  }
+  .jj-res-select:disabled { opacity: 0.6; cursor: default; }
+  .jj-res-amount {
+    width: 34px;
+    height: 22px;
+    padding: 0 3px;
+    font-size: 11px;
+    text-align: center;
+    background: #0e0e18;
+    border: 1px solid #2a2a40;
+    border-radius: 3px;
+    color: #c8b0ff;
+  }
+  .jj-res-amount:disabled { opacity: 0.6; }
+  .jj-pa-clear {
+    display: grid;
+    place-items: center;
+    flex: 0 0 18px;
+    min-height: 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 9px;
+    background: #1a0808;
+    border: 1px solid #5a1a1a;
+    border-radius: 3px;
+    color: #c05050;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+  }
+  .jj-pa-clear:hover { background: #2a0808; color: #ff6060; }
+}
+
+/* Custos da atividade: uma linha independente das colunas do título e dos controles. */
+.application.jj2-document.jj2-item-sheet .activities-element .item-row > .jj-activity-costs {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--jj2-manga-line, #a67bda33);
+  background: var(--jj2-raised, #100d1780);
+  font: 400 12px/1.2 JJ2Condensed, sans-serif;
+
+  & > :is(.jj-pa-cost-field, .jj-resource-cost-field) {
+    display: grid;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+  }
+  & > .jj-pa-cost-field {
+    flex: 0 0 auto;
+    grid-template-columns: auto 38px 76px 24px;
+  }
+  & > .jj-pa-cost-field:not(:has(.jj-pa-clear)) .jj-pool-wrap { grid-column: 3 / -1; }
+  & > .jj-resource-cost-field {
+    flex: 1 1 168px;
+    grid-template-columns: auto minmax(0, 1fr) 38px;
+  }
+  & > .jj-pa-cost-field::before { content: "PA"; }
+  & > .jj-resource-cost-field::before { content: "Recurso"; }
+  & > div::before {
+    color: var(--jj2-purple);
+    font: 700 11px/1.2 JJ2Condensed, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  & :is(input, select, button, .jj-resource-choice) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+    padding: 0 5px;
+    border: 1px solid var(--jj2-manga-border, #a67bda55);
+    border-radius: 2px;
+    background: var(--jj2-manga-field, #0f0d16);
+    color: var(--jj2-paper);
+    font: inherit;
+    box-shadow: none;
+  }
+  & input {
+    appearance: textfield;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  & input::-webkit-inner-spin-button { appearance: none; }
+  & input:disabled, & .jj-pa-pool:disabled { opacity: 1; }
+  & input::placeholder { color: var(--jj2-muted); font-weight: 400; }
+  & .jj-pool-wrap { display: block; width: 100%; }
+  & .jj-pool-abbr { display: none; }
+  & .jj-pa-pool { appearance: auto; }
+  & .jj-resource-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: auto;
+    padding: 3px 20px 3px 6px;
+  }
+  & .jj-resource-name { display: block; overflow-wrap: anywhere; }
+  & .jj-resource-choice:has(:disabled) { color: var(--jj2-muted); }
+  & .jj-resource-choice::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: calc(50% - 4px);
+    width: 5px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+  & .jj-res-select {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+  }
+  & .jj-resource-choice:focus-within {
+    outline: 1px solid var(--jj2-purple);
+  }
+  & .jj-pa-clear {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    padding: 0;
+    color: var(--jj2-muted);
+    background: transparent;
+    border-color: transparent;
+    line-height: 1;
+  }
+  & .jj-pa-clear svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    pointer-events: none;
+  }
+  & .jj-pa-clear:is(:hover, :focus-visible) {
+    color: var(--jj2-paper);
+    border-color: var(--jj2-purple);
+    background: var(--jj2-manga-hover, #a67bda30);
+  }
+}
 .jj2-document .create-child { color: var(--jj2-ink); background: var(--jj2-gold); border-color: var(--jj2-gold); border-radius: 0; box-shadow: 2px 2px 0 #08080b; }
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet.tab-activities .window-content > .create-child { position: relative; inset: auto; display: grid; place-items: center; align-self: flex-end; flex: none; box-sizing: border-box; width: 28px; height: 28px; min-height: 28px; padding: 0; margin: 4px 0 0; line-height: 1; }
 .application.dnd5e2.sheet.item.jj2-document.jj2-item-sheet.tab-activities .create-child > svg { display: block; width: 16px; height: 16px; margin: 0; transform: none; }

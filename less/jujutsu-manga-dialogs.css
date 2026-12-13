@@ -365,11 +365,70 @@
 
   & .window-content :is(.spell-block, .info-block, .item-descriptions .description.card, .items-section,
     .activities-element .item-list > .activity, .activities-element .item-image, .activities-element .activity-controls button,
-    .activities-element .item-row > :is(.jj-pa-cost-field, .jj-resource-cost-field), .jj-pa-clear, .create-child,
+    .activities-element .jj-activity-costs, .create-child,
     .sheet-header :is(.document-image, .level-badge), .jj2-armor-settings, .jj2-activity-create ol.card) {
     border-color: var(--jj2-manga-line);
     background: var(--jj2-raised);
     box-shadow: none;
+  }
+
+  /* A lista compartilha a linha de custos da ficha original. */
+  &.jj2-item-sheet .window-content .activities-element {
+    & .items-section > .items-header {
+      background: var(--dialog-band) !important;
+      border-bottom-color: var(--jj2-manga-line) !important;
+      min-height: 34px;
+      padding: 7px 10px;
+    }
+    & .item-list > .activity {
+      border-inline-start: 3px solid var(--jj2-purple);
+    }
+    & .item-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 5px;
+    }
+    & .activity-name .name-stacked { min-width: 0; }
+    & .activity-name .title { white-space: normal; }
+    & .activity-name .subtitle { color: var(--jj2-muted); font-size: 11px; }
+    & .activity-controls button, & .jj-pa-clear {
+      color: var(--jj2-purple);
+      background: var(--jj2-manga-field);
+      border-color: var(--jj2-manga-line);
+    }
+    & :is(.activity-controls button, .jj-pa-clear):is(:hover, :focus-visible) {
+      color: var(--jj2-paper);
+      border-color: var(--jj2-purple);
+      background: var(--jj2-manga-hover);
+    }
+    & .item-row > .jj-activity-costs {
+      background: color-mix(in srgb, var(--jj2-manga-field) 60%, var(--jj2-raised));
+      border-radius: 0;
+      & :is(input, select, .jj-resource-choice, button) { border-radius: 0; }
+      & :is(input, select) {
+        min-width: 0;
+        width: 100%;
+        color: var(--jj2-paper);
+        -webkit-text-fill-color: currentColor;
+      }
+      & .jj-pa-pool { appearance: auto; }
+      & .jj-resource-choice:has(:disabled) { color: var(--jj2-muted); }
+      & .jj-res-select:not(:disabled) { cursor: pointer; }
+      /* O seletor nativo pode exibir o nome em mais de uma linha no Chromium. */
+      @supports (appearance: base-select) {
+        & .jj-resource-choice { display: contents; }
+        & .jj-resource-choice::after, & .jj-resource-name { display: none; }
+        & .jj-res-select {
+          position: static;
+          opacity: 1;
+          appearance: base-select;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          height: auto;
+          padding-block: 3px;
+        }
+        & .jj-res-select:disabled { color: var(--jj2-muted); }
+      }
+    }
   }
 
   & .window-content :is(prose-mirror, .editor-content) {

@@ -30,6 +30,7 @@ export default class BaseAttackActivityData extends BaseActivityData {
       attack: new SchemaField({
         ability: new StringField(),
         abilities: new SetField(new StringField(), { persisted: false }),
+        proficiencyGroup: new StringField({ initial: "" }),
         bonus: new FormulaField(),
         critical: new SchemaField({
           threshold: new NumberField({ integer: true, positive: true })
@@ -323,7 +324,7 @@ export default class BaseAttackActivityData extends BaseActivityData {
             ? (rollData.abilities[rollData.roll.ability]?.value ?? 0) : null;
           const resultado = CONFIG.Dice.BasicRoll.constructParts({
             mod: attributeValue === null ? null : Math.floor(attributeValue / 2),
-            legacyRank: Ruleset.rankPartArma(this.actor, this.item),
+            legacyRank: Ruleset.rankPartArma(this.actor, this.item, this.attack),
             legacyAdv: Ruleset.advantagePart(advCfg),
             bonus: this.attack.bonus,
             weaponMagic: weapon.magicAvailable ? weapon.magicalBonus : null,

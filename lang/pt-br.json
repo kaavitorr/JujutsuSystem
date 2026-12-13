@@ -45,11 +45,11 @@
     "Feitico": {
       "SlotEmpty": "Arraste uma manifestação aqui",
       "Inherent": {
-        "Label": "Feitiço Inerente",
-        "Techniques": "Técnicas do Feitiço Inerente",
-        "Empty": "Arraste um feitiço inerente aqui ou use + para criar.",
-        "Create": "Criar Feitiço Inerente",
-        "New": "Novo Feitiço Inerente"
+        "Label": "Técnica Inerente",
+        "Techniques": "Técnicas Inerentes",
+        "Empty": "Arraste uma técnica inerente para cá ou crie uma nova.",
+        "Create": "Criar Técnica Inerente",
+        "New": "Nova Técnica Inerente"
       },
       "Label": "Feitiço",
       "Tab": "Feitiço"

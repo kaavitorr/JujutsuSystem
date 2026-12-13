@@ -52,6 +52,7 @@
  * @typedef {ActivityData} AttackActivityData
  * @property {object} attack
  * @property {string} attack.ability              Ability used to make the attack and determine damage.
+ * @property {string} attack.proficiencyGroup     Optional 2.0 weapon proficiency for this technique attack.
  * @property {string} attack.bonus                Arbitrary bonus added to the attack.
  * @property {object} attack.critical
  * @property {number} attack.critical.threshold   Minimum value on the D20 needed to roll a critical hit.

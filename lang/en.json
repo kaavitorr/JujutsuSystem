@@ -7510,11 +7510,11 @@
     "Feitico": {
       "SlotEmpty": "Drop a manifestation here",
       "Inherent": {
-        "Label": "Inherent Spell",
-        "Techniques": "Inherent Spell Techniques",
-        "Empty": "Drop an inherent spell here or use + to create one.",
-        "Create": "Create Inherent Spell",
-        "New": "New Inherent Spell"
+        "Label": "Técnica Inerente",
+        "Techniques": "Técnicas Inerentes",
+        "Empty": "Arraste uma técnica inerente para cá ou crie uma nova.",
+        "Create": "Criar Técnica Inerente",
+        "New": "Nova Técnica Inerente"
       },
       "Label": "Cursed Technique",
       "Tab": "Cursed Technique"

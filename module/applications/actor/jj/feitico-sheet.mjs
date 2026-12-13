@@ -1,6 +1,6 @@
 import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
-import { feiticoProgression2 } from "./legacy2-feitico.mjs";
+import { feiticoProgression2, techniqueTags } from "./legacy2-feitico.mjs";
 import { INHERENT_FEITICO_SLOT } from "../../../systems/feitico-inerente.mjs";
 import { setFeiticoAssociation, updateFeiticoAssociations } from "../../../systems/feitico-associations.mjs";
 
@@ -83,7 +83,7 @@ export default function FeiticoSheetMixin(Base) {
       { id: "m2",    label: "2ª Manifestação",      tecnicasLabel: "Técnicas da Manifestação" },
       { id: "m3",    label: "3ª Manifestação",      tecnicasLabel: "Técnicas da Manifestação" }
     ];
-    if (!Ruleset.isV2() && this.actor.type === "character") SLOTS.push(INHERENT_FEITICO_SLOT);
+    if (Ruleset.isV2() || this.actor.type === "character") SLOTS.push(INHERENT_FEITICO_SLOT);
 
     // Graus de técnica (0 = Auxiliar, 1-9) — mesma escala já usada no item de spell (system.level).
     const maestria = this.actor.system.masteryLevel ?? 0;
@@ -127,7 +127,10 @@ export default function FeiticoSheetMixin(Base) {
                      : requirements.length <= 4 ? 2
                      : 3;
 
-      const tecnicasLite = tecnicas.map(t => _spellLite(t, blocked));
+      const tecnicasLite = tecnicas.map(t => ({
+        ..._spellLite(t, blocked),
+        tags: progressao2 ? techniqueTags(t) : []
+      }));
       // Duas colunas dentro da manifestação: técnicas com Grau (>=1) à esquerda,
       // Auxiliares (grau 0) à direita.
       let tecnicasGrau = tecnicasLite.filter(t => (t.grau ?? 0) >= 1);
@@ -176,9 +179,9 @@ export default function FeiticoSheetMixin(Base) {
 
     const tierLabels = { none: "—", basico: "Básico", estendido: "Estendido", maximo: "Máximo", expansao: "Expansão de Domínio" };
 
-    // Manipulações de Habilidade: lista de consulta na ficha. Ativa-se até `prof` por vez.
+    // Manipulação Rápida permite cadastrar votos livremente e preparar dois.
     const manipLista = this.actor.getFlag("jujutsu-system", "feiticoManipulacoes") ?? [];
-    const manipLimite = this.actor.system.attributes?.prof ?? 2;
+    const manipLimite = this._limiteManipulacoes();
     const manipAtivas = manipLista.filter(m => m.ativa).length;
 
     context.feitico = {
@@ -187,7 +190,7 @@ export default function FeiticoSheetMixin(Base) {
       manipulacoes: {
         lista: manipLista.map(m => ({
           id: m.id, nome: m.nome, duracao: m.duracao ?? "", requisito: m.requisito ?? "",
-          desc: m.desc ?? "", ativa: !!m.ativa,
+          desc: m.desc ? foundry.utils.cleanHTML(m.desc) : "", ativa: !!m.ativa,
           // no limite, quem não está ativa fica bloqueada (não pode ligar mais)
           bloqueada: !m.ativa && (manipAtivas >= manipLimite)
         })),
@@ -215,7 +218,6 @@ export default function FeiticoSheetMixin(Base) {
     if ( Array.isArray(original) ) {
       context.itemCategories.spells = original.filter(s => {
         const flag = s.getFlag("jujutsu-system", "feitico") ?? {};
-        if (Ruleset.isV2() && flag.parent === INHERENT_FEITICO_SLOT.id) return true;
         return !flag.slot && !flag.parent;
       });
     }
@@ -342,6 +344,10 @@ export default function FeiticoSheetMixin(Base) {
   /*  Manipulações de Habilidade                  */
   /* -------------------------------------------- */
 
+  _limiteManipulacoes() {
+    return Ruleset.isV2() ? 2 : (this.actor.system.attributes?.prof ?? 2);
+  }
+
   /** Editor (criar/editar) de uma Manipulação de Habilidade: nome + duração + requisito
    *  + descrição (ProseMirror). Persiste em flags.jujutsu-system.feiticoManipulacoes. */
   async _onManipEdit(id) {
@@ -349,10 +355,11 @@ export default function FeiticoSheetMixin(Base) {
     const def = id ? lista.find(m => m.id === id) : null;
     const editando = !!def;
 
+    const voto = Ruleset.isV2();
     const content = `
-      <div class="jj-manip-form" style="display:flex;flex-direction:column;gap:10px;min-width:460px;padding:4px 2px">
+      <div class="jj-manip-form" style="display:flex;flex-direction:column;gap:10px;min-width:min(460px,75vw);padding:4px 2px">
         <div>
-          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Nome</label>
+          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">${voto ? "Nome do voto" : "Nome"}</label>
           <input type="text" name="manip-nome" value="${foundry.utils.escapeHTML(def?.nome ?? "")}"
                  placeholder="Ex: Restrição de Alcance" style="width:100%">
         </div>
@@ -365,11 +372,11 @@ export default function FeiticoSheetMixin(Base) {
           <div style="flex:1">
             <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Requisito</label>
             <input type="text" name="manip-requisito" value="${foundry.utils.escapeHTML(def?.requisito ?? "")}"
-                   placeholder="Ex: Remote Punch" style="width:100%">
+                   placeholder="Técnica ou habilidade exigida" style="width:100%">
           </div>
         </div>
         <div>
-          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">Descrição</label>
+          <label style="display:block;margin-bottom:4px;font-size:12px;color:var(--jj2-manga-dialog-muted, #c8a84b)">${voto ? "Restrição e benefício do voto" : "Descrição"}</label>
           <div class="manip-desc-mount" style="min-height:170px"></div>
         </div>
       </div>`;
@@ -390,7 +397,7 @@ export default function FeiticoSheetMixin(Base) {
     buttons.push({ action: "cancel", label: "Cancelar", callback: () => null });
 
     const res = await foundry.applications.api.DialogV2.wait(withMangaDialog(this.actor, {
-      window: { title: editando ? "Editar Manipulação" : "Manipulação de Habilidade", icon: "fas fa-hand-sparkles" },
+      window: { title: voto ? (editando ? "Editar voto" : "Novo voto") : (editando ? "Editar Manipulação" : "Manipulação de Habilidade"), icon: "fas fa-hand-sparkles" },
       content, buttons,
       render: (event, dialog) => {
         const editor = foundry.applications.elements.HTMLProseMirrorElement.create({
@@ -402,9 +409,9 @@ export default function FeiticoSheetMixin(Base) {
     }));
 
     if ( res === null || res === undefined ) return;
-    const nova = foundry.utils.deepClone(lista);
+    const nova = foundry.utils.deepClone(this.actor.getFlag("jujutsu-system", "feiticoManipulacoes") ?? []);
     if ( res === "DELETE" ) return this._onManipDelete(def.id);
-    if ( !res.nome ) { ui.notifications.warn("Dê um nome à manipulação."); return; }
+    if ( !res.nome ) { ui.notifications.warn(voto ? "Dê um nome ao voto." : "Dê um nome à manipulação."); return; }
 
     if ( editando ) {
       const i = nova.findIndex(m => m.id === def.id);
@@ -421,16 +428,17 @@ export default function FeiticoSheetMixin(Base) {
     await this.actor.setFlag("jujutsu-system", "feiticoManipulacoes", lista.filter(m => m.id !== id));
   }
 
-  /** Liga/desliga uma manipulação, respeitando o limite = bônus de proficiência. */
+  /** Prepara ou guarda um voto. O momento da troca fica a cargo da mesa. */
   async _onManipToggle(id) {
     const lista = foundry.utils.deepClone(this.actor.getFlag("jujutsu-system", "feiticoManipulacoes") ?? []);
     const m = lista.find(x => x.id === id);
     if ( !m ) return;
     if ( !m.ativa ) {
-      const limite = this.actor.system.attributes?.prof ?? 2;
+      const limite = this._limiteManipulacoes();
       const ativas = lista.filter(x => x.ativa).length;
       if ( ativas >= limite ) {
-        ui.notifications.warn(`Máximo de ${limite} manipulação(ões) ativa(s) por vez (bônus de proficiência).`);
+        ui.notifications.warn(Ruleset.isV2() ? "Você só pode preparar dois votos por descanso longo."
+          : `Máximo de ${limite} manipulação(ões) ativa(s) por vez (bônus de proficiência).`);
         return;
       }
     }
@@ -446,7 +454,7 @@ export default function FeiticoSheetMixin(Base) {
     const esc = foundry.utils.escapeHTML;
     const TE = foundry.applications.ux.TextEditor.implementation;
     const desc = m.desc
-      ? await TE.enrichHTML(m.desc, { rollData: this.actor.getRollData(), relativeTo: this.actor })
+      ? await TE.enrichHTML(foundry.utils.cleanHTML(m.desc), { rollData: this.actor.getRollData(), relativeTo: this.actor })
       : "";
     const metas = [];
     if ( m.duracao )   metas.push(`<div class="jj-manip-chat-meta"><span class="lbl">Duração</span><span>${esc(m.duracao)}</span></div>`);

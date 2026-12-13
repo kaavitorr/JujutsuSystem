@@ -2,6 +2,17 @@
     <legend>{{ localize "DND5E.ATTACK.FIELDS.attack.label" }}</legend>
     {{#with fields.attack.fields as |fields|}}
     {{ formField fields.ability value=../source.attack.ability options=../abilityOptions rootId=@root.partId }}
+    {{#if ../proficiencyGroups}}
+    <div class="form-group">
+        <label for="{{@root.partId}}-proficiencyGroup">Proficiência do ataque</label>
+        <div class="form-fields">
+            <select id="{{@root.partId}}-proficiencyGroup" name="attack.proficiencyGroup">
+                {{selectOptions @root.proficiencyGroups selected=@root.source.attack.proficiencyGroup blank="Sem grupo (+0)"}}
+            </select>
+        </div>
+        <p class="hint">Aplica o bônus ou a penalidade do grupo ao acerto. Para jogadores, Acerto Fixo ignora a proficiência.</p>
+    </div>
+    {{/if}}
     {{ formField fields.bonus value=../source.attack.bonus rootId=@root.partId }}
     {{ formField fields.flat value=../source.attack.flat input=@root.inputs.createCheckboxInput rootId=@root.partId }}
     {{ formField fields.critical.fields.threshold value=../source.attack.critical.threshold rootId=@root.partId }}
