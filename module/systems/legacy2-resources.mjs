@@ -8,12 +8,12 @@ const number = value => numeric(value) ?? 0;
 const flag = (item, key) => item.getFlag?.("jujutsu-system", key) ?? item.flags?.["jujutsu-system"]?.[key];
 const energyRoot = (actor, style) => style && ("energiaBase" in style)
   ? number(style.energiaBase) : number(npcProfile(actor, "taxonomy")?.energiaBase ?? 10);
-const originBonus = (actor, resource) => {
+export function legacy2OriginBonus(actor, resource) {
   const carrier = resource === "hp" ? "pvBonusOrigem" : "energiaBonusOrigem";
   const key = resource === "hp" ? "pvAdicional" : "energiaAdicional";
   return number(actor.system?.legacy2?.[carrier])
     + Array.from(actor.itemTypes?.race ?? []).reduce((sum, race) => sum + number(flag(race, key)), 0);
-};
+}
 const legacyKeys = Object.freeze({
   "system.legacy2.pvEspecie": "system.attributes.hp.base",
   "system.legacy2.energiaEspecie": "system.energy.base"
@@ -97,9 +97,9 @@ export function prepareLegacy2ResourceBases(system, actor, ruleset, { projectCol
   const hpOverride = numeric(saved("attributes.hp.base", null));
   const energyOverride = numeric(saved("energy.base", null));
   hp.base = hpOverride ?? number(style?.vidaBase ?? 4) + legacyHP;
-  hp.bonus = number(saved("attributes.hp.bonus", 0)) + originBonus(actor, "hp");
+  hp.bonus = number(saved("attributes.hp.bonus", 0)) + legacy2OriginBonus(actor, "hp");
   energy.base = energyOverride ?? energyRoot(actor, style) + legacyEnergy;
-  energy.bonus = number(saved("energy.bonus", 0)) + originBonus(actor, "energy");
+  energy.bonus = number(saved("energy.bonus", 0)) + legacy2OriginBonus(actor, "energy");
   energy.trainingBonus = 0;
   // Preview the initial flag while the root is still separate. Native base overrides then keep their precedence.
   if (projectColossal && energyOverride === null && style && colossalBeforeEffects(actor)) {
@@ -121,7 +121,7 @@ export function legacy2HitPointParts(actor, ruleset) {
   const origin = ruleset.isV2() ? originState(actor, style) : null;
   const base = Math.max(1, prepared ? number(hp.base)
     : number(style?.vidaBase ?? 4) + originOffset(origin, "pvEspecie", number(actor.system?.legacy2?.pvEspecie), false));
-  const bonus = prepared ? number(hp.bonus) : number(hp.bonus) + originBonus(actor, "hp");
+  const bonus = prepared ? number(hp.bonus) : number(hp.bonus) + legacy2OriginBonus(actor, "hp");
   const level = ruleset.nivel(actor);
   const constitution = numeric(actor.system?.abilities?.con?.value) ?? 1;
   const scaled = (level + constitution) * base;
@@ -150,7 +150,7 @@ export function legacy2EnergyParts(actor, ruleset, { intenseMax = null } = {}) {
     : base + originOffset(origin, "energiaEspecie", number(actor.system?.legacy2?.energiaEspecie), false));
   const trainingBonus = number(intenseMax ?? energy.intensiveTraining?.maxEnergy) * base;
   const bonus = (prepared ? number(energy.bonus) - number(energy.trainingBonus)
-    : number(energy.bonus) + originBonus(actor, "energy")) + trainingBonus;
+    : number(energy.bonus) + legacy2OriginBonus(actor, "energy")) + trainingBonus;
   const level = ruleset.nivel(actor);
   const scaled = level * base;
   return { base, bonus, trainingBonus, level, scaled, total: Math.max(0, scaled + bonus) };

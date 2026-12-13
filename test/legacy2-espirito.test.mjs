@@ -41,6 +41,23 @@ test("o jogador tem o Espírito limitado pelo Trauma enquanto o teto de Trauma u
   }
 });
 
+test("o bônus fixo da espécie soma uma vez ao Espírito antes do Trauma", () => {
+  globalThis.game = { settings: { get: () => "2.0" } };
+  const actor = { type: "character", itemTypes: {
+    class: [{ getFlag: () => ({ espiritoBase: 5 }) }],
+    race: [{ flags: { "jujutsu-system": { pvAdicional: 10 } } }]
+  }, system: { details: { level: 3 }, abilities: { cha: { value: 2 }, wis: { value: 1 } },
+    attributes: { hp: { bonus: 17 } }, legacy2: { trauma: { value: 5 } },
+    _source: { legacy2: { espirito: { value: 20 } } } } };
+  for (const bonus of [10, 10, 4, 0]) {
+    actor.itemTypes.race[0].flags["jujutsu-system"].pvAdicional = bonus;
+    Ruleset.prepareEspirito(actor);
+    assert.equal(actor.system.legacy2.espirito.maxSemTrauma, 27 + bonus);
+    assert.equal(actor.system.legacy2.espirito.max, 25 + bonus);
+    assert.equal(actor.system.legacy2.espirito.value, 20);
+  }
+});
+
 test("espírito: NPC e jogador usam uma caixa de recursos por ficha", () => {
   const npc = read("templates/actors/npc-header-2.hbs");
   const header = read("templates/actors/character-header-hunter-2.hbs");

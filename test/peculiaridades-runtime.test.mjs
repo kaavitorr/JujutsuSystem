@@ -36,7 +36,8 @@ function actor(names = []) {
 }
 
 test("recognizes all source peculiarities by stable key and only in 2.0", () => {
-  assert.equal(Object.keys(runtime.PECULIARIDADES).length, 27);
+  assert.equal(Object.keys(runtime.PECULIARIDADES).length, 28);
+  assert.ok(runtime.temPeculiaridade(actor(["Maldição Protetora"]), "maldicao-protetora"));
   const a = actor(["Renamed"]); a.items[0].flags["jujutsu-system"].peculiaridade = "olhar-do-abismo";
   assert.equal(runtime.temPeculiaridade(a, "olhar-do-abismo"), true);
   version = "1.0"; assert.equal(runtime.temPeculiaridade(a, "olhar-do-abismo"), false); version = "2.0";
@@ -60,6 +61,15 @@ test("player rest resets one-rest flags with GM connected", async () => {
   await fire("dnd5e.restCompleted", a, { longRest: true });
   assert.equal(a.getFlag("jujutsu-system", "feridaAfetada"), undefined);
   assert.equal(a.getFlag("jujutsu-system", "doencaUsada"), undefined);
+});
+test("Corpo Exaurido starts at 18 and long rests lower an increased DC to a minimum of 20", async () => {
+  const a = actor(["Corpo Exaurido"]);
+  const key = "corpoExauridoCD";
+  for (const [current, expected] of [[18, 18], [28, 23], [23, 20], [20, 20]]) {
+    await a.setFlag("jujutsu-system", key, current);
+    await fire("dnd5e.restCompleted", a, { longRest: true });
+    assert.equal(a.getFlag("jujutsu-system", key), expected);
+  }
 });
 test("Desejo uses d6 and numeric native bonuses without stacking", async () => {
   const a = actor(["Desejo Sombrio"]); result = 4;

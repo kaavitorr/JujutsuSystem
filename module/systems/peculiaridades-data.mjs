@@ -26,6 +26,7 @@ export const PECULIARIDADES = Object.freeze({
   "destino-entrelacado": "Destino Entrelaçado",
   "doenca-sobrenatural": "Doença Sobrenatural",
   "cacador-sombrio": "Caçador Sombrio",
+  "maldicao-protetora": "Maldição Protetora",
   "desejo-sombrio": "Desejo Sombrio"
 });
 const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();

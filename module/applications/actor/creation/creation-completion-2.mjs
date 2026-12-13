@@ -140,8 +140,7 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
   const { pvEspecie, energiaEspecie } = creationOriginResourceOffsets(species, style);
   preview.system.legacy2.pvEspecie = pvEspecie;
   preview.system.legacy2.energiaEspecie = energiaEspecie;
-  // Bônus de PV/Energia da Origem entram no cálculo inicial; o valor armazenado
-  // segue só com a base (o maxHitPoints/maxEnergy lêem o bônus do item depois).
+  // A prévia usa os bônus da origem até que a ficha possa lê-los do item.
   const pvAdicional = Number(species.getFlag?.("jujutsu-system", "pvAdicional")
     ?? species.flags?.["jujutsu-system"]?.pvAdicional ?? 0);
   preview.system.legacy2.pvBonusOrigem = pvAdicional;
@@ -173,6 +172,7 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
       ? { id: caminhoInfo?.id ?? null, label: caminhoInfo?.label ?? null, estilo: style.name, slotsExtras, pontosArmasExtras } : null,
     "flags.jujutsu-system.creation2": { completed: true, completedAt: Date.now(), species: draft.species,
       style: draft.style, primary: draft.primary, caminho: draft.caminho, specializations: [...draft.specializations] } };
+  if (!Ruleset.spiritDisabled()) updates["system.legacy2.espirito.value"] = Ruleset.maxEspirito(preview);
   Object.assign(updates, creationOriginResourceUpdates(create));
   for (const key of ABILITY_KEYS) updates[`system.abilities.${key}.value`] = draft.abilities[key];
   for (const [category, ranks] of Object.entries(draft.proficiencies)) {

@@ -110,6 +110,9 @@ export function creationPlanFromPreview(preview) {
   }
   const hp = preview.system.attributes.hp;
   actor.system.attributes.hp.value = Math.max(0, hp.effectiveMax ?? hp.max ?? 0);
+  if (!Ruleset.spiritDisabled() && preview.system.legacy2?.espirito) {
+    actor.system.legacy2.espirito.value = preview.system.legacy2.espirito.max;
+  }
   Object.assign(actor.system.energy, initialCreationEnergy(preview));
   return { actor, create: items };
 }

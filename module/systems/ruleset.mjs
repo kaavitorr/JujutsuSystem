@@ -5,7 +5,7 @@ import { ESCALA_DANO, linhaEscalaDano, formulaEscalaDano } from "./escala-dano.m
 import { alternativeSavesEnabled, alternativeSaveData } from "./legacy2-alternative-saves.mjs";
 import { savedSystemValue } from "./actor-source.mjs";
 import { imuneReducaoPA } from "./peculiaridades-data.mjs";
-import { legacy2HitPointParts, legacy2EnergyParts } from "./legacy2-resources.mjs";
+import { legacy2HitPointParts, legacy2EnergyParts, legacy2OriginBonus } from "./legacy2-resources.mjs";
 import { isSpiritDamageType } from "./legacy2-resistances.mjs";
 import { evaluateResistanceFormula, resistanceClassConfiguration } from "./legacy2-armor.mjs";
 
@@ -158,7 +158,7 @@ export default class Ruleset {
     return this.isEspirito(actor);
   }
 
-  /** Espírito máximo antes de Trauma (2.0): (nível + Presença) × Espírito Base do Estilo.
+  /** Espírito antes do Trauma: (nível + Presença) × base do estilo + 2 × Sabedoria + PV adicionais da espécie.
    *  NPCs usam ND e Presença, com a classificação aplicada como nos PV. */
   static maxEspirito(actor) {
     const base = Math.max(0, Number(this.estilo(actor)?.espiritoBase) || 0);
@@ -172,7 +172,8 @@ export default class Ruleset {
     if ( this.isV2() && (actor?.type === "npc") ) {
       return Math.max(0, Math.round(((10 * nivel) + (15 * pre)) * this.categoriaMult(actor)) + bonusSab);
     }
-    return Math.max(0, ((nivel + pre) * base) + bonusSab);
+    const bonusEspecie = this.isV2() && actor?.type === "character" ? legacy2OriginBonus(actor, "hp") : 0;
+    return Math.max(0, ((nivel + pre) * base) + bonusSab + bonusEspecie);
   }
 
   /**

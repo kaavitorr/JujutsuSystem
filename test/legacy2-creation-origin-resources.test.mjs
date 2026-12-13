@@ -175,6 +175,7 @@ test("completion preview and stored origin offsets share the same modern resourc
   } finally { Ruleset.maxHitPoints = originalHP; }
   assert.equal(previews[0].pvEspecie, 0);
   assert.equal(previews[0].pvBonusOrigem, 4);
+  assert.equal(plan.actor["system.legacy2.espirito.value"], 10); // 3 de Sabedoria × 2 + 4 da espécie
   assert.equal(previews[0].energiaEspecie, 1);
   assert.equal(plan.actor["system.legacy2.pvEspecie"], 0);
   assert.equal(plan.actor["system.legacy2.energiaEspecie"], 1);
@@ -252,6 +253,7 @@ for (const [name, hpFixed, energyFixed, hpOffset, energyOffset] of originResourc
         assert.equal(actor.system.energy.base, 15 + energyOffset);
         assert.equal(actor.system.energy.bonus, energyFixed);
         assert.equal(Ruleset.maxHitPoints(actor), (level + 1) * (5 + hpOffset) + hpFixed);
+        assert.equal(Ruleset.maxEspirito(actor), hpFixed);
         assert.equal(Ruleset.maxEnergy(actor), level * (15 + energyOffset) + energyFixed);
         assert.equal(actor.system._source.attributes.hp.bonuses.overall, 99, "old bonus fields are neither converted nor modified");
       }

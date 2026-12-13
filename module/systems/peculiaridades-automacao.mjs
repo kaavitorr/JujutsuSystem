@@ -30,7 +30,7 @@
  *   25 Doença Sobrenatural — crítico próprio: interrompe o dano automático e
  *                            aplica Inconsciente até o fim do próximo turno
  *                            (1×/descanso longo) · imune às condições de DANO.
- *   27 Desejo Sombrio      — rolagem de sessão (1d6 ≥ 4 manifesta) e toggle
+ *   28 Desejo Sombrio      — rolagem de sessão (1d6 ≥ 4 manifesta) e toggle
  *                            da penalidade −4 em d20 enquanto não cumprido.
  */
 
@@ -141,8 +141,6 @@ Hooks.on("combatStart", async (combat) => {
 /* ── 06 Corpo Exaurido ────────────────────────────────────────────────────── */
 
 // CD dinâmica: base 18 · +5 por combate encerrado · −5 por descanso longo.
-// (O texto cita "mínimo de 20" na redução por descanso, mas a base é 18 —
-// o piso adotado aqui é a própria base, pendente de confirmação do autor.)
 Hooks.on("deleteCombat", async (combat) => {
   if (!combat.started) return;
   const seen = new Set();
@@ -209,10 +207,10 @@ Hooks.on("dnd5e.restCompleted", async (actor, result) => {
     await actor.unsetFlag("jujutsu-system", "doencaUsada");
     avisar(actor, "🤕 A Doença Sobrenatural pode interromper o próximo ataque crítico novamente.");
   }
-  // Corpo Exaurido: descanso longo reduz a CD em −5 (piso na base 18).
+  // O piso de 20 limita a redução, sem elevar a CD inicial de 18.
   if ( temPeculiaridade(actor, "corpo-exaurido") ) {
     const cd = Number(actor.getFlag("jujutsu-system", "corpoExauridoCD") ?? 18);
-    await actor.setFlag("jujutsu-system", "corpoExauridoCD", Math.max(18, cd - 5));
+    if (cd > 20) await actor.setFlag("jujutsu-system", "corpoExauridoCD", Math.max(20, cd - 5));
   }
 });
 
@@ -331,7 +329,7 @@ export async function marcarDoencaUsada(actor) {
 // A imunidade às condições de DANO é intercedida dentro de aplicarCondicaoDano
 // (condicoes-dano.mjs), que consulta temPeculiaridade(alvo, "doenca-sobrenatural").
 
-/* ── 27 Desejo Sombrio ────────────────────────────────────────────────────── */
+/* ── 28 Desejo Sombrio ────────────────────────────────────────────────────── */
 
 /**
  * Rolagem de fim de sessão do Desejo Sombrio: 1d6 ≥ 4 manifesta o desejo

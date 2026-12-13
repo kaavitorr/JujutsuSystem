@@ -122,8 +122,8 @@ const nomesExistentes = new Set((await pack.getDocuments()).map(d => d.name));
 for ( const dado of dados ) {
   if ( nomesExistentes.has(dado.name) ) { pulados++; continue; }
   const pasta = pastas[dado._pasta];
-  await Item.createDocuments([{ name: dado.name, type: dado.type, folder: pasta?.id ?? null,
-    system: dado.system, flags: dado.flags }], { pack: pack.collection });
+  await Item.createDocuments([{ name: dado.name, type: dado.type, img: dado.img, folder: pasta?.id ?? null,
+    system: dado.system, flags: dado.flags, ...(dado.effects?.length ? { effects: dado.effects } : {}) }], { pack: pack.collection });
   criados++;
 }
 ui.notifications.info(\`Personalização 2.0: \${criados} criados, \${pulados} já existiam.\`);`;

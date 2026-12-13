@@ -55,10 +55,11 @@ const defeitosFeats = paste.defeitos.map(d => {
     flags: { "jujutsu-system": { featureSection: "jj-flaws", defeitoPontos: d.pontos } } }, anterior.defeitos ?? []);
 });
 const peculiaridadesFeats = paste.peculiaridades.map(pp => {
+  const existente = anterior.peculiaridades?.find(item => chaveNome(item.name) === chaveNome(pp.nome));
   const desc = `<p><em><strong>Peculiaridade</strong></em> — desvantagem vinculada a um benefício. Escolha permanente, máximo de uma.</p>${html(pp.texto)}`;
   return preservarEfeitos({ name: nomeFinal(pp.nome, 0, true), type: "feat",
-    img: ICONE_POR_SECAO["jj-peculiarities"],
-    system: { description: { value: desc } },
+    img: existente?.img ?? ICONE_POR_SECAO["jj-peculiarities"],
+    system: { ...existente?.system, description: { value: desc } },
     flags: { "jujutsu-system": { featureSection: "jj-peculiarities" } } }, anterior.peculiaridades ?? []);
 });
 
@@ -90,8 +91,8 @@ const nomesExistentes = new Set((await pack.getDocuments()).map(d => d.name));
 for ( const dado of dados ) {
   if ( nomesExistentes.has(dado.name) ) { pulados++; continue; }
   const pasta = pastas[dado._pasta];
-  await Item.createDocuments([{ name: dado.name, type: dado.type, folder: pasta?.id ?? null,
-    system: dado.system, flags: dado.flags, effects: dado.effects ?? [] }], { pack: pack.collection });
+  await Item.createDocuments([{ name: dado.name, type: dado.type, img: dado.img, folder: pasta?.id ?? null,
+    system: dado.system, flags: dado.flags, ...(dado.effects?.length ? { effects: dado.effects } : {}) }], { pack: pack.collection });
   criados++;
 }
 ui.notifications.info(\`Personalização 2.0: \${criados} criados, \${pulados} já existiam.\`);`;
