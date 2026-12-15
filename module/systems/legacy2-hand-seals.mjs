@@ -25,9 +25,40 @@ export function handSealAbilities(actor, { exclude } = {}) {
   }
   return { count: learned.size, hasBase, keys: [...learned] };
 }
+const automatic = (actor, state, base = 8) => base + Math.max(0, state.count - 1) + finite(flags(actor).selosBonus);
 const maximum = (actor, state, base = 8) => state.hasBase
-  ? Math.max(0, base + Math.max(0, state.count - 1) + finite(flags(actor).selosBonus)) : 0;
+  ? Math.max(0, automatic(actor, state, base) + finite(flags(actor).selosAjuste)) : 0;
 export const handSealsMax = actor => maximum(actor, handSealAbilities(actor));
+export const handSealsAvailable = (actor, max = handSealsMax(actor)) =>
+  Math.min(max, Math.max(0, finite(flags(actor).selos)));
+
+/** A zero limit is still editable while the character knows Selos de Mão. */
+export function handSealCounter(actor) {
+  const state = handSealAbilities(actor);
+  if (!state.hasBase) return null;
+  const max = maximum(actor, state);
+  const value = handSealsAvailable(actor, max);
+  return { value, max, automatic: Math.max(0, automatic(actor, state)), pct: max ? 100 * value / max : 0 };
+}
+
+/** Keep manual adjustments separate from effects and future gains from the path. */
+export function handSealEdits(actor, { value, max, reset = false }) {
+  const state = handSealAbilities(actor);
+  if (!state.hasBase) return null;
+  const updates = {};
+  let limit = maximum(actor, state);
+  if (reset || max !== undefined) {
+    if (!reset && (!Number.isSafeInteger(max) || max < 0)) return null;
+    const natural = automatic(actor, state);
+    const adjustment = reset ? 0 : max - natural;
+    updates[`flags.${NS}.selosAjuste`] = adjustment;
+    limit = Math.max(0, natural + adjustment);
+  }
+  if (value !== undefined && (!Number.isSafeInteger(value) || value < 0 || value > limit)) return null;
+  const current = finite(flags(actor).selos);
+  if (value !== undefined || current > limit) updates[`flags.${NS}.selos`] = value ?? limit;
+  return updates;
+}
 
 export function handSealsRestUpdates(actor) {
   const state = handSealAbilities(actor);

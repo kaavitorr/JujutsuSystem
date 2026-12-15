@@ -9,7 +9,7 @@ globalThis.CONFIG = { JUJUTSU: {}, DND5E: { defaultAbilities: { hitPoints: "con"
 Math.clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const character = read("module/data/actor/character.mjs"), npc = read("module/data/actor/npc.mjs");
-const prepareCharacter = new Function("Ruleset", "actor2", character.match(/const hp2 = this.attributes.hp;([\s\S]*?)\r?\n      let energyMax2/)[0].replace(/\r?\n      let energyMax2$/, ""));
+const prepareCharacter = new Function("Ruleset", "actor2", character.match(/const hp2 = this.attributes.hp;[\s\S]*?(?=\r?\n      this\.energy\.max = Ruleset\.maxEnergy)/)[0]);
 const prepareNpc = new Function("Ruleset", "actor2", npc.match(/const hpN = this.attributes.hp;([\s\S]*?)\r?\n      \/\/ Energia 2.0/)[0].replace(/\r?\n      \/\/ Energia 2.0$/, ""));
 function actor(type = "character", maximum = null) {
   version = "2.0";

@@ -90,13 +90,15 @@ test("Restringido metadata keeps its selectable primary attribute consistent wit
 test("general and restricted creation choices do not overlap or depend on selection order",async()=>{
   const custom=structuredClone(style);custom.name="Estrategista";custom.system={identifier:"estrategista"};
   custom.flags["jujutsu-system"].legacy2.espIniciais=1;
-  const docs=[{name:"Base livre",uuid:"Item.base"},{name:"Energia Reversa",uuid:"Item.reverse"}].map((doc,i)=>({...doc,
-    flags:{"jujutsu-system":{especializacao:{categoria:i?"Energia Reversa":"Proezas Físicas",caminho:"Entrada",requisitos:[]}}},system:{}}));
+  const docs=[{name:"Base livre",uuid:"Item.base"},{name:"Energia Reversa",uuid:"Item.reverse"},
+    {name:"Regeneração de Feridas",uuid:"Item.regen"}].map((doc,i)=>({...doc,
+    flags:{"jujutsu-system":{especializacao:{categoria:i?"Energia Reversa":"Proezas Físicas",caminho:"Entrada",requisitos:i===2?["Energia Reversa"]:[]}}},system:{}}));
   game.packs=new Map([["jujutsu-compendium.geral-2-0",{getDocuments:async()=>docs}]]);
   const graph=await carregarGrafo(),catalog={graph,styles:[custom],species:[species]};
-  for(const order of [["Energia Reversa","Base livre"],["Base livre","Energia Reversa"]]){
+  for(const order of [["Regeneração de Feridas","Base livre"],["Base livre","Regeneração de Feridas"]]){
     const draft=creation.creationDraft(actor);creation.chooseCreationStyle(draft,custom);creation.chooseCreationPath(draft,"medico-campo");
     draft.species=species.uuid;draft.abilities={str:6,dex:3,con:4,int:3,wis:2,cha:2};
+    assert.equal(creation.creationPodeEscolher(draft,custom,graph.porNome.get("Energia Reversa"),catalog),false);
     for(const name of order)assert(creation.toggleCreationSpecialization(draft,custom,graph.porNome.get(name),catalog),`Cannot choose ${name} in ${order}`);
     assert.deepEqual(creation.validateCreation(draft,catalog,1),[]);
   }

@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { carregarGrafo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, possuidas, tem } from "../module/systems/especializacoes-2.mjs";
+import { carregarGrafo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, possuidas, tem,
+  avaliarNo, slotRestritoPara, progressoDeEscolhas } from "../module/systems/especializacoes-2.mjs";
 
 const nodes=[
   ["Físico","Proezas Físicas","Corpo de Guerreiro"],["Canal","Proezas Físicas","Canalização de Energia"],
   ["Reversa","Energia Reversa","Energia Reversa"],["Energia Reversa","Energia Reversa","Energia Reversa"],
   ["Barreira","Técnicas de Barreira","Barreiras"],
   ["Domínio Incompleto","Domínio e Anti-Domínio","Técnicas de Expansão de Domínio"],
+  ["Expansão de Domínio","Domínio e Anti-Domínio","Técnicas de Expansão de Domínio"],
+  ["Modificação de Domínio","Domínio e Anti-Domínio","Técnicas de Expansão de Domínio"],
+  ["Reversão Externa","Energia Reversa","Técnica de Energia Reversa"],
   ["Domínio Simples","Domínio e Anti-Domínio","Técnicas Anti-Domínio"],
   ["Amplificação de Domínio","Domínio e Anti-Domínio","Técnicas Anti-Domínio"]
 ].map(([name,categoria,caminho])=>({name,uuid:name,flags:{"jujutsu-system":{especializacao:{categoria,caminho,requisitos:[]}}},system:{}}));
@@ -52,18 +56,71 @@ test("old unrestricted purchases are preserved without granting choices beyond t
   assert.equal(escolhasDisponiveis(a),0);assert.deepEqual(a.getFlag("jujutsu-system","especializacoes"),["Barreira","Outra barreira"]);
 });
 
-test("book progression reserves one choice for each eligible specialization group", async () => {
+test("the sixth purchase unlocks two independent choices without refunding an earlier purchase", async () => {
   const { porNome } = await carregarGrafo();
   const chosen = ["Físico", "Canal", "Barreira", "Energia Reversa", "Domínio Incompleto"];
   const sheet = actor("Nenhuma", 0, chosen);
   sheet.system.details.level = 6;
+  assert.equal(escolhasTotais(sheet), 9);
+  assert.equal(escolhasDisponiveis(sheet), 3);
+  assert.deepEqual(escolhasRestritas(sheet).map(g => g.id), ["progressao-anti-dominio"]);
+  chosen.push("Sexta");
   assert.equal(escolhasTotais(sheet), 11);
-  assert.equal(escolhasDisponiveis(sheet), 4);
+  assert.equal(escolhasDisponiveis(sheet), 2);
   const groups = new Map(escolhasRestritas(sheet).map(group => [group.id, group]));
-  assert.equal(groups.get("progressao-dominio").usados, 1);
+  assert.equal(groups.get("progressao-dominio").disponiveis, 1);
   assert.equal(groups.get("progressao-reversa").disponiveis, 1);
   assert.equal(groups.get("progressao-anti-dominio").disponiveis, 1);
   assert.equal(groups.get("progressao-anti-dominio").casa(porNome.get("Amplificação de Domínio")), false);
-  chosen.push("Domínio Simples", "Reversa");
-  assert.equal(escolhasDisponiveis(sheet), 4);
+  assert.equal(slotRestritoPara(sheet, porNome.get("Barreira")), null);
+  chosen.push("Domínio Simples", "Reversa", "Expansão de Domínio");
+  assert.equal(escolhasDisponiveis(sheet), 2);
+  assert.equal(slotRestritoPara(sheet, porNome.get("Modificação de Domínio")), null);
+  chosen.push("Modificação de Domínio");
+  assert.equal(escolhasDisponiveis(sheet), 1);
+  chosen.pop(); chosen.pop();
+  assert.equal(slotRestritoPara(sheet, porNome.get("Expansão de Domínio")).id, "progressao-dominio");
+});
+
+test("each complete set of six distinct specializations unlocks both paths, including five choices at 30", async () => {
+  const { porNome } = await carregarGrafo();
+  for (const count of [4, 5, 6, 11, 12, 18, 24, 29, 30, 36]) {
+    const sheet = actor("Nenhuma", 0, ["Energia Reversa", ...Array.from({length: count - 1}, (_, i) => String(i))]);
+    const groups = escolhasRestritas(sheet);
+    const total = Math.floor(count / 6);
+    assert.deepEqual(groups.map(g => g.disponiveis), total ? [total, total] : []);
+    assert.equal(escolhasDisponiveis(sheet), 0);
+    assert.equal(progressoDeEscolhas(sheet, porNome.get("Reversa")).proxima, 6 * (total + 1));
+    assert.equal(slotRestritoPara(sheet, porNome.get("Energia Reversa")), null);
+    assert.equal(slotRestritoPara(sheet, porNome.get("Domínio Simples")), null);
+    sheet.itemTypes.class[0].name = "Restringido";
+    assert.deepEqual(escolhasRestritas(sheet), []);
+  }
+});
+
+test("a late awakening unlocks the accumulated choices and grants count only once", async () => {
+  const { porNome } = await carregarGrafo();
+  const chosen = Array.from({length: 12}, (_, i) => String(i));
+  const sheet = actor("Nenhuma", 0, chosen);
+  const reverse = porNome.get("Reversa");
+  assert.equal(avaliarNo(sheet, reverse).estado, "bloqueado");
+  assert.equal(slotRestritoPara(sheet, reverse), null);
+  assert.equal(slotRestritoPara(sheet, porNome.get("Domínio Incompleto")).disponiveis, 2);
+  sheet.getFlag = (_, key) => key === "especializacoes" ? chosen
+    : key === "especializacoesConcedidas" ? ["Energia Reversa", ...chosen] : undefined;
+  assert.equal(avaliarNo(sheet, reverse).estado, "disponivel");
+  assert.equal(slotRestritoPara(sheet, reverse).disponiveis, 2);
+  assert.equal(possuidas(sheet).length, 13);
+});
+
+test("Voto retains its three reserved choices alongside progression without double charging", async () => {
+  await carregarGrafo();
+  const chosen = ["Reversa", "Canal", "Físico", "Barreira", "Outra"];
+  const sheet = actor("Voto Vinculativo", 3, chosen);
+  sheet.system.details.level = 4;
+  assert.equal(escolhasDisponiveis(sheet), 0);
+  assert.deepEqual(escolhasRestritas(sheet).map(g => g.disponiveis), [1, 1, 2]);
+  chosen.push("Reversão Externa");
+  assert.deepEqual(escolhasRestritas(sheet).map(g => g.disponiveis), [0, 1, 2]);
+  assert.equal(escolhasDisponiveis(sheet), 0);
 });

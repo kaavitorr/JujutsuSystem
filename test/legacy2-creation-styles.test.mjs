@@ -76,6 +76,11 @@ for (const style of styles) for (const path of creationPathOptions(style).length
     assert.equal(ownedStyle.name, style.name);
     assert.equal(plan.actor["flags.jujutsu-system.creation2"].completed, true);
     assert.equal(plan.actor["system.legacy2.actions.value"], 6);
+    if (path?.id === "medico-campo") {
+      assert.equal(plan.create.filter(item => item.name === "Energia Reversa").length, 1);
+      assert(!f.draft.specializations.includes("Energia Reversa"));
+      assert.equal(f.draft.specializations.filter(name => graph.porNome.get(name).categoria === "Energia Reversa").length, 1);
+    }
     assert.equal(new Set(plan.create.map(item => item._id)).size, plan.create.length);
     if (path) {
       const granted = plan.create.filter(item => item.name === path.label);

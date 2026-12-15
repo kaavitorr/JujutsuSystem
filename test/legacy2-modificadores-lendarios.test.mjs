@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { EnergySystem } from "../module/systems/energy.mjs";
-import { avaliarNo } from "../module/systems/especializacoes-2.mjs";
+import { avaliarNo, avaliarRequisitoDaArvore, carregarGrafo } from "../module/systems/especializacoes-2.mjs";
 import { PENALIDADE_VITAL_NOME } from "../module/applications/actor/creation/creation-model-2.mjs";
 globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
 
@@ -80,20 +80,34 @@ test("o bônus de Refinamento entra no teto e na geração por turno", async () 
   assert.equal(updates["system.energy.generated"], 9);
 });
 
-const noFaiscas = { nome: "Abençoado pelas Faíscas Negras", requisitos: ["Requer um requisito impossível de cumprir"] };
+const quantidade = "6 Habilidades de Especialização de Canalização de Energia";
+const semFeitico = "Não possuir Feitiço Inato";
+const noFaiscas = { nome: "Abençoado Pelas Faíscas Negras", requisitos: [quantidade, semFeitico] };
 const receptaculo = { type: "feat", name: "Receptáculo Destinado",
   flags: { "jujutsu-system": { featureSection: "jj-legendary-modifiers" } } };
 const atorArvore = (extra = {}) => ({ items: [], getFlag: () => undefined, ...extra });
 
-test("Receptáculo Destinado libera Faíscas Negras de qualquer requisito", () => {
-  assert.equal(avaliarNo(atorArvore(), noFaiscas).estado, "bloqueado");
-  assert.equal(avaliarNo(atorArvore({ items: [receptaculo] }), noFaiscas).estado, "disponivel");
-  // Pseudo-ator da criação (nomes do draft em flags).
-  assert.equal(avaliarNo(atorArvore({ flags: { "jujutsu-system": { modLendarioNomes: ["Receptáculo Destinado"] } } }),
-    noFaiscas).estado, "disponivel");
-  // Outras habilidades continuam presas aos requisitos.
-  const outroNo = { nome: "Outra Habilidade", requisitos: ["Requer um requisito impossível de cumprir"] };
-  assert.equal(avaliarNo(atorArvore({ items: [receptaculo] }), outroNo).estado, "bloqueado");
+test("Receptáculo dispensa apenas a exclusão de Feitiço Inato e exige seis habilidades do caminho", async () => {
+  const nomes = Array.from({ length: 6 }, (_, i) => "Canalização " + i);
+  const docs = nomes.map(name => ({ name, flags: { "jujutsu-system": { especializacao: {
+    categoria: "Proezas Físicas", caminho: "Canalização de Energia", requisitos: [] } } } }));
+  game.packs = new Map([["jujutsu-compendium.geral-2-0", { getDocuments: async () => docs }]]);
+  await carregarGrafo();
+  const aprendidas = nomes.slice(0, 5);
+  const ator = atorArvore({ items: [receptaculo], getFlag: (_, key) =>
+    key === "especializacoes" ? aprendidas : key === "feiticoName" ? "Vórtice" : undefined });
+  assert.deepEqual(avaliarNo(ator, noFaiscas).pendencias.map(p => p.texto), [quantidade]);
+  aprendidas.push(nomes[5]);
+  assert.equal(avaliarNo(ator, noFaiscas).estado, "disponivel");
+  assert.equal(avaliarRequisitoDaArvore(ator, noFaiscas, semFeitico).dispensado, true);
+  assert.equal(avaliarNo(ator, { nome: "Outra habilidade", requisitos: [semFeitico] }).estado, "bloqueado");
+  assert.equal(avaliarNo(ator, { ...noFaiscas, requisitos: [...noFaiscas.requisitos, "Outro requisito"] }).estado, "bloqueado");
+  ator.items = [{ type: "feat", name: "Receptáculo" }];
+  assert.deepEqual(avaliarNo(ator, noFaiscas).pendencias.map(p => p.texto), [semFeitico]);
+  ator.flags = { "jujutsu-system": { modLendarioNomes: ["Receptáculo Perfeito"] } };
+  assert.equal(avaliarNo(ator, noFaiscas).estado, "disponivel");
+  assert.equal(aprendidas.length, 6);
+  assert.doesNotMatch(porNome["Receptáculo Destinado"].system.description.value, /aprende automaticamente/i);
 });
 
 test("a penalidade de Vida/Energia segue referenciada pelo nome canônico", () => {

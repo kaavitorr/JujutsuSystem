@@ -1,5 +1,23 @@
 {
   "JUJUTSU": {
+    "HandSeals": {
+      "Title": "Selos de Mão",
+      "Available": "Selos disponíveis",
+      "Configure": "Configurar Selos de Mão",
+      "Maximum": "Máximo de selos",
+      "Hint": "O limite automático é {max}. Novos bônus continuam valendo. Aumentar o limite não repõe selos.",
+      "Invalid": "Informe um número inteiro de selos entre 0 e {max}.",
+      "Save": "Salvar",
+      "Reset": "Automático",
+      "Cancel": "Cancelar"
+    },
+    "ShortRest": {
+      "Hint": "O descanso curto restaura toda a Vida até o limite atual e recupera 10% da Energia Amaldiçoada máxima, arredondados para baixo. As Feridas permanecem.",
+      "Preview": "Recuperação prevista",
+      "Life": "Vida",
+      "Energy": "Energia Amaldiçoada",
+      "Result": "{name} concluiu o descanso curto e recuperou {health} PV e {energy} PA de Energia Amaldiçoada."
+    },
     "ResistanceClass": {
       "Label": "Classe de Resistência",
       "Configuration": "Configuração",
@@ -124,6 +142,7 @@
       "Config": "Configurar Energia Amaldiçoada",
       "RestrictionQuarter": "Perda de um Quarto",
       "RestrictionHalf": "Perda de Metade",
+      "RestrictionBase": "Perda de Energia Base",
       "RestrictionFlat": "Perda Fixa de Energia",
       "Restrictions": "Restrições de Energia"
     },

@@ -881,6 +881,86 @@
 .jj2-ruptura .jj2-shortcut.jj2-action-info small { flex: none; padding: 2px 5px; border: 1px solid #efbf515c; background: #efbf5110; color: var(--jj2-gold); font: 700 9px/1 JJ2Condensed, sans-serif; letter-spacing: .3px; }
 .jj2-ruptura .jj2-shortcut.jj2-action-info small { font-size: 12px; min-width: 34px; text-align: center; padding: 2px 4px; }
 
+.jj2-ruptura .jj2-sidebar .jj2-seal-card {
+  margin-top: 12px;
+  padding: 6px 9px 9px;
+  border: 1px solid var(--jj2-manga-line, #a67bda59);
+  border-left: 2px solid var(--jj2-purple);
+  background: linear-gradient(115deg, #a67bda19 0 48%, transparent 48%), var(--jj2-raised);
+  box-shadow: 2px 3px 0 var(--jj2-manga-press, #08080bb0);
+}
+.jj2-ruptura .jj2-seal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font: italic 700 13px/1.15 JJ2Condensed, sans-serif;
+  text-transform: uppercase;
+  color: var(--jj2-paper);
+}
+.jj2-ruptura .jj2-seal-heading .jj2-config { flex: none; margin: 0; }
+.jj2-ruptura .jj2-seal-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin: 3px 0 7px;
+  font: 700 16px/1 JJ2Condensed, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--jj2-muted);
+}
+.jj2-ruptura .jj2-sidebar .jj2-seal-count input {
+  width: 3.4ch;
+  min-width: 0;
+  height: 30px;
+  padding: 0 2px;
+  text-align: center;
+  font: italic 700 24px/1 JJ2Condensed, sans-serif;
+  color: var(--jj2-gold);
+  background: #08080b52;
+  border: 1px solid #a67bda59;
+}
+.jj2-ruptura .jj2-seal-meter { height: 4px; background: #80809044; transform: skewX(-16deg); }
+.jj2-ruptura .jj2-seal-meter span { display: block; height: 100%; background: var(--jj2-purple); }
+
+.application.jj2-hand-seal-dialog {
+  max-width: min(380px, calc(100vw - 16px));
+  min-width: 0;
+}
+.application.jj2-hand-seal-dialog .window-content { padding: 12px; }
+.jj2-hand-seal-dialog .dialog-form { gap: 8px; }
+.jj2-hand-seal-dialog .jj2-seal-options label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.jj2-hand-seal-dialog .jj2-seal-options input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+}
+.jj2-hand-seal-dialog .jj2-seal-options .hint {
+  margin: 8px 0 0;
+  line-height: 1.35;
+  white-space: normal;
+}
+.application.jj2-hand-seal-dialog :is(.dialog-buttons, .form-footer) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+.application.jj2-hand-seal-dialog :is(.dialog-buttons, .form-footer) button {
+  min-width: 0;
+  min-height: 34px;
+  height: auto;
+  padding-inline: 4px;
+  white-space: normal;
+}
+
 /* ── Card destacado: Explosão Defensiva (entre Ações e Favoritos) ─────────── */
 .jj2-ruptura .jj2-ed-card { margin: 16px 0 0; padding: 9px; border: 1px solid #a67bda59; background: linear-gradient(115deg, #a67bda1f 0 48%, transparent 48%), repeating-linear-gradient(155deg, transparent 0 16px, #ffffff04 16px 17px), #17121f; box-shadow: 3px 3px 0 #08080bb0; }
 .jj2-ruptura .jj2-ed-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 84px; margin: 0; padding: 9px 6px; border: 1px solid #efbf5140; background: #100d17; text-align: center; cursor: pointer; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }

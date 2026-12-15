@@ -2,6 +2,7 @@ import ItemGrantConfig from "../../applications/advancement/item-grant-config.mj
 import ItemGrantFlow from "../../applications/advancement/item-grant-flow-v2.mjs";
 import ItemGrantConfigurationData from "../../data/advancement/item-grant-data.mjs";
 import Advancement from "./advancement.mjs";
+import { isVesselBlessing } from "../../systems/legacy2-origin-grants.mjs";
 
 /**
  * @import {
@@ -110,6 +111,7 @@ export default class ItemGrantAdvancement extends Advancement {
     const itemUpdates = {};
     const existing = new Set(Object.values(added));
     for ( const uuid of selected ) {
+      if ( isVesselBlessing(this.item, uuid) ) continue;
       if ( existing.has(uuid) && skipExisting ) continue;
       let itemData = retainedData.items?.find(i => i.flags?.["jujutsu-system"]?.sourceId ?? i._stats?.compendiumSource);
       if ( !itemData ) {

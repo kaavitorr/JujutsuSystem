@@ -6,3 +6,23 @@
   <button type="button" class="jj2-shortcut {{#if owner}}always-interactive{{/if}}" data-action="jj2Acao" data-acao="procurar" {{disabled (not owner)}} data-tooltip="Gastar 1 PA e rolar Percepção.">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="fulgor"}}<span>Procurar</span><small class="jj2-action-cost" role="img" aria-label="1 Ponto de Ação">⬢</small></button>
   <button type="button" class="jj2-shortcut {{#if owner}}always-interactive{{/if}}" data-action="jj2Acao" data-acao="interagir" {{disabled (not owner)}} data-tooltip="Gastar 1 PA para interagir com um objeto.">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="inventory"}}<span>Interagir com Objeto</span><small class="jj2-action-cost" role="img" aria-label="1 Ponto de Ação">⬢</small></button>
 </section>
+{{#if handSeals}}
+<section class="jj2-seal-card" aria-label="{{localize 'JUJUTSU.HandSeals.Title'}}">
+  <div class="jj2-seal-heading">
+    <strong>{{localize "JUJUTSU.HandSeals.Title"}}</strong>
+    {{#unless locked}}
+    <button type="button" class="jj2-config always-interactive" data-action="jj2ConfigureHandSeals"
+            aria-label="{{localize 'JUJUTSU.HandSeals.Configure'}}" data-tooltip="{{localize 'JUJUTSU.HandSeals.Configure'}}">
+      {{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="config"}}
+    </button>
+    {{/unless}}
+  </div>
+  <div class="jj2-seal-count">
+    <input type="number" data-jj2-hand-seals class="{{#unless locked}}always-interactive{{/unless}}"
+           min="0" step="1" max="{{handSeals.max}}" value="{{handSeals.value}}" {{disabled locked}}
+           aria-label="{{localize 'JUJUTSU.HandSeals.Available'}}">
+    <span>/ {{handSeals.max}}</span>
+  </div>
+  <div class="jj2-seal-meter" aria-hidden="true"><span style="width:{{handSeals.pct}}%"></span></div>
+</section>
+{{/if}}

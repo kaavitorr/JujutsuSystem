@@ -1,6 +1,6 @@
 import Ruleset, { MAX_VANTAGENS } from "../../systems/ruleset.mjs";
 import { getScaleOptions } from "../actor/jj/jj-scale.mjs";
-import { handSealsMax } from "../../systems/legacy2-hand-seals.mjs";
+import { handSealsMax, handSealsAvailable } from "../../systems/legacy2-hand-seals.mjs";
 import { potentialPool } from "../../systems/legacy2-potential-points.mjs";
 
 const GESTURES = [ ["arrow", "Flecha"], ["line", "Linha"], ["cone", "Cone"], ["fan", "Leque"], ["sphere", "Esfera"], ["emanation", "Emanação"] ];
@@ -76,7 +76,7 @@ export function selosMax(actor) {
 }
 
 export function selosAtuais(actor) {
-  return Math.max(0, Math.floor(Number(actor?.getFlag?.("jujutsu-system", "selos") ?? 0)));
+  return handSealsAvailable(actor);
 }
 
 /** PA extra de condição ao converter forma de Flecha (0 quando não aplica). */
@@ -190,8 +190,9 @@ export function activationContext(activity, choices = {}) {
       ? `centro a até ${alcance[0]} m · raio de ${alcance[1]} m`
       : `${alcance} metros`;
   }
+  const sealLimit = activity.item.type === "spell" ? selosMax(actor) : 0;
   const selosInfo = {
-    atuais: selosAtuais(actor), max: activity.item.type === "spell" ? selosMax(actor) : 0,
+    atuais: handSealsAvailable(actor, sealLimit), max: sealLimit,
     porVez: temFeat(actor, "Selos Complexos") ? 2 : (temFeat(actor, "Selos de Mão") ? 1 : 0),
     complexo: temFeat(actor, "Selos Complexos"), manipulacao: temFeat(actor, "Manipulação de Selos")
   };

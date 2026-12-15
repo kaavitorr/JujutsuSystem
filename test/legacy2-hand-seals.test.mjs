@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import * as YAML from "js-yaml";
-import { selosMax } from "../module/applications/activity/legacy2-activation.mjs";
+import { selosMax, selosAtuais } from "../module/applications/activity/legacy2-activation.mjs";
+import { bindHandSealInput, configureHandSeals } from "../module/applications/actor/jj/hand-seal-counter.mjs";
 import { HAND_SEALS_DESCRIPTION, HAND_SEALS_REQUIREMENT, HAND_SEALS_RULES_VERSION,
-  handSealProgressUpdates, handSealsRestUpdates } from "../module/systems/legacy2-hand-seals.mjs";
+  handSealCounter, handSealEdits, handSealProgressUpdates, handSealsRestUpdates } from "../module/systems/legacy2-hand-seals.mjs";
 import { specializationDocuments } from "../utils/especializacoes-2-0.mjs";
 
 export function sealFeat(name = "Selos de Mão") {
@@ -34,6 +35,99 @@ function apply(actor, updates) {
     target[key] = structuredClone(value);
   }
 }
+test("only the base specialization shows the counter, even with no uses left", () => {
+  const a = actor(["Encantamentos"]);
+  a.flags["jujutsu-system"].selos = 3;
+  assert.equal(handSealCounter(a), null);
+  assert.equal(handSealEdits(a, { max: 9 }), null);
+  a.items.push(sealFeat());
+  apply(a, handSealEdits(a, { max: 0 }));
+  assert.deepEqual(handSealCounter(a), { value: 0, max: 0, automatic: 9, pct: 0 });
+  assert.equal(selosAtuais(a), 0);
+  apply(a, handSealEdits(a, { reset: true }));
+  assert.equal(selosMax(a), 9);
+  assert.equal(selosAtuais(a), 0);
+});
+
+test("a manual limit preserves modifiers, follows progression and is restored by rest", () => {
+  for (const type of ["character", "npc"]) {
+    const a = actor(undefined, -3);
+    a.type = type;
+    apply(a, handSealProgressUpdates(a, { learnedBase: true }));
+    apply(a, handSealEdits(a, { value: 3 }));
+    apply(a, handSealEdits(a, { max: 12 }));
+    assert.deepEqual(handSealCounter(a), { value: 3, max: 12, automatic: 5, pct: 25 });
+    assert.equal(a.flags["jujutsu-system"].selosBonus, -3);
+    a.items.push(sealFeat("Selos Complexos"));
+    apply(a, handSealProgressUpdates(a));
+    assert.equal(selosMax(a), 13);
+    assert.equal(selosAtuais(a), 4);
+    apply(a, handSealsRestUpdates(a));
+    assert.equal(selosAtuais(a), 13);
+    apply(a, handSealEdits(a, { reset: true }));
+    assert.equal(selosMax(a), 6);
+    assert.equal(a.flags["jujutsu-system"].selos, 6);
+    assert.deepEqual(handSealProgressUpdates(a), {});
+  }
+});
+
+test("the sidebar and configuration use Portuguese seal labels in both Foundry locales", () => {
+  const labels = lang => JSON.parse(readFileSync(new URL(`../lang/${lang}.json`, import.meta.url))).JUJUTSU.HandSeals;
+  const pt = labels("pt-br");
+  assert.equal(pt.Title, "Selos de Mão");
+  assert.equal(pt.Configure, "Configurar Selos de Mão");
+  assert.deepEqual(labels("en"), pt);
+});
+
+test("sidebar edits only the seal flag and checks permissions, bounds, cancel and reset", async t => {
+  const a = actor(), writes = [], warnings = [], input = {};
+  a.isOwner = true;
+  a.update = async updates => { writes.push(updates); apply(a, updates); };
+  const sheet = { actor: a, isEditable: true, element: { querySelector: () => input } };
+  let choice = "save", version = "2.0";
+  const wait = async options => {
+    assert.equal(options.position.width, 380);
+    assert.ok(options.classes.includes("jj2-hand-seal-dialog"));
+    return options.buttons.find(b => b.action === choice).callback(null, null,
+      { element: { querySelector: () => ({ valueAsNumber: 4 }) } });
+  };
+  const globals = { game: { settings: { get: () => version } }, _loc: key => key,
+    ui: { notifications: { warn: msg => warnings.push(msg) } }, foundry: { applications: { api: { DialogV2: { wait } } } } };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = globalThis[key];
+    t.after(() => { if (old === undefined) delete globalThis[key]; else globalThis[key] = old; });
+    globalThis[key] = value;
+  }
+  bindHandSealInput(sheet);
+  const change = async value => {
+    input.valueAsNumber = value;
+    let stopped = false;
+    await input.onchange({ stopPropagation() { stopped = true; } });
+    assert.ok(stopped);
+  };
+  await change(7);
+  for (const value of [-1, 1.5, NaN, 9]) await change(value);
+  assert.equal(warnings.length, 4);
+  assert.deepEqual(writes, [{ "flags.jujutsu-system.selos": 7 }]);
+  await configureHandSeals(sheet);
+  assert.deepEqual(writes[1], { "flags.jujutsu-system.selosAjuste": -4, "flags.jujutsu-system.selos": 4 });
+  choice = "cancel";
+  await configureHandSeals(sheet);
+  assert.equal(writes.length, 2);
+  choice = "reset";
+  await configureHandSeals(sheet);
+  assert.equal(selosMax(a), 8);
+  assert.equal(selosAtuais(a), 4);
+  a.isOwner = false;
+  await change(2);
+  await configureHandSeals(sheet);
+  a.isOwner = true;
+  version = "1.0";
+  await change(1);
+  await configureHandSeals(sheet);
+  assert.equal(writes.length, 3);
+});
+
 test("upgrading three to eight preserves spent uses and never grants the five extra uses twice", () => {
   const a = actor(); a.flags["jujutsu-system"].selos = 1;
   const updates = handSealProgressUpdates(a); assert.equal(updates["flags.jujutsu-system.selos"], 6);

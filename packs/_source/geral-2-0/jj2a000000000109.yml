@@ -24,7 +24,7 @@ system:
       <h4>Critérios de Aprendizado</h4><p>Fica sempre a critério do Narrador definir quais situações podem ser utilizadas para o aprendizado. Caso opte pelas regras deste capítulo, algumas condições podem disparar um teste de <strong>1d20 + Constituição + nível</strong>:</p>
       <ul><li>Ficar com 1/3 ou menos dos Pontos de Vida durante uma luta com risco de morte;</li><li>Cair a 0 Pontos de Vida e não morrer;</li><li>Atingir um Fulgor Negro com dois resultados 20 (principal e secundário);</li><li>Precisar salvar um companheiro caído fora de combate;</li><li>Ter seu Feitiço Inato se mostrando inútil contra um oponente por mais de 3 rodadas (neste caso, o teste pode ser repetido a cada 3 rodadas).</li></ul>
       <p>Embora não existam sucessos automáticos em Testes de Atributo ao obter um 20 natural, sempre que um jogador realizar um teste para aprender Energia Reversa e obtiver um 20 natural, o Narrador pode reduzir permanentemente em 1 a CD dos testes futuros caso ele decida que a cena foi o suficiente para essa recompensa.</p>
-      <h3>Técnicas de Energia Reversa</h3><p>Diferente das outras habilidades, você recebe um número de escolhas de habilidades de energia reversa a cada 4 habilidades de especialização que você possui. Isso significa que você não consome escolhas de habilidade de especialização para pegar pelo menos 5 habilidades de energia reversa.</p>
+      <h3>Técnicas de Energia Reversa</h3><p>Após despertar a Energia Reversa, você pode usar uma escolha extra deste caminho a cada 6 habilidades de especialização que possuir. Com 30 especializações, você recebe 5 escolhas de Energia Reversa sem gastar escolhas normais.</p>
     chat: ''
 flags:
   jujutsu-system:

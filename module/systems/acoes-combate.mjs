@@ -1,8 +1,8 @@
 import Ruleset from "./ruleset.mjs";
-import { reducaoCustoSeisOlhos } from "./seis-olhos.mjs";
 import { MODIFICADORES_CONDICOES, MODIFICADORES_DEFESA } from "../applications/actor/jj/conditions.mjs";
 import { EnergySystem } from "./energy.mjs";
 import { potentialPool, potentialDiscount } from "./legacy2-potential-points.mjs";
+import { handSealsAvailable } from "./legacy2-hand-seals.mjs";
 
 /**
  * ── AÇÕES 2.0 (Pontos de Ação) ──────────────────────────────────────────────
@@ -21,9 +21,14 @@ const nomeCampo = "Pontos de Ação";
  * activity vence; sem valor na activity, cai para a ativação do ITEM
  * (fichas de técnica sem activity configuram o custo no item).
  */
-function custoBaseEmAcoes(activity) {
+function custoBaseEmAcoes(activity, usageConfig) {
   const valor = activity?.activation?.value ?? activity?.item?.system?.activation?.value;
-  return Math.max(0, Math.floor(Number(valor) || 0));
+  const cost = Math.max(0, Math.floor(Number(valor) || 0));
+  // The two sidebar attacks cost 2 even on older weapons saved with a zero.
+  // A free activity explicitly used outside the shortcuts remains free.
+  if (activity?.type === "attack" && activity.item?.type === "weapon"
+    && (usageConfig?.jj2SheetAttack || valor == null)) return cost || 2;
+  return cost;
 }
 
 /**
@@ -32,7 +37,7 @@ function custoBaseEmAcoes(activity) {
  * usados são limitados ao pool disponível do ator.
  */
 function custoAntesDePotencial(activity, usageConfig, actor) {
-  let base = custoBaseEmAcoes(activity);
+  let base = custoBaseEmAcoes(activity, usageConfig);
   // Recarga (lod): atacar com a arma descarregada custa +1 Ponto de Ação
   // (marcando "Recarregar agora" no dialog, o ataque sai carregado).
   const item = activity?.item;
@@ -40,11 +45,9 @@ function custoAntesDePotencial(activity, usageConfig, actor) {
     && (item.getFlag?.("jujutsu-system", "carregada") === false) && !usageConfig?.legacy2?.recarregar ) base += 1;
   // Desorientado: qualquer ação que use PA custa 1 ⬢ adicional.
   if ( actor?.statuses?.has?.("jj-desorientado") && (base > 0) ) base += 1;
-  // Seis Olhos: técnicas e feitiços custam 2 PA a menos (1 vendado) — pode zerar.
-  const seis = reducaoCustoSeisOlhos(actor);
-  if ( seis && base > 0 ) base = Math.max(0, base - seis);
+  // Seis Olhos reduces cursed energy in energyConsumptionPlan, never action points.
   const l2 = usageConfig?.legacy2 ?? {};
-  const pool = actor ? Math.max(0, Math.floor(Number(actor.getFlag?.("jujutsu-system", "selos") ?? 0))) : 0;
+  const pool = l2.selos && !l2.manipulacao ? handSealsAvailable(actor) : 0;
   const selos = Math.min(Math.max(0, Math.floor(Number(l2?.selos) || 0)), 2, l2?.manipulacao ? 2 : pool);
   const gestoAcao = l2?.gesto ? 1 : 0;
   if ( base <= 0 ) return gestoAcao;
@@ -56,7 +59,7 @@ export function custoEfetivoEmAcoes(activity, usageConfig, actor) {
   return cost - potentialDiscount(activity, usageConfig, actor, cost);
 }
 
-const potentialPlans = new WeakMap();
+const actionPlans = new WeakMap();
 
 function validateActions(activity, usageConfig, dialogConfig) {
   if (!Ruleset.isV2()) return;
@@ -100,24 +103,30 @@ Hooks.on("dnd5e.preActivityConsumption", (activity, usageConfig) => validateActi
 Hooks.on("dnd5e.activityConsumption", (activity, usageConfig, messageConfig, updates) => {
   if (!Ruleset.isV2()) return;
   const actor = activity?.actor ?? activity?.item?.actor;
+  if (!actor) return;
   const before = custoAntesDePotencial(activity, usageConfig, actor);
   const points = potentialDiscount(activity, usageConfig, actor, before);
-  if (!points) return;
+  // Charge weapon attacks in the awaited resource batch, before the chat card is created.
+  const weaponAttack = activity.type === "attack" && activity.item?.type === "weapon";
+  if (!points && !weaponAttack) return;
   if (validateActions(activity, usageConfig) === false) return false;
-  const pool = potentialPool(actor), cost = before - points;
-  const existing = updates.item.find(update => update._id === (pool.item.id ?? pool.item._id));
-  const spent = Number(existing?.["system.uses.spent"] ?? pool.spent);
-  if (spent + points > pool.max) { ui.notifications.warn("Pontos de Potencial insuficientes para esse uso."); return false; }
-  const patch = { _id: pool.item.id ?? pool.item._id, "system.uses.spent": spent + points };
-  if (existing) Object.assign(existing, patch); else updates.item.push(patch);
-  updates.actor["system.legacy2.actions.value"] = Number(actor.system.legacy2.actions.value) - cost;
-  const sealPool = Math.max(0, Math.floor(Number(actor.getFlag?.("jujutsu-system", "selos") ?? 0)));
-  const seals = usageConfig.legacy2?.manipulacao ? 0 : Math.min(2, sealPool, Math.max(0, Math.floor(Number(usageConfig.legacy2?.selos) || 0)));
-  if (seals > 0) updates.actor["flags.jujutsu-system.selos"] = sealPool - seals;
-  potentialPlans.set(usageConfig, { activity, cost, paid: false, sealsPaid: seals > 0 });
+  const cost = before - points;
+  if (points) {
+    const pool = potentialPool(actor);
+    const existing = updates.item.find(update => update._id === (pool.item.id ?? pool.item._id));
+    const spent = Number(existing?.["system.uses.spent"] ?? pool.spent);
+    if (spent + points > pool.max) { ui.notifications.warn("Pontos de Potencial insuficientes para esse uso."); return false; }
+    const patch = { _id: pool.item.id ?? pool.item._id, "system.uses.spent": spent + points };
+    if (existing) Object.assign(existing, patch); else updates.item.push(patch);
+    const sealPool = usageConfig.legacy2?.selos && !usageConfig.legacy2.manipulacao ? handSealsAvailable(actor) : 0;
+    const seals = usageConfig.legacy2?.manipulacao ? 0 : Math.min(2, sealPool, Math.max(0, Math.floor(Number(usageConfig.legacy2?.selos) || 0)));
+    if (seals > 0) updates.actor["flags.jujutsu-system.selos"] = sealPool - seals;
+  }
+  if (cost > 0) updates.actor["system.legacy2.actions.value"] = Number(actor.system.legacy2.actions.value) - cost;
+  actionPlans.set(usageConfig, { activity, paid: false });
 });
 Hooks.on("dnd5e.postActivityConsumption", (activity, usageConfig) => {
-  const plan = potentialPlans.get(usageConfig);
+  const plan = actionPlans.get(usageConfig);
   if (plan?.activity === activity) plan.paid = true;
 });
 
@@ -125,21 +134,20 @@ Hooks.on("dnd5e.postUseActivity", async (activity, usageConfig) => {
   if ( !Ruleset.isV2() ) return;
   const actor = activity?.actor ?? activity?.item?.actor;
   const l2 = usageConfig?.legacy2 ?? {};
-  const potentialPlan = potentialPlans.get(usageConfig);
-  const paidPotential = potentialPlan?.activity === activity && potentialPlan.paid;
-  // Use the state validated before consumption: seals and loaded weapons change below.
-  const custo = paidPotential ? potentialPlan.cost : custoEfetivoEmAcoes(activity, usageConfig, actor);
+  const plan = actionPlans.get(usageConfig);
+  const paid = plan?.activity === activity && plan.paid;
+  const custo = paid ? 0 : custoEfetivoEmAcoes(activity, usageConfig, actor);
   // Selos de Mão: consome os usos do pool (Manipulação de Selos paga com deslocamento
   // e NÃO é limitada pelo pool). Os selos usados são calculados uma vez só — o gasto
   // acontece ANTES do early-return de custo zero (selo escolhido em técnica gratuita
   // é gasto mesmo assim).
-  const pool = Math.max(0, Math.floor(Number(actor?.getFlag?.("jujutsu-system", "selos") ?? 0)));
+  const pool = l2.selos && !l2.manipulacao ? handSealsAvailable(actor) : 0;
   const selosPedidos = Math.min(Math.max(0, Math.floor(Number(l2?.selos) || 0)), 2);
   const selos = l2?.manipulacao ? selosPedidos : Math.min(selosPedidos, pool);
   const updates = {};
-  if ((selos > 0) && !l2?.manipulacao && (pool > 0) && !(paidPotential && potentialPlan.sealsPaid))
+  if ((selos > 0) && !l2?.manipulacao && (pool > 0) && !paid)
     updates["flags.jujutsu-system.selos"] = pool - selos;
-  if (actor && custo > 0 && !paidPotential) {
+  if (actor && custo > 0) {
     const atual = Number(actor.system.legacy2?.actions?.value ?? 0);
     if (atual > 0) updates["system.legacy2.actions.value"] = Math.max(0, atual - custo);
   }

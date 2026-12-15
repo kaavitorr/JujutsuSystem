@@ -1,5 +1,7 @@
 import * as Trait from "../../../documents/actor/trait.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
+import { handSealCounter } from "../../../systems/legacy2-hand-seals.mjs";
+import { bindHandSealInput, configureHandSeals } from "../jj/hand-seal-counter.mjs";
 import ConditionData from "../../../data/active-effect/condition.mjs";
 import Item5e from "../../../documents/item.mjs";
 import {
@@ -77,6 +79,7 @@ export default class BaseActorSheet extends PrimarySheetMixin(
   static DEFAULT_OPTIONS = {
     actions: {
       rest: BaseActorSheet.#rest,
+      jj2ConfigureHandSeals: function() { return configureHandSeals(this); },
       restoreTransformation: BaseActorSheet.#restoreTransformation,
       roll: BaseActorSheet.#roll,
       showArtwork: BaseActorSheet.#showArtwork,
@@ -234,6 +237,9 @@ export default class BaseActorSheet extends PrimarySheetMixin(
       user: game.user
     };
     context.source = context.editable ? this.actor.system._source : this.actor.system;
+    if ( Ruleset.isV2() && !context.limited && ["character", "npc"].includes(this.actor.type) ) {
+      context.handSeals = handSealCounter(this.actor);
+    }
     context.config = context.CONFIG; // TODO: Temporary patch until all templates have been updated
 
     // Cache concentration data and prepare items
@@ -1178,6 +1184,7 @@ export default class BaseActorSheet extends PrimarySheetMixin(
     });
 
     if ( this.isEditable ) {
+      bindHandSealInput(this);
       // Class level changes
       for ( const element of this.element.querySelectorAll(".level-selector") ) {
         element.addEventListener("change", event => this.#changeLevel(event));

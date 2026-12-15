@@ -92,7 +92,7 @@ export function peculiaritySpecializationGroups(actor) {
   for (const [key, quantidade, rotulo, casa] of [
     ["cacador-sombrio", 2, "Canalização de Energia", no => no.categoria === "Proezas Físicas" && no.caminho === "Canalização de Energia"],
     ["apetite-canibal", 1, "Proezas Físicas", no => no.categoria === "Proezas Físicas"],
-    ["voto-vinculativo", 3, "Energia Reversa", no => no.categoria === "Energia Reversa"]
+    ["voto-vinculativo", 3, "Energia Reversa", no => no.categoria === "Energia Reversa" && no.nome !== "Energia Reversa"]
   ]) {
     const enabled = Array.from(actor?.items ?? []).some(item => item.type === "feat" && itemKey(item) === key
       && (item.flags?.[NS]?.peculiaridade === key || item.flags?.[NS]?.featureSection === "jj-peculiarities")

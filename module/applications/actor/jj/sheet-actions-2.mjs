@@ -4,7 +4,7 @@ import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { condicoesDanoAtivas, removerCondicaoDano } from "../../../systems/condicoes-dano.mjs";
 
 /** Player and NPC shortcuts use the same native activity, including its configured costs. */
-export async function attackWithWeapon(sheet, event) {
+export async function attackWithWeapon(sheet, event, reactive = false) {
   const actor = sheet.actor, weapons = actor.itemTypes?.weapon ?? [];
   if (!weapons.length) return ui.notifications.warn(`${actor.name} não tem nenhuma arma para atacar.`);
   const escape = foundry.utils.escapeHTML;
@@ -20,10 +20,10 @@ export async function attackWithWeapon(sheet, event) {
   }));
   if (!id) return;
   const weapon = actor.items.get(id);
-  const activity = weapon?.system.activities?.contents?.find(activity => activity.type === "attack")
-    ?? weapon?.system.activities?.contents?.[0];
+  const attacks = weapon?.system.activities?.contents?.filter(a => a.type === "attack" && !a.isHidden) ?? [];
+  const activity = attacks.find(a => (a.activation?.type === "reaction") === reactive) ?? attacks[0];
   if (!activity) return ui.notifications.warn(`"${weapon?.name ?? "Arma"}" não tem atividade de ataque configurada.`);
-  return activity.use({ event }, { configure: true, options: { sheet } });
+  return activity.use({ event, jj2SheetAttack: true }, { configure: true, options: { sheet } });
 }
 
 export async function useSheetAction(sheet, event, target) {
@@ -36,7 +36,7 @@ export async function useSheetAction(sheet, event, target) {
     return ui.notifications.warn(`${actor.name} está Enfurecido — só pode gastar PA com ataques.`);
   if (action === "reativo" && actor.statuses?.has("jj-desatento"))
     return ui.notifications.warn(`${actor.name} está Desatento — sem Reações neste turno.`);
-  if (["ataque", "reativo"].includes(action)) return attackWithWeapon(sheet, event);
+  if (["ataque", "reativo"].includes(action)) return attackWithWeapon(sheet, event, action === "reativo");
   const available = Number(actor.system?.legacy2?.actions?.value ?? 0);
   if (available < cost) return ui.notifications.warn(`${names[action]} custa ${cost} PA — ${actor.name} tem apenas ${available} Pontos de Ação.`);
   await actor.update({ "system.legacy2.actions.value": available - cost });

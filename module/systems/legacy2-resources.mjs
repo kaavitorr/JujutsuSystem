@@ -1,4 +1,5 @@
 import { savedSystemValue } from "./actor-source.mjs";
+import { energyBaseAfterLoss } from "./energy-restrictions.mjs";
 import { npcProfile } from "./legacy2-npc-profiles.mjs";
 import { legacy2OriginResourceState, legacy2OriginKind } from "./legacy2-origin-resources.mjs";
 
@@ -101,6 +102,7 @@ export function prepareLegacy2ResourceBases(system, actor, ruleset, { projectCol
   energy.base = energyOverride ?? energyRoot(actor, style) + legacyEnergy;
   energy.bonus = number(saved("energy.bonus", 0)) + legacy2OriginBonus(actor, "energy");
   energy.trainingBonus = 0;
+  energy.appliedBaseLoss = 0;
   // Preview the initial flag while the root is still separate. Native base overrides then keep their precedence.
   if (projectColossal && energyOverride === null && style && colossalBeforeEffects(actor)) {
     energy.base += number(style.energiaBase);
@@ -146,14 +148,16 @@ export function legacy2EnergyParts(actor, ruleset, { intenseMax = null } = {}) {
   const origin = ruleset.isV2() ? originState(actor, style) : null;
   let base = energyRoot(actor, style);
   if (style && ("energiaBase" in style) && number(actor.flags?.["jujutsu-system"]?.energiaColossal) > 0) base *= 2;
-  base = Math.max(0, prepared ? number(energy.base)
+  // Recover the pre-deduction base on subsequent reads, including after training is prepared.
+  const grossBase = Math.max(0, prepared ? number(energy.base) + number(energy.appliedBaseLoss)
     : base + originOffset(origin, "energiaEspecie", number(actor.system?.legacy2?.energiaEspecie), false));
+  base = energyBaseAfterLoss(grossBase, energy.restrictions);
   const trainingBonus = number(intenseMax ?? energy.intensiveTraining?.maxEnergy) * base;
   const bonus = (prepared ? number(energy.bonus) - number(energy.trainingBonus)
     : number(energy.bonus) + legacy2OriginBonus(actor, "energy")) + trainingBonus;
   const level = ruleset.nivel(actor);
   const scaled = level * base;
-  return { base, bonus, trainingBonus, level, scaled, total: Math.max(0, scaled + bonus) };
+  return { base, baseLoss: grossBase - base, bonus, trainingBonus, level, scaled, total: Math.max(0, scaled + bonus) };
 }
 
 /**
@@ -176,8 +180,23 @@ export function prepareLegacy2ResourceBonuses(system, actor, ruleset) {
       : Math.max(0, root + number(system.legacy2?.energiaEspecie));
   }
   const parts = legacy2EnergyParts(actor, ruleset);
+  system.energy.base = parts.base;
+  system.energy.appliedBaseLoss = parts.baseLoss;
   system.energy.bonus = parts.bonus;
   system.energy.trainingBonus = parts.trainingBonus;
+}
+
+/** Short rest (ch. 1.3). Use the same effective pools in the preview and on confirmation. */
+export function legacy2ShortRestRecovery(actor) {
+  const { attributes: { hp }, energy } = actor.system;
+  const life = Math.max(0, number(hp.effectiveMax ?? hp.max));
+  const total = number(energy?.total);
+  const max = Math.max(0, number(energy?.max));
+  const energyRecovered = Math.min(Math.floor(max / 10), Math.max(0, max - total));
+  return {
+    life, lifeRecovered: Math.max(0, life - number(hp.value)),
+    energy: total + energyRecovered, energyRecovered
+  };
 }
 
 /**

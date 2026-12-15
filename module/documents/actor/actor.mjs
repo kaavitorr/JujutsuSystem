@@ -30,7 +30,7 @@ import * as Trait from "./trait.mjs";
 import ConditionData from "../../data/active-effect/condition.mjs";
 import { performValidatedCustomizationBatch } from "../../applications/actor/jj/legacy2-customization.mjs";
 import { preparePeculiarityDamage, preparePeculiarityRest } from "../../systems/peculiaridades-automacao.mjs";
-import { prepareLegacy2ResourceBases, legacy2LongRestWounds } from "../../systems/legacy2-resources.mjs";
+import { prepareLegacy2ResourceBases, legacy2ShortRestRecovery, legacy2LongRestWounds } from "../../systems/legacy2-resources.mjs";
 import { resetSizePreparation, preventSizePushRoll } from "../../systems/legacy2-size.mjs";
 import { handSealsRestUpdates } from "../../systems/legacy2-hand-seals.mjs";
 import { syncImportedHandSeals } from "../../systems/legacy2-hand-seal-hooks.mjs";
@@ -2344,10 +2344,12 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
 
     const clone = this.clone();
     const restConfig = CONFIG.DND5E.restTypes[config.type];
+    const shortV2 = config.type === "short" && Ruleset.isV2();
+    const variant = game.settings.get("jujutsu-system", "restVariant");
     config = foundry.utils.mergeObject({
       dialog: true,
       chat: restConfig.chat !== false,
-      duration: restConfig.duration[game.settings.get("jujutsu-system", "restVariant")],
+      duration: shortV2 && variant === "normal" ? 30 : restConfig.duration[variant],
       newDay: restConfig.newDay === true,
       advanceBastionTurn: restConfig.advanceBastionTurn === true,
       advanceTime: restConfig.advanceTime === true,
@@ -2393,12 +2395,14 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
      */
     if ( Hooks.call(`dnd5e.${config.type}Rest`, this, config) === false ) return;
 
-    // Automatically spend hit dice
-    if ( config.autoHD ) await this.autoSpendHitDice({ threshold: config.autoHDThreshold });
-    if ( config.autoEnergyED ) await this.autoSpendEnergyDice({ threshold: config.autoHDThreshold });
+    // Group rests and macros can bypass the dialog and supply legacy dice flags.
+    if ( !shortV2 ) {
+      if ( config.autoHD ) await this.autoSpendHitDice({ threshold: config.autoHDThreshold });
+      if ( config.autoEnergyED ) await this.autoSpendEnergyDice({ threshold: config.autoHDThreshold });
+    }
 
     // Return the rest result
-    const dhd = foundry.utils.getProperty(this, "system.attributes.hd.value") - hd0;
+    const dhd = shortV2 ? 0 : foundry.utils.getProperty(this, "system.attributes.hd.value") - hd0;
     const dhp = foundry.utils.getProperty(this, "system.attributes.hp.value") - hp0;
     const energyRecovered = (foundry.utils.getProperty(this, "system.energy.total") ?? 0) - energy0;
     const energyDiceSpent = energyDice0 - (foundry.utils.getProperty(this, "system.energyDice.value") ?? 0);
@@ -2489,12 +2493,12 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     if ( Ruleset.isV2() ) {
       const hp = this.system.attributes.hp;
       const energiaMax = Number(this.system.energy?.max ?? 0);
-      const energiaAtual = Number(this.system.energy?.total ?? 0);
       let tetoVida;
       if ( config.type === "short" ) {
-        tetoVida = hp.effectiveMax ?? hp.max ?? 0;
-        result.updateData["system.energy.total"] = Math.min(energiaMax,
-          energiaAtual + Math.floor(energiaMax * 0.1));
+        const recovery = legacy2ShortRestRecovery(this);
+        tetoVida = recovery.life;
+        result.updateData["system.energy.total"] = recovery.energy;
+        result.energyRecovered = recovery.energyRecovered;
       } else {
         result.updateData["system.energy.total"] = energiaMax;
         const feridas = Math.max(0, Math.floor(Number(this.system.legacy2?.wounds?.value ?? 0)));
@@ -2607,6 +2611,7 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     const typeConfig = CONFIG.DND5E.restTypes[config.type] ?? {};
 
     // Determine the chat message to display
+    const shortV2 = config.type === "short" && Ruleset.isV2();
     let message;
     if ( typeof typeConfig.chat === "string" ) message = typeConfig.chat;
     if ( !message ) {
@@ -2621,12 +2626,14 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
 
     // Linha extra de energia (descanso curto)
     let energyLine = "";
-    if ( config.type === "short" && result.energyRecovered > 0 ) {
+    if ( !shortV2 && config.type === "short" && result.energyRecovered > 0 ) {
       energyLine = ` Recuperou também <strong>${result.energyRecovered} PA</strong> de Energia Amaldiçoada (${result.energyDiceSpent}× ${result.energyDenomination}).`;
     }
 
     let chatData = {
-      content: `<p>${_loc(message, {
+      content: shortV2 ? `<p>${_loc("JUJUTSU.ShortRest.Result", {
+        name: this.name, health: formatNumber(dhp), energy: formatNumber(result.energyRecovered)
+      })}</p>` : `<p>${_loc(message, {
         name: this.name,
         dice: _loc(`DND5E.HITDICE.Counted.${pr.select(dhd)}`, { number: formatNumber(dhd) }),
         health: _loc(`DND5E.HITPOINTS.Counted.${pr.select(dhp)}`, { number: formatNumber(dhp) })
@@ -3676,7 +3683,7 @@ async _preUpdate(changed, options, user) {
 
     // Avisar no chat quando a reserva de Energia Amaldiçoada Total for alterada manualmente.
     const novaTotal = foundry.utils.getProperty(changed, "system.energy.total");
-    if ( Number.isFinite(novaTotal) && !options.isEnergySystem && this.type === "character" ) {
+    if ( Number.isFinite(novaTotal) && !options.isEnergySystem && !options.isRest && this.type === "character" ) {
       const antigaTotal = this.system.energy.total;
       if ( novaTotal !== antigaTotal ) {
         const delta = novaTotal - antigaTotal;

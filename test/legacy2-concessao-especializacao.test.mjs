@@ -79,3 +79,21 @@ test("a sincronização preserva o feat das concessões e só limpa escolhas des
   await sincronizarEspecializacoes(a, { porNome: new Map() });
   assert.deepEqual(removidos, ["i3"]); // órfão sai; concedida e regular ficam
 });
+
+test("a correção só retira Faíscas da variante antiga e preserva compras e concessões do Mestre", async () => {
+  const name = "Abençoado Pelas Faíscas Negras";
+  const variant = { type: "feat", id: "variant", name: "Receptáculo Destinado", getFlag() {} };
+  const auto = { type: "feat", id: "auto", name, flags: { "jujutsu-system": { especializacaoDeOrigem: true },
+    JujutsuLegacy: { advancementOrigin: "variant.jj2origa00000003",
+      sourceId: "Compendium.jujutsu-compendium.geral-2-0.Item.jj2a000000000065" } }, getFlag() {} };
+  for (const existing of [{}, { especiais: [name] }, { concedidas: [name] }]) {
+    const a = ator({ ...existing, itens: [variant, auto] });
+    a.isOwner = true;
+    const removed = [];
+    a.deleteEmbeddedDocuments = async (_, ids) => removed.push(...ids);
+    await sincronizarEspecializacoes(a, { porNome: new Map() });
+    const chosen = !!(existing.especiais || existing.concedidas);
+    assert.equal(tem(a, name), chosen);
+    assert.deepEqual(removed, chosen ? [] : ["auto"]);
+  }
+});

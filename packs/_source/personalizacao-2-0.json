@@ -2224,7 +2224,7 @@
    "img": "icons/magic/symbols/circled-gem-pink.webp",
    "system": {
     "description": {
-     "value": "<p>Você não nasceu de uma linhagem poderosa ou com habilidades sobrenaturais, mas possui um corpo físico assustador, capaz de rivalizar com as mais fracas das Restrições Celestiais, além de ter a capacidade de conter maldições em seu corpo com facilidade. Você recebe os seguintes benefícios:</p><p>Você recebe o benefício de “Conhecimento da Alma”;</p><p>Sua margem para acertar um Fulgor Negro muda para 19-20;</p><p>Você aprende automaticamente a habilidade “Abençoado pelas Faíscas Negras”, ignorando seus requisitos.</p><p><strong>Requisito: Origem — Receptáculo.</strong></p><p>Custo: <strong>5 Pontos Lendários</strong>.</p>"
+     "value": "<p>Você não nasceu de uma linhagem poderosa ou com habilidades sobrenaturais, mas possui um corpo físico assustador, capaz de rivalizar com as mais fracas das Restrições Celestiais, além de ter a capacidade de conter maldições em seu corpo com facilidade. Você recebe os seguintes benefícios:</p><p>Você recebe o benefício de “Conhecimento da Alma”;</p><p>Sua margem para acertar um Fulgor Negro muda para 19-20;</p><p>Você pode escolher “Abençoado pelas Faíscas Negras” mesmo que possua Feitiço Inato. Os demais requisitos e o custo da escolha continuam valendo.</p><p><strong>Requisito: Origem — Receptáculo.</strong></p><p>Custo: <strong>5 Pontos Lendários</strong>.</p>"
     }
    },
    "flags": {

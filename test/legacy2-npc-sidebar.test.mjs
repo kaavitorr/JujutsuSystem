@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { configureNpc2Parts } from "../module/applications/actor/jj/legacy2-npc-sheet.mjs";
+import Ruleset from "../module/systems/ruleset.mjs";
+import { energyConsumptionPlan, withoutEnergyConsumption } from "../module/applications/activity/legacy2-activation.mjs";
 
-globalThis.Hooks = { on() {} };
+const hooks = new Map();
+globalThis.Hooks = { on: (name, handler) => hooks.set(name, handler), call: (name, ...args) => hooks.get(name)?.(...args) };
+globalThis.CONFIG = { DND5E: { abilities: {} } };
 let version = "2.0", selected = "stored", dialog, warnings = [];
 globalThis.game = { settings: { get: () => version } };
 globalThis.ui = { notifications: { warn: message => warnings.push(message), info() {} } };
@@ -15,6 +19,7 @@ globalThis.foundry = { utils: { escapeHTML: text => String(text).replaceAll("&",
     return (await button.callback({}, {}, { element: { querySelector: () => ({ value: selected }) } })) ?? button.action;
   } } } } };
 const { useSheetAction, removeSheetDamageCondition } = await import("../module/applications/actor/jj/sheet-actions-2.mjs");
+await import("../module/systems/acoes-combate.mjs");
 const { prepareNpcFavorites, useNpcFavorite, deleteNpcFavorite, dropNpcFavorite, configureNpcFavorite } =
   await import("../module/applications/actor/jj/npc-favorites-2.mjs");
 
@@ -70,6 +75,92 @@ test("cancel, invalid weapon and missing weapons never spend resources or invoke
   sheet.actor.itemTypes.weapon = [];
   await useSheetAction(sheet, {}, { dataset: { acao: "ataque" } });
   assert.deepEqual(uses, []); assert.deepEqual(writes, []);
+});
+
+// Execute the native consumption method with only Foundry's persistence boundary replaced.
+const mixin = readFileSync(new URL("../module/documents/activity/mixin.mjs", import.meta.url), "utf8");
+const consumeBody = mixin.match(/async consume\(usageConfig, messageConfig\) \{([\s\S]*?)\n    \}/)[1];
+const Attack = new Function("Ruleset", "energyConsumptionPlan", "withoutEnergyConsumption", `return class {
+  async consume(usageConfig, messageConfig) {${consumeBody}}
+  async _prepareUsageUpdates() { return { actor: {}, item: [] }; }
+  async #applyUsageUpdates(updates) {
+    if (Object.keys(updates.actor).length) await this.actor.update(updates.actor);
+    return {};
+  }
+}`)(Ruleset, energyConsumptionPlan, withoutEnergyConsumption);
+foundry.utils.isEmpty = data => !Object.keys(data).length;
+
+function attackFixture(type) {
+  const data = fixture(type);
+  const { actor } = data, item = actor.items.get("stored");
+  actor.items.some = fn => Array.from(actor.items.values()).some(fn);
+  actor.system.energy = { generated: 10 };
+  item.actor = actor;
+  const make = (activation, isHidden = false) => Object.assign(new Attack(), {
+    actor, item, type: "attack", activation, isHidden, consumption: { targets: [] },
+    async use(config) {
+      if (Hooks.call("dnd5e.preUseActivity", this, config, { configure: true }) === false) return;
+      if (this.cancel) return;
+      config.consume = true;
+      config.legacy2 = this.choices;
+      const updates = await this.consume(config, {});
+      if (updates === false) return;
+      assert.ok(updates.actor["system.legacy2.actions.value"] !== undefined);
+      await Hooks.call("dnd5e.postUseActivity", this, config, { updates });
+    }
+  });
+  const normal = make({ type: "action", value: 0 });
+  item.system.activities.contents = [normal];
+  return { ...data, item, normal, make };
+}
+
+test("Attack and Reactive Attack each debit two actions once for unconfigured weapons, including with Seis Olhos", async () => {
+  for (const type of ["character", "npc"]) {
+    const { sheet, actor, normal, writes } = attackFixture(type);
+    actor.itemTypes.feat = [{ name: "Seis Olhos", type: "feat" }];
+    actor.getFlag = (_, key) => key === "seisOlhosMode" ? "full" : undefined;
+    await useSheetAction(sheet, {}, { dataset: { acao: "ataque" } });
+    delete normal.activation;
+    await useSheetAction(sheet, {}, { dataset: { acao: "reativo" } });
+    assert.deepEqual(writes, [{ "system.legacy2.actions.value": 4 }, { "system.legacy2.actions.value": 2 }]);
+    assert.equal(actor.system.energy.generated, 10);
+  }
+});
+
+test("weapon shortcuts select the matching visible activity, respect its cost and never pay for a cancelled or blocked attack", async () => {
+  const { sheet, actor, item, normal, make, writes } = attackFixture("character");
+  normal.activation.value = 3;
+  item.system.activities.contents.unshift(make({ type: "reaction", value: 1 }), make({ type: "action", value: 5 }, true));
+  const use = acao => useSheetAction(sheet, {}, { dataset: { acao } });
+  normal.cancel = true;
+  await use("ataque");
+  assert.deepEqual(writes, []);
+  normal.cancel = false;
+  await use("ataque");
+  await use("reativo");
+  await use("ataque");
+  assert.deepEqual(writes, [{ "system.legacy2.actions.value": 3 }, { "system.legacy2.actions.value": 2 }]);
+  assert.equal(actor.system.legacy2.actions.value, 2);
+  assert.match(warnings.at(-1), /custa 3/);
+});
+
+test("an unloaded attack pays its surcharge and energy together, and failed energy checks spend neither", async () => {
+  const { sheet, actor, item, normal, writes } = attackFixture("character");
+  item.system.properties = new Set(["lod"]);
+  item.getFlag = (_, key) => key === "carregada" ? false : undefined;
+  normal.consumption.targets = [{ type: "attribute", target: "energy.generated", value: "4" }];
+  const use = () => useSheetAction(sheet, {}, { dataset: { acao: "ataque" } });
+  actor.system.energy.generated = 3;
+  await use();
+  assert.deepEqual(writes, []);
+  actor.system.energy.generated = 6;
+  await use();
+  assert.deepEqual(writes, [{ "system.legacy2.actions.value": 3, "system.energy.generated": 2 }]);
+  normal.choices = { recarregar: true };
+  normal.consumption.targets = [];
+  await use();
+  assert.deepEqual(writes[1], { "system.legacy2.actions.value": 1 });
+  assert.equal(writes.length, 2);
 });
 
 test("NPC action shortcuts use native skills and enforce costs, reactions and condition restrictions before spending", async () => {

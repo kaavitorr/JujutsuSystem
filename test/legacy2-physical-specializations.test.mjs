@@ -3,6 +3,23 @@ import { test } from "node:test";
 import { updatePhysicalSpecializations, registerPhysicalSpecializationUpdate, syncImportedPhysicalSpecializations } from "../module/systems/legacy2-physical-specializations.mjs";
 import { carregarGrafo, avaliarNo } from "../module/systems/especializacoes-2.mjs";
 import { construirMapaCategoria } from "../module/applications/actor/jj/skill-tree-map-2.mjs";
+import { vesselCatalogPatch } from "../module/systems/legacy2-origin-grants.mjs";
+
+test("the Receptáculo catalog repair preserves other grants and removes the obsolete automatic advancement", t => {
+  const uuid = "Compendium.jujutsu-compendium.geral-2-0.Item.jj2a000000000065";
+  const variant = { id: "jj2o000000000002", type: "feat", name: "Receptáculo Destinado",
+    system: { description: { value: `Conhecimento da Alma; e aprende automaticamente @UUID[${uuid}]{Abençoado pelas Faíscas Negras} sem cumprir seus requisitos.` },
+      advancement: { grant: { _id: "grant", type: "ItemGrant", configuration: { items: [{ uuid }, { uuid: "Item.other" }] } } } } };
+  const patch = vesselCatalogPatch(variant);
+  assert.match(patch["system.description.value"], /mesmo que possua Feitiço Inato/);
+  assert.deepEqual(patch["system.advancement.grant.configuration.items"], [{ uuid: "Item.other" }]);
+  apply(variant, patch);
+  assert.equal(vesselCatalogPatch(variant), null);
+  globalThis._del = Symbol("delete");
+  t.after(() => { delete globalThis._del; });
+  variant.system.advancement.grant.configuration.items = [{ uuid }];
+  assert.equal(vesselCatalogPatch(variant)["system.advancement.grant"], _del);
+});
 
 const NS = "jujutsu-system", PACK = "jujutsu-compendium.geral-2-0";
 const REACTION_REQUIREMENT = "6 Habilidades de Especialização Totais";
@@ -43,6 +60,28 @@ function fixture({ version = "2.0", gm = true } = {}) {
   globalThis.game = world;
   return { world, pack, docs, writes, creates, locks };
 }
+
+test("the six-skill rule updates only the old paragraphs in the pack and owned copies, once", async () => {
+  const f = fixture();
+  const entries = [
+    ["expansao-especial", "A cada 5 habilidades de especialização que você adquirir, você recebe uma escolha livre dentro de uma habilidade de domínio, podendo também usar suas escolhas normais para adquirir uma."],
+    ["energia-reversa-visao-geral", "Diferente das outras habilidades, você recebe um número de escolhas de habilidades de energia reversa a cada 4 habilidades de especialização que você possui. Isso significa que você não consome escolhas de habilidade de especialização para pegar pelo menos 5 habilidades de energia reversa."]
+  ];
+  const makeItem = ([identifier, old]) => ({
+    type: "feat", system: { identifier, description: { value: `Antes<p>${old}</p>Depois` } },
+    async update(patch) { f.writes.push({item: this, patch}); apply(this, patch); }
+  });
+  const packItems = entries.map(makeItem), copies = entries.map(makeItem);
+  f.docs.push(...packItems);
+  f.world.items.push(...copies);
+  await updatePhysicalSpecializations();
+  for (const item of [...packItems, ...copies]) {
+    assert.match(item.system.description.value, /^Antes<p>.*cada 6 habilidades de especialização.*<\/p>Depois$/);
+  }
+  const count = f.writes.length;
+  await updatePhysicalSpecializations();
+  assert.equal(f.writes.length, count);
+});
 
 test("the requested three entries migrate once without replacing existing identities, artwork or custom mechanics", async () => {
   const f = fixture(), existing = f.docs.slice(0, 6).map(item => ({ id: item.id, img: item.img, folder: item.folder, activities: structuredClone(item.system.activities), effects: structuredClone(item.effects) }));

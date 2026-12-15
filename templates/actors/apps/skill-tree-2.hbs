@@ -7,13 +7,13 @@
     <div class="jj2m-budget" aria-label="Escolhas de especialização" aria-live="polite">
       <div class="jj2m-budget-entry">
         <output>{{escolhas.disponiveis}}</output>
-        <div><strong>escolhas disponíveis</strong><span>{{escolhas.usadas}} de {{escolhas.totais}} utilizadas{{#if escolhas.concedidas}} · {{escolhas.concedidas}} concedida(s) pelo Mestre{{/if}}</span></div>
+        <div><strong>escolhas normais</strong><span>Total usado · {{escolhas.usadas}} / {{escolhas.totais}}{{#if escolhas.concedidas}} · {{escolhas.concedidas}} concedida(s){{/if}}</span></div>
       </div>
       {{#each escolhasRestritas}}
       {{#if this.disponiveis}}
       <div class="jj2m-budget-entry">
         <output>{{this.disponiveis}}</output>
-        <div><strong>slots: {{this.rotulo}}</strong><span>{{this.usados}} de {{this.quantidade}} utilizados - só para {{this.rotulo}}</span></div>
+        <div><strong>{{this.rotulo}}</strong><span>{{#if this.progressao}}Extras{{else}}Reservadas{{/if}} · {{this.usados}} de {{this.quantidade}} usadas</span></div>
       </div>
       {{/if}}
       {{/each}}
@@ -91,12 +91,16 @@
         {{#each requisitos}}
         <div class="jj2m-requirement {{#if ok}}cumprido{{else}}pendente{{/if}}">
           <span class="jj2m-req-mark">{{#if ok}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="check"}}{{else}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{/if}}</span>
-          <div><p>{{texto}}</p>{{#if informativo}}<small>Verificar com o Mestre</small>{{/if}}
+          <div><p>{{texto}}</p>{{#if dispensado}}<small>Dispensado pelo Receptáculo</small>{{else if informativo}}<small>Verificar com o Mestre</small>{{/if}}
             {{#each contagens}}<span class="jj2m-count">{{atual}} / {{max}} desbloqueadas · {{alvo}}</span><div class="jj2m-progress" role="progressbar" aria-label="Progresso do requisito" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}"><span style="width:{{pct}}%"></span></div>{{/each}}
             {{#if links.length}}<div class="jj2m-required-links">{{#each links}}<button type="button" data-action="requisito" data-nome="{{nome}}">Ver {{nome}}</button>{{/each}}</div>{{/if}}
           </div>
         </div>
         {{else}}<p class="jj2m-free">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="check"}}Sem requisitos de habilidade</p>{{/each}}
+        {{#if progresso}}
+          {{#if progresso.requerDespertar}}<span class="jj2m-count">Desperte a Energia Reversa para usar as escolhas extras acumuladas.</span>{{/if}}
+          <span class="jj2m-count">1 escolha extra a cada {{progresso.intervalo}} especializações. Progresso até a próxima · {{progresso.atual}} / {{progresso.proxima}}</span>
+        {{/if}}
       </section>
       <div class="jj2m-actions">
         {{#if creationMode}}
@@ -112,7 +116,7 @@
           {{else}}
             {{#if ehGM}}<button type="button" class="jj2m-learn gm" data-action="conceder" data-nome="{{selecionado.nome}}">Conceder (Mestre) · sem custo</button>{{/if}}
             {{#if temEscolhas}}
-              {{#if (eq selecionado.estado "disponivel")}}<button type="button" class="jj2m-learn" data-action="aprender" data-nome="{{selecionado.nome}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}Aprender · {{#if (and (not escolhas.disponiveis) temEscolhas)}}slot restrito{{else}}1 escolha{{/if}}</button>
+              {{#if (eq selecionado.estado "disponivel")}}<button type="button" class="jj2m-learn" data-action="aprender" data-nome="{{selecionado.nome}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}Aprender · {{#if escolhaRestrita}}{{#if escolhaRestrita.progressao}}1 extra{{else}}1 reservada{{/if}}{{else}}1 normal{{/if}}</button>
               {{else if ehGM}}<button type="button" class="jj2m-learn gm" data-action="aprender" data-nome="{{selecionado.nome}}">Forçar (Mestre) · 1 escolha</button>
               {{else}}<button type="button" class="jj2m-learn" disabled>Requisitos pendentes</button>{{/if}}
             {{else if ehGM}}<button type="button" class="jj2m-learn gm" data-action="aprender" data-nome="{{selecionado.nome}}">Forçar (Mestre) · sem escolhas</button>

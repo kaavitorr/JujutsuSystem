@@ -64,6 +64,7 @@ test("successful PP consumption joins the native batch and does not debit action
 });
 test("the PP debit is limited to the effective discount, including combined hand seals", async () => {
   const { actor, activity, base } = fixture({ cost: 3 }); actor.flags["jujutsu-system"] = { selos: 1 };
+  actor.items.push({ type: "feat", name: "Selos de Mão" });
   const usage = { legacy2: { potencial: 5, selos: 1 } }, updates = { actor: {}, item: [] };
   const prepare = events.get("dnd5e.activityConsumption"); assert.equal(typeof prepare, "function");
   prepare(activity, usage, {}, updates);

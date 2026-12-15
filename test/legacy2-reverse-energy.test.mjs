@@ -15,7 +15,7 @@ function fixture() {
   const writes = [], actor = { name: "<Espírito>", isOwner: true, type: "character", itemTypes: { class: [] },
     system: { energy: { generated: 10, total: 100 }, legacy2: { reverseEnergy: { value: 27, max: 30 } },
       abilities: { con: { value: 4 } }, attributes: { hp: { value: 10, max: 30 } } },
-    flags: { "jujutsu-system": { energiaReversaRodada: { combatId: "combat-a", rodada: 2, pontos: 3 } } },
+    flags: { "jujutsu-system": { especializacoes: ["Energia Reversa"], energiaReversaRodada: { combatId: "combat-a", rodada: 2, pontos: 3 } } },
     getFlag(scope, key) { return this.flags[scope]?.[key]; },
     async update(updates) {
       writes.push(updates);
@@ -27,6 +27,21 @@ function fixture() {
     } };
   return { actor, writes };
 }
+
+test("2.0 requires awakening even with stored PER, then unlocks at 12 except for Restringido", async () => {
+  const { actor, writes } = fixture();
+  actor.flags["jujutsu-system"].especializacoes = [];
+  actor.system.details = { level: 11 };
+  actor.flags["jujutsu-system"].energiaReversaRodada.pontos = 0;
+  assert.equal(reversa.contextoEnergiaReversa(actor).podeRecuperar, false);
+  assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), false);
+  assert.equal(await reversa.usarEnergiaReversa(actor, 1), false);
+  assert.equal(writes.length, 0);
+  actor.system.details.level = 12;
+  assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), true);
+  actor.itemTypes.class = [{ system: { identifier: "restringido" } }];
+  assert.equal(reversa.energiaReversaDisponivel(actor), false);
+});
 
 test("recovering three PER debits nine total PA without spending refinement, actions or round uses", async () => {
   assert.equal(typeof reversa.recuperarEnergiaReversa, "function");

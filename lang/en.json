@@ -7483,6 +7483,24 @@
   "DND5E.ABILITYSTRABBR": "FOR",
   "DND5E.ABILITYSTRABR": "FOR",
   "JUJUTSU": {
+    "HandSeals": {
+      "Title": "Selos de Mão",
+      "Available": "Selos disponíveis",
+      "Configure": "Configurar Selos de Mão",
+      "Maximum": "Máximo de selos",
+      "Hint": "O limite automático é {max}. Novos bônus continuam valendo. Aumentar o limite não repõe selos.",
+      "Invalid": "Informe um número inteiro de selos entre 0 e {max}.",
+      "Save": "Salvar",
+      "Reset": "Automático",
+      "Cancel": "Cancelar"
+    },
+    "ShortRest": {
+      "Hint": "A short rest restores all HP up to the current limit and recovers 10% of maximum Cursed Energy, rounded down. Wounds remain unchanged.",
+      "Preview": "Expected recovery",
+      "Life": "Hit Points",
+      "Energy": "Cursed Energy",
+      "Result": "{name} finished a short rest and recovered {health} HP and {energy} points of Cursed Energy."
+    },
     "ResistanceClass": {
       "Label": "Resistance Class",
       "Configuration": "Configuration",
@@ -7589,6 +7607,7 @@
       "Config": "Configure Cursed Energy",
       "RestrictionQuarter": "Lose One Quarter",
       "RestrictionHalf": "Lose Half",
+      "RestrictionBase": "Base Energy Loss",
       "RestrictionFlat": "Flat Energy Loss",
       "Restrictions": "Energy Restrictions"
     },

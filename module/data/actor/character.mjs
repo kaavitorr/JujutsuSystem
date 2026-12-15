@@ -145,6 +145,7 @@ export default class CharacterData extends CreatureTemplate {
         base: new NumberField({ nullable: true, integer: true, min: 0, initial: null, label: "Energia Base" }),
         bonus: new NumberField({ nullable: false, integer: true, initial: 0, label: "Energia Bônus (fixa)" }),
         trainingBonus: new NumberField({ nullable: false, integer: true, initial: 0, persisted: false }),
+        appliedBaseLoss: new NumberField({ nullable: false, integer: true, initial: 0, persisted: false }),
         max: new NumberField({
           required: true, nullable: false, integer: true, min: 0, initial: 0,
           label: "JUJUTSU.Energy.Max"
@@ -198,6 +199,10 @@ export default class CharacterData extends CreatureTemplate {
           })
         }, { label: "JUJUTSU.Energy.Generation" }),
         restrictions: new SchemaField({
+          base: new NumberField({
+            required: true, nullable: false, integer: true, min: 0, initial: 0,
+            label: "JUJUTSU.Energy.RestrictionBase"
+          }),
           quarter: new BooleanField({ required: true, initial: false, label: "JUJUTSU.Energy.RestrictionQuarter" }),
           half: new BooleanField({ required: true, initial: false, label: "JUJUTSU.Energy.RestrictionHalf" }),
           flat: new NumberField({
@@ -422,14 +427,9 @@ export default class CharacterData extends CreatureTemplate {
       i => i.type === "race" && (i.system?.identifier ?? i.name?.slugify()) === "energia-descomunal"
     ) ?? false;
     if ( hasEnormousEnergy ) this.energy.generation.baseMultiplier = 3;
-    let energyMax = cursedEnergyFormula1(this.parent, { enormous: hasEnormousEnergy, bonus: bonusOverall + bonusLevel + bonusTemp });
-    // Restrições permanentes de energia em DEGRAUS: perde 5 a cada 20 COMPLETADOS (1/4)
-    // ou 5 a cada 10 COMPLETADOS (metade). Ganhos parciais (ex.: +5 do Treinamento
-    // Intenso) ficam inteiros até fechar o degrau. A perda fixa sai por último.
-    const restr = this.energy.restrictions ?? {};
-    if ( restr.quarter ) energyMax -= Math.floor(energyMax / 20) * 5;
-    if ( restr.half ) energyMax -= Math.floor(energyMax / 10) * 5;
-    this.energy.max = Math.max(0, energyMax - (restr.flat ?? 0));
+    if (!Ruleset.isV2()) {
+      this.energy.max = cursedEnergyFormula1(this.parent, { enormous: hasEnormousEnergy, bonus: bonusOverall + bonusLevel + bonusTemp });
+    }
 
     // ── Jujutsu Legacy 2.0: fórmulas alternativas e sem dados ────────────
     // PV = (nível + CON) × vidaBase + PV da espécie · PA = energiaBase ×
@@ -450,11 +450,7 @@ export default class CharacterData extends CreatureTemplate {
       hp2.value = Math.min(this._source?.attributes?.hp?.value ?? hp2.value ?? 0, hp2.effectiveMax);
       hp2.damage = hp2.effectiveMax - hp2.value;
       hp2.pct = Math.clamp(hp2.effectiveMax ? (hp2.value / hp2.effectiveMax) * 100 : 0, 0, 100);
-      let energyMax2 = Ruleset.maxEnergy(actor2);
-      const restr2 = this.energy.restrictions ?? {};
-      if ( restr2.quarter ) energyMax2 -= Math.floor(energyMax2 / 20) * 5;
-      if ( restr2.half ) energyMax2 -= Math.floor(energyMax2 / 10) * 5;
-      this.energy.max = Math.max(0, energyMax2 - (restr2.flat ?? 0));
+      this.energy.max = Ruleset.maxEnergy(actor2);
       // Exaustão nível 6: Energia Esgotada — sem energia amaldiçoada disponível.
       if ( Ruleset.nivelExaustao(actor2) >= 6 ) this.energy.generated = 0;
       // Espírito (mente e alma), com o máximo efetivo reduzido por Trauma.

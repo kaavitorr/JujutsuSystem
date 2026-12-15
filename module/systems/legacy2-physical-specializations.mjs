@@ -1,4 +1,5 @@
 import { updateEnergyShieldTree } from "./legacy2-energy-shield-tree.mjs";
+import { vesselCatalogPatch } from "./legacy2-origin-grants.mjs";
 import { CORPO_GUERREIRO_ORDER, PHYSICAL_SPECIALIZATIONS, PHYSICAL_CATALOG_VERSION,
   PHYSICAL_CATALOG_MARKER, specializationDescription } from "./legacy2-physical-specialization-data.mjs";
 import { isSpeedBurst, potentialConfigUpdates, potentialPool } from "./legacy2-potential-points.mjs";
@@ -15,6 +16,25 @@ const ruleFor = item => item.type === "feat" ? Object.values(PHYSICAL_SPECIALIZA
   item.system?.identifier === rule.identifier || normalize(item.name) === rule.identifier) : null;
 const needsUpdate = item => Number(item.flags?.[NS]?.[PHYSICAL_CATALOG_MARKER] ?? 0)
   < (ruleFor(item)?.version ?? PHYSICAL_CATALOG_VERSION);
+
+// Preserve the rest of the description, including custom edits in the world.
+function catalogTextPatch(item) {
+  const vessel = vesselCatalogPatch(item);
+  if (vessel) return vessel;
+  const identifier = item.system?.identifier;
+  if (identifier !== "expansao-especial" && identifier !== "energia-reversa-visao-geral") return null;
+  const text = item.system?.description?.value;
+  if (typeof text !== "string" || item.type !== "feat") return null;
+  let updated = text;
+  if (identifier === "expansao-especial") {
+    updated = text.replace("A cada 5 habilidades de especialização que você adquirir, você recebe uma escolha livre dentro de uma habilidade de domínio, podendo também usar suas escolhas normais para adquirir uma.",
+      "A cada 6 habilidades de especialização que adquirir, você recebe uma escolha extra de Expansão de Domínio. Você também pode usar suas escolhas normais para aprender habilidades desse caminho.");
+  } else if (identifier === "energia-reversa-visao-geral") {
+    updated = text.replace("Diferente das outras habilidades, você recebe um número de escolhas de habilidades de energia reversa a cada 4 habilidades de especialização que você possui. Isso significa que você não consome escolhas de habilidade de especialização para pegar pelo menos 5 habilidades de energia reversa.",
+      "Após despertar a Energia Reversa, você pode usar uma escolha extra deste caminho a cada 6 habilidades de especialização que possuir. Com 30 especializações, você recebe 5 escolhas de Energia Reversa sem gastar escolhas normais.");
+  }
+  return updated === text ? null : { "system.description.value": updated };
+}
 
 function rulePatch(rule) {
   return { "system.description.value": specializationDescription(rule),
@@ -44,6 +64,8 @@ async function updatePack(pack, world) {
   const path = anchor.flags[NS].especializacao.caminho;
   const updates = [];
   for (const item of documents) {
+    const textPatch = catalogTextPatch(item);
+    if (textPatch) updates.push({ item, patch: textPatch });
     if (!needsUpdate(item)) continue;
     const rule = ruleFor(item), specialization = item.flags?.[NS]?.especializacao;
     const order = isBodyPath(specialization?.caminho) ? CORPO_GUERREIRO_ORDER.findIndex(name => normalize(name) === normalize(item.name)) + 1 : 0;
@@ -91,6 +113,8 @@ async function updatePack(pack, world) {
 }
 
 function ownedPatch(item, actor) {
+  const textPatch = catalogTextPatch(item);
+  if (textPatch) return { _id: item.id ?? item._id, ...textPatch };
   const rule = ruleFor(item);
   if (!rule) return null;
   const spec = item.flags?.[NS]?.especializacao;
@@ -155,7 +179,7 @@ export function registerPhysicalSpecializationUpdate(hooks = Hooks) {
       return;
     }
     if (item.pack === PACK || item.compendium?.collection === PACK) {
-      if (ruleFor(item) && needsUpdate(item)) {
+      if ((ruleFor(item) && needsUpdate(item)) || catalogTextPatch(item)) {
         // A running pass may have captured its documents before this import.
         const previous = pending.get(game.packs?.get(PACK)) ?? Promise.resolve();
         return previous.catch(() => {}).then(() => updatePhysicalSpecializations()).catch(report);

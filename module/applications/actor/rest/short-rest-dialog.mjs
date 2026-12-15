@@ -1,4 +1,6 @@
 import BaseRestDialog from "./base-rest-dialog.mjs";
+import Ruleset from "../../../systems/ruleset.mjs";
+import { legacy2ShortRestRecovery } from "../../../systems/legacy2-resources.mjs";
 
 const { BooleanField } = foundry.data.fields;
 
@@ -31,6 +33,11 @@ export default class ShortRestDialog extends BaseRestDialog {
   /** @inheritDoc */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    if ( Ruleset.isV2() ) {
+      context.legacy2 = true;
+      if ( !context.isGroup ) context.recovery = legacy2ShortRestRecovery(this.actor);
+      return context;
+    }
 
     if ( this.actor.system.isNPC ) {
       const hd = this.actor.system.attributes.hd;
@@ -98,6 +105,7 @@ export default class ShortRestDialog extends BaseRestDialog {
   /** @inheritDoc */
   async _prepareFields(context, options) {
     await super._prepareFields(context, options);
+    if ( Ruleset.isV2() ) return;
 
     context.autoRoll = new BooleanField({
       label: _loc("DND5E.REST.HitDice.AutoSpend.Label"),
@@ -127,6 +135,7 @@ export default class ShortRestDialog extends BaseRestDialog {
   /* -------------------------------------------- */
 
   static async #rollHitDie(event, target) {
+    if ( Ruleset.isV2() ) return;
     this.#denom = this.form.denom.value;
     await this.actor.rollHitDie({ denomination: this.#denom });
     const formData = new foundry.applications.ux.FormDataExtended(this.form);
@@ -135,6 +144,7 @@ export default class ShortRestDialog extends BaseRestDialog {
   }
 
   static async #rollEnergyDie(event, target) {
+    if ( Ruleset.isV2() ) return;
     const actor = this.actor;
     const ed = actor.system.energyDice;
     const formData = new foundry.applications.ux.FormDataExtended(this.form).object;

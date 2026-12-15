@@ -242,6 +242,7 @@ globalThis.ui = { notifications: { warn() {}, info() {} } };
 await import("../module/systems/acoes-combate.mjs");
 function npcActionFixture({ loaded = true, seals = 0, cost = 1 } = {}) {
   const writes = [], actor = { type: "npc", name: "NPC", itemTypes: {},
+    items: seals ? [{ type: "feat", name: "Selos de Mão" }] : [],
     system: { legacy2: { actions: { value: 6 } } },
     flags: { "jujutsu-system": { selos: seals } },
     getFlag(scope, key) { return this.flags[scope]?.[key]; },

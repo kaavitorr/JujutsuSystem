@@ -251,14 +251,17 @@ test("ordinary native advancement still awaits its single real actor transaction
   release();await pending;assert.equal(done,true);assert.equal(manager.rendered,false);
 });
 
-test("Receptáculo Destinado grants Abençoado once and keeps both native advancement links", async () => {
+test("Receptáculo Destinado skips the obsolete Faíscas grant and keeps other advancement links", async () => {
   const uuid = "Compendium.jujutsu-compendium.geral-2-0.Item.jj2a000000000065";
   const root = "raceOrigin.variation";
   const origin = "destinado.blessing";
   const grant = {
     id: "blessing", type: "ItemGrant", level: 0, value: {},
-    configuration: { optional: false, items: [{ uuid }] },
-    createItemData: async () => ({ _id: "blessed", type: "feat", name: "Abençoado Pelas Faíscas Negras" }),
+    configuration: { optional: false, items: [{ uuid }, { uuid: "Item.other" }] },
+    createItemData: async source => {
+      assert.equal(source, "Item.other");
+      return { _id: "other", type: "feat", name: "Outro benefício" };
+    },
     updateSource: updates => merge(grant, updates)
   };
   const preview = {
@@ -271,8 +274,8 @@ test("Receptáculo Destinado grants Abençoado once and keeps both native advanc
   await applyReceptaculoGrants(preview);
   await applyReceptaculoGrants(preview);
   assert.equal(preview.items.length, 2);
-  assert.deepEqual(grant.value.added, { blessed: uuid });
-  assert.deepEqual(preview.items[1].flags.JujutsuLegacy, { sourceId: uuid, advancementOrigin: origin, advancementRoot: root });
+  assert.deepEqual(grant.value.added, { other: "Item.other" });
+  assert.deepEqual(preview.items[1].flags.JujutsuLegacy, { sourceId: "Item.other", advancementOrigin: origin, advancementRoot: root });
   assert.equal(preview.items[1].flags["jujutsu-system"].especializacaoDeOrigem, true);
 });
 

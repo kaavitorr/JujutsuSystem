@@ -6,6 +6,7 @@ import { alternativeSavesEnabled, alternativeSaveData } from "./legacy2-alternat
 import { savedSystemValue } from "./actor-source.mjs";
 import { imuneReducaoPA } from "./peculiaridades-data.mjs";
 import { legacy2HitPointParts, legacy2EnergyParts, legacy2OriginBonus } from "./legacy2-resources.mjs";
+import { restrictedEnergyMaximum } from "./energy-restrictions.mjs";
 import { isSpiritDamageType } from "./legacy2-resistances.mjs";
 import { evaluateResistanceFormula, resistanceClassConfiguration } from "./legacy2-armor.mjs";
 
@@ -546,11 +547,11 @@ export default class Ruleset {
   static maxEnergy(actor, { intenseMax = null } = {}) {
     if (this.isRestringido(actor)) return 0;
     // Espírito Amaldiçoado (2.0): a energia máxima é o próprio PV máximo.
-    if ( this.isEspirito(actor) ) return this.maxHitPoints(actor);
+    if ( this.isEspirito(actor) ) return restrictedEnergyMaximum(this.maxHitPoints(actor), actor.system?.energy?.restrictions);
     // NPC 2.0: Energia = 30 × ND, sempre (o Refinamento, 2 × ND, vive no
     // genMax da ficha — npc.mjs).
     if ( this.isV2() && (actor?.type === "npc") ) return Math.max(0, 30 * this.nivel(actor));
-    return legacy2EnergyParts(actor, this, { intenseMax }).total;
+    return restrictedEnergyMaximum(legacy2EnergyParts(actor, this, { intenseMax }).total, actor.system?.energy?.restrictions);
   }
 
   static resistanceClassPrincipal(actor) {

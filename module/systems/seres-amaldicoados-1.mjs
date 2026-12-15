@@ -1,3 +1,5 @@
+import { energyBaseAfterLoss, restrictedEnergyMaximum } from "./energy-restrictions.mjs";
+
 const NS = "jujutsu-system";
 const VERSION = 1;
 const number = value => Math.max(0, Math.trunc(Number(value) || 0));
@@ -73,12 +75,14 @@ export function intensiveEnergyGain1(actor, enormous=false) {
   return Math.max(enormous ? 10 : 5, cursedBenefitRules1(actor).colossal ? 7 : 0);
 }
 
-/** Base + training + independent bonuses, before the existing permanent energy penalties. */
+/** In 1.0 training grants a separate fixed amount, independent of the level multiplier. */
 export function cursedEnergyFormula1(actor, { enormous=false, bonus=0 }={}) {
   const rules = cursedBenefitRules1(actor);
   const base = rules.incompleteRestriction ? 5 : Math.max(enormous ? 40 : 20, rules.colossal ? 30 : 0);
-  return levelOf(actor) * base + number(actor?.system?.energy?.intensiveTraining?.maxEnergy)
+  const restrictions = actor?.system?.energy?.restrictions;
+  const maximum = levelOf(actor) * energyBaseAfterLoss(base, restrictions) + number(actor?.system?.energy?.intensiveTraining?.maxEnergy)
     * intensiveEnergyGain1(actor, enormous) + (Number(bonus) || 0);
+  return restrictedEnergyMaximum(maximum, restrictions);
 }
 
 export function applyCursedBenefitTraits1(actor) {

@@ -22,8 +22,8 @@ export const penalidadeVitalUuid = catalog =>
 
 /* ── Caminhos de Estilo (Lutador / Estrategista) ────────────────────────────
  * Lutador (Guerrilheiro): "Punho Ardente" ou "Mestre das Armas".
- * Estrategista: "Médico de Campo" (+1 slot na 1ª habilidade de Energia
- * Reversa) ou "Mestre de Barreiras" (+3 slots em Técnicas de Barreira). */
+ * Estrategista: "Médico de Campo" (despertar e uma técnica de Reversa)
+ * ou "Mestre de Barreiras" (+3 slots em Técnicas de Barreira). */
 export const CAMINHOS_ESTILO = {
   lutador: [
     { id: "punho-ardente", label: "Punho Ardente", icon: "str",
@@ -118,7 +118,7 @@ export function creationSpecializationSlots(style, caminho = null, species = nul
         categorias: [escopoCategoria("Técnicas de Barreira")], nomes: null });
     if (caminho === "medico-campo")
       grupos.push({ id: "energia-reversa", quantidade: 1, rotulo: "Energia Reversa",
-        categorias: [escopoCategoria("Energia Reversa")], nomes: ["Energia Reversa"] });
+        categorias: [escopoCategoria("Energia Reversa")], nomes: null });
   }
   // Sentinela (Forma Dominada): ganha "Domínio Simples" de graça — obrigatória na criação.
   if (style?.system?.identifier === "sentinela" || String(style?.name ?? "").toLowerCase() === "sentinela")
@@ -220,7 +220,8 @@ export function creationActor(draft, style, learned = draft.specializations) {
       ...(alternativeSavesEnabled() ? { alternativeSaves: { ...draft.proficiencies.saves }, saves: {} } : {}),
       principalEscolhido: draft.primary } },
     itemTypes: { class: [{ name: style?.name, system: { identifier: style?.system?.identifier }, getFlag: () => rules }] }, items: [],
-    getFlag: (scope, key) => key === "especializacoes" ? learned : undefined };
+    getFlag: (scope, key) => key === "especializacoes" ? learned
+      : key === "caminhoEstilo" ? { id: draft.caminho } : undefined };
 }
 
 export function evaluateCreationSpecialization(draft, style, node, learned = draft.specializations, species = null) {
@@ -229,9 +230,7 @@ export function evaluateCreationSpecialization(draft, style, node, learned = dra
   if ( bloqueio )
     return { estado: "bloqueado", pendencias: [{ texto: bloqueio }], informativos: [] };
   if (!slots.grupos.some(grupo => grupo.quantidade > 0 && caberNoGrupo(grupo, node))) {
-    const texto = slots.grupos.some(grupo => grupo.id === "energia-reversa")
-      ? "Com o Médico de Campo, você recebe apenas a habilidade \"Energia Reversa\" da Energia Reversa na criação."
-      : `Seu Estilo concede habilidades de ${slots.grupos.map(grupo => grupo.rotulo).join(" e ")}.`;
+    const texto = `Seu Estilo concede habilidades de ${slots.grupos.map(grupo => grupo.rotulo).join(" e ")}.`;
     return { estado: "bloqueado", pendencias: [{ texto }], informativos: [] };
   }
   const actor = creationActor(draft, style, learned);

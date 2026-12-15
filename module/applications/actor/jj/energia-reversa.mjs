@@ -1,5 +1,6 @@
 import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
+import { reversaDespertada } from "../../../systems/especializacoes-2.mjs";
 
 /**
  * ── ENERGIA REVERSA (2.0) ───────────────────────────────────────────────────
@@ -19,7 +20,7 @@ const integer = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor
 /** 1.0 keeps existing unlocks and gains natural awakening at character level 12. */
 export function energiaReversaDisponivel(actor) {
   if (!actor) return false;
-  if (Ruleset.isV2()) return true;
+  if (Ruleset.isV2()) return reversaDespertada(actor);
   const items = Array.from(actor.items ?? []);
   const normalized = name => String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (items.some(item => item.type === "class" && ((item.identifier ?? item.system?.identifier) === "restringido"
@@ -63,7 +64,7 @@ export function contextoEnergiaReversa(actor) {
   const maximoRodada = integer(reversa.maxPerRound ?? MAXIMO_PADRAO_POR_RODADA);
   const marcas = Math.min(6, maximoRodada);
   const energia = integer(actor?.system?.energy?.total);
-  const recuperavel = Ruleset.isRestringido(actor) ? 0
+  const recuperavel = !energiaReversaDisponivel(actor) ? 0
     : Math.min(Math.max(0, max - value), Math.floor(energia / CUSTO_RECUPERACAO),
       Ruleset.isV2() ? Infinity : creditoRecuperacao(actor));
   const cura = Ruleset.isV2() ? Number(actor?.system?.abilities?.con?.value ?? 1)

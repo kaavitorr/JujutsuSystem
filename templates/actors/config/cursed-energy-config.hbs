@@ -1,15 +1,15 @@
 <div class="cursed-energy-config dnd5e2">
     <fieldset>
-        <legend class="roboto-condensed-upper">PA Maxima</legend>
+        <legend class="roboto-condensed-upper">Energia máxima</legend>
         <div class="form-group">
-            <label>Bonus Total</label>
+            <label>Bônus total</label>
             <div class="form-fields">
                 <input type="text" name="system.energy.bonuses.overall"
                        value="{{ source.bonuses.overall }}" placeholder="0">
             </div>
         </div>
         <div class="form-group">
-            <label>Bonus por Nivel</label>
+            <label>Bônus por nível</label>
             <div class="form-fields">
                 <span>+</span>
                 <input type="text" name="system.energy.bonuses.level"
@@ -18,7 +18,7 @@
             </div>
         </div>
         <div class="form-group">
-            <label>Bonus Temporario</label>
+            <label>Bônus temporário</label>
             <div class="form-fields">
                 <input type="number" name="system.energy.bonuses.temp"
                        value="{{ source.bonuses.temp }}" placeholder="0">
@@ -46,29 +46,44 @@
     <fieldset style="margin-top: 12px;">
         <legend class="roboto-condensed-upper">Restrições de Energia</legend>
         <div class="form-group">
+            <label>Perda fixa</label>
+            <div class="form-fields">
+                <input type="number" name="system.energy.restrictions.flat" aria-label="Perda fixa"
+                       value="{{ source.restrictions.flat }}" min="0" step="1" placeholder="0">
+            </div>
+            <p class="hint">Desconta o valor uma única vez do máximo de PA.</p>
+        </div>
+        {{#if usesEnergyBase}}
+        <div class="form-group">
+            <label>Perda na base</label>
+            <div class="form-fields">
+                <input type="number" name="system.energy.restrictions.base" aria-label="Perda na base"
+                       value="{{ source.restrictions.base }}" min="0" step="1" placeholder="0">
+            </div>
+            <p class="hint">Reduz a Energia Base antes de multiplicar pelo nível.{{#if legacy2}} Os treinos de energia máxima usam a base reduzida.{{/if}}</p>
+        </div>
+        {{/if}}
+        {{#if showQuarter}}
+        <div class="form-group">
             <label>Perda de 1/4</label>
             <div class="form-fields">
                 <input type="checkbox" name="system.energy.restrictions.quarter"
                        {{checked source.restrictions.quarter}}>
             </div>
-            <p class="hint">Perde 5 de PA máximo a cada 20 completados (1/4). Ganhos parciais ficam inteiros até fechar o degrau.</p>
+            <p class="hint">Perde 5 PA a cada 20 PA completos.{{#if legacy2}} Desmarque para remover a restrição antiga.{{/if}}</p>
         </div>
+        {{/if}}
+        {{#if showHalf}}
         <div class="form-group">
             <label>Perda de metade</label>
             <div class="form-fields">
                 <input type="checkbox" name="system.energy.restrictions.half"
                        {{checked source.restrictions.half}}>
             </div>
-            <p class="hint">Perde 5 de PA máximo a cada 10 completados (metade). Ganhos parciais ficam inteiros até fechar o degrau.</p>
+            <p class="hint">Perde 5 PA a cada 10 PA completos.{{#if legacy2}} Desmarque para remover a restrição antiga.{{/if}}</p>
         </div>
-        <div class="form-group">
-            <label>Perda fixa</label>
-            <div class="form-fields">
-                <input type="number" name="system.energy.restrictions.flat"
-                       value="{{ source.restrictions.flat }}" min="0" placeholder="0">
-            </div>
-            <p class="hint">PA máximo perdido ou sacrificado em valor fixo.</p>
-        </div>
+        {{/if}}
+        <p class="hint">{{#if (and legacy2 usesEnergyBase)}}Base atual <strong>{{data.base}}</strong> · {{/if}}Máximo atual <strong>{{data.max}} PA</strong></p>
     </fieldset>
     {{/if}}
 </div>

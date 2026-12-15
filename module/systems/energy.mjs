@@ -25,11 +25,7 @@ export class EnergySystem {
     };
     const enormous = actor.items?.some(item => item.type === "race" && item.system?.identifier === "energia-descomunal") ?? false;
     const bonus = evaluate(bonuses.overall) + evaluate(bonuses.level) * level + evaluate(bonuses.temp);
-    let maximum = cursedEnergyFormula1(actor, { enormous, bonus });
-    const restrictions = actor.system.energy.restrictions ?? {};
-    if (restrictions.quarter) maximum -= Math.floor(maximum / 20) * 5;
-    if (restrictions.half) maximum -= Math.floor(maximum / 10) * 5;
-    return Math.max(0, maximum - (restrictions.flat ?? 0));
+    return cursedEnergyFormula1(actor, { enormous, bonus });
   }
 
   static calculateLimit(level, baseMultiplier = 2) {

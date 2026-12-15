@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import Ruleset from "../../module/systems/ruleset.mjs";
+import { isVesselBlessing } from "../../module/systems/legacy2-origin-grants.mjs";
 
 const copy = value => structuredClone(value);
 const get = (obj, path) => path.split(".").reduce((value, key) => value?.[key], obj);
@@ -91,6 +92,7 @@ class AdvancementBoundary {
   }
 }
 const Grant = compile("documents/advancement/item-grant.mjs", "ItemGrantAdvancement", {
+  isVesselBlessing,
   Advancement: AdvancementBoundary, ItemGrantConfig: null, ItemGrantFlow: GrantFlow, ItemGrantConfigurationData: null
 });
 const Choice = compile("documents/advancement/item-choice.mjs", "ItemChoiceAdvancement", {

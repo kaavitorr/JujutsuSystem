@@ -17,6 +17,16 @@ const item = identifier => ({ _id: "benefitItem00001", type: "feat", name: ident
   system: { identifier }, effects: [], flags: { [NS]: { seresAmaldicoados1: { ruleset: "1.0", kind: "benefit" } } } });
 const call = (name, ...args) => { assert.equal(typeof api[name], "function", name); return api[name](...args); };
 
+test("1.0 deducts from the level base without changing fixed training and applies the flat loss only once", async () => {
+  const { EnergySystem } = await import("../module/systems/energy.mjs");
+  const a = actor();
+  a.system.energy.intensiveTraining.maxEnergy = 1;
+  a.system.energy.restrictions = { base: 2, flat: 5, half: true };
+  // 18 × 10 + 5 from training, then 18 complete steps and 5 fixed.
+  assert.equal(EnergySystem.calculateMaxPA(a), 90);
+  assert.equal(api.cursedEnergyFormula1(a), 90);
+});
+
 test("benefits own transferable effects and retain user effects and disabled state on repeated upgrades", () => {
   const source = item("pontos-de-maldicao");
   source.effects.push({ _id: "manualEffect0001", name: "Ajuste do narrador", system: { changes: [] } });

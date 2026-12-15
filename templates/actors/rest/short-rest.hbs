@@ -1,7 +1,25 @@
 <section class="flexcol">
     <div class="note info">
+        {{#if legacy2}}
+        {{ localize "JUJUTSU.ShortRest.Hint" }}
+        {{else}}
         {{ localize (ifThen isGroup "DND5E.REST.Short.Hint.Group" "DND5E.REST.Short.Hint.Normal") }}
+        {{/if}}
     </div>
+
+    {{#if recovery}}
+    <fieldset>
+        <legend>{{ localize "JUJUTSU.ShortRest.Preview" }}</legend>
+        <div class="flexrow">
+            <span>{{ localize "JUJUTSU.ShortRest.Life" }}</span>
+            <strong>{{ hp.value }} → {{ recovery.life }} (+{{ recovery.lifeRecovered }})</strong>
+        </div>
+        <div class="flexrow">
+            <span>{{ localize "JUJUTSU.ShortRest.Energy" }}</span>
+            <strong>{{ actor.system.energy.total }} → {{ recovery.energy }} (+{{ recovery.energyRecovered }})</strong>
+        </div>
+    </fieldset>
+    {{/if}}
 
     {{> "dnd5e.formlist" formSections }}
 

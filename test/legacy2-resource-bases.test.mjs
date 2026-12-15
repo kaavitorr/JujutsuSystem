@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import Ruleset from "../module/systems/ruleset.mjs";
+import { EnergySystem } from "../module/systems/energy.mjs";
 import { resetSizePreparation } from "../module/systems/legacy2-size.mjs";
 
 globalThis.game = { settings: { get: () => "2.0" } };
@@ -51,6 +52,50 @@ test("fixed bonuses are added once after level and Constitution multipliers", ()
   a.system.energy.base += 5; a.system.energy.bonus += 9;
   assert.equal(Ruleset.maxHitPoints(a), (4+1)*7+4+3);
   assert.equal(Ruleset.maxEnergy(a), 4*21+9);
+});
+
+test("flat loss is applied once and base loss scales with level and training without accumulating", () => {
+  const a = actor(4);
+  a.system._source.energy.intensiveTraining.maxEnergy = 1;
+  a.system.energy.restrictions = { base: 2, flat: 5 };
+  a.system.legacy2.energiaEspecie = a.system._source.legacy2.energiaEspecie = 0;
+  assert.equal(Ruleset.maxEnergy(a), (15 - 2) * 4 - 5);
+  for (let i = 0; i < 3; i++) {
+    prepare(a);
+    a.system.energy.base += 1;
+    a.system.energy.bonus += 3;
+    for (let j = 0; j < 2; j++) {
+      resources.prepareLegacy2ResourceBonuses(a.system, a, Ruleset);
+      assert.equal(a.system.energy.base, 14);
+      assert.equal(a.system.energy.bonus, 17);
+      assert.equal(Ruleset.maxEnergy(a), 14 * 5 + 3 - 5);
+      assert.equal(EnergySystem.calculateMaxPA(a), 68);
+      assert.equal(a.system._source.energy.base, null);
+    }
+  }
+  a.system.details.level = 5;
+  assert.equal(Ruleset.maxEnergy(a), 82);
+  a.system.energy.restrictions = { base: 0, flat: 0 };
+  resources.prepareLegacy2ResourceBonuses(a.system, a, Ruleset);
+  assert.equal(a.system.energy.base, 16);
+  assert.equal(Ruleset.maxEnergy(a), 99);
+});
+
+test("base loss cannot consume fixed bonuses and legacy step penalties still precede flat loss", () => {
+  const a = actor(4);
+  a.system._source.energy.base = 15;
+  a.system._source.energy.bonus = 8;
+  a.system.energy.restrictions = { base: 30, flat: 5 };
+  prepare(a);
+  resources.prepareLegacy2ResourceBonuses(a.system, a, Ruleset);
+  assert.equal(a.system.energy.base, 0);
+  assert.equal(Ruleset.maxEnergy(a), 3);
+  a.system.energy.restrictions.flat = 100;
+  assert.equal(Ruleset.maxEnergy(a), 0);
+  a.system.energy.restrictions = { base: 2, flat: 5, quarter: true };
+  prepare(a);
+  assert.equal(Ruleset.maxEnergy(a), 60 - 15 - 5);
+  assert.equal(a.system._source.energy.base, 15);
 });
 
 test("repreparing and editing HP never persists or accumulates base and fixed grants", () => {

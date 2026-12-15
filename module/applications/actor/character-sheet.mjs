@@ -32,7 +32,7 @@ import { canShowExpansaoDominio, onExpansaoDominio, configureExpansaoDominio } f
 import { checkFulgorNegro, applyFulgorZonaEffect, setupFulgorNegro, getFulgorPrimaria, getFulgorSecundaria } from "./jj/fulgor-negro.mjs";
 import { applySeiOlhosEffects, alternarSeisOlhos, analiseDeFluxo } from "./jj/seis-olhos.mjs";
 import { contextoSeisOlhos, temSeisOlhos } from "../../systems/seis-olhos.mjs";
-import { contextoEnergiaReversa, usarEnergiaReversa, escolherRecuperacaoReversa } from "./jj/energia-reversa.mjs";
+import { contextoEnergiaReversa, energiaReversaDisponivel, usarEnergiaReversa, escolherRecuperacaoReversa } from "./jj/energia-reversa.mjs";
 import { contextoReversa1, setupReversa1 } from "./jj/energia-reversa-1.mjs";
 import {
   prepareManipulationContext, prepareTrainingsContext,
@@ -634,7 +634,7 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
   #prepareDetails2Context(context, options) {
     context.jj2 = buildLegacy2Context(this.actor, CONFIG.DND5E, Ruleset);
     context.jj2.seisOlhos = contextoSeisOlhos(this.actor, { nivel: Ruleset.nivel(this.actor) });
-    context.jj2.energiaReversa = contextoEnergiaReversa(this.actor);
+    context.jj2.energiaReversa = energiaReversaDisponivel(this.actor) ? contextoEnergiaReversa(this.actor) : null;
   }
 
   async _prepareAbilityScoresContext(context, options) {

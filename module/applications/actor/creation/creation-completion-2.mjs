@@ -1,4 +1,5 @@
 import Ruleset from "../../../systems/ruleset.mjs";
+import { isVesselBlessing } from "../../../systems/legacy2-origin-grants.mjs";
 import { channelingTechniqueGrants } from "../../../systems/legacy2-channeling-techniques.mjs";
 import { alternativeSavesEnabled } from "../../../systems/legacy2-alternative-saves.mjs";
 import { collectCreationAdvancements, initialCreationEnergy } from "./creation-advancements-2.mjs";
@@ -98,7 +99,7 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
       if (data.type === "class" && advancement.classRestriction === "secondary") continue;
       if (advancement.configuration?.optional) continue;
       for (const grant of advancement.configuration?.items ?? []) {
-        if (grant.optional || !grant.uuid) continue;
+        if (grant.optional || !grant.uuid || isVesselBlessing(data, grant.uuid)) continue;
         const granted = await addDocument(grant.uuid, {}, depth + 1);
         const spellConfig = doc.advancement?.byId?.[advancement._id]?.configuration?.spell;
         if (granted.type === "spell" && spellConfig) {
@@ -128,7 +129,9 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
   }
   await addDocument(draft.species);
   await addDocument(draft.style);
-  for (const name of draft.specializations) {
+  const specializations = new Set(draft.specializations);
+  if (caminhoInfo?.id === "medico-campo") specializations.add("Energia Reversa");
+  for (const name of specializations) {
     const node = catalog.graph.porNome.get(name);
     await addDocument(node.uuid, { especializacaoAdquirida: true, featureSection: "jj-combat" });
   }
@@ -168,6 +171,7 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
     "system.legacy2.wounds.value": 0, "system.legacy2.actions.value": 6,
     "system.legacy2.pontos.gastos": Object.values(draft.proficiencies).reduce((sum, ranks) => sum + rankSpent(ranks), 0),
     "flags.jujutsu-system.especializacoes": [...draft.specializations],
+    "flags.jujutsu-system.custosEspecializacoes": [],
     "flags.jujutsu-system.caminhoEstilo": (caminhoInfo || slotsExtras > 0)
       ? { id: caminhoInfo?.id ?? null, label: caminhoInfo?.label ?? null, estilo: style.name, slotsExtras, pontosArmasExtras } : null,
     "flags.jujutsu-system.creation2": { completed: true, completedAt: Date.now(), species: draft.species,

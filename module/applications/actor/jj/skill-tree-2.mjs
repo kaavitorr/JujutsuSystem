@@ -3,7 +3,7 @@ import {
   obterGrafo, invalidarGrafo, adquiridas, concedidas, possuidas, aprender, esquecer,
   conceder, revogarConcessao, sincronizarEspecializacoes,
   avaliarNo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, slotRestritoPara, ORDEM_CATEGORIAS, CORES_CATEGORIA,
-  documentoEstilo
+  documentoEstilo, avaliarRequisitoDaArvore, progressoDeEscolhas, requisitosEfetivos, descricaoEfetiva, impedimentoRemocao
 } from "../../../systems/especializacoes-2.mjs";
 import { watchMangaTheme } from "./character-sheet-appearance.mjs";
 import { ICONES_CATEGORIA, origensRequisito, contagensRequisito, construirMapaCategoria } from "./skill-tree-map-2.mjs";
@@ -77,16 +77,16 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     const mapa = construirMapaCategoria(categoria, this.#grafo.porNome, { ocultas });
     const selecaoValida = mapa.nos.some(n => n.nome === this.#selecionado);
     if ( !selecaoValida ) {
-      this.#selecionado = mapa.nos.find(n => avaliarNo(actor, n).estado === "disponivel")?.nome
+      this.#selecionado = mapa.nos.find(n => avaliarNo(actor, n, possuidasLista).estado === "disponivel")?.nome
         ?? mapa.nos[0]?.nome ?? null;
     }
     const selecionado = this.#grafo.porNome.get(this.#selecionado);
     const exigidos = new Set((selecionado?.requisitos ?? []).flatMap(r => origensRequisito(r, this.#grafo.porNome)));
     const labels = { adquirido: "Aprendida", disponivel: "Disponível", bloqueado: "Bloqueada" };
     const nos = mapa.nos.map(no => {
-      const av = avaliarNo(actor, no);
+      const av = avaliarNo(actor, no, possuidasLista);
       const concedida = concedidasLista.includes(no.nome);
-      const contagem = (no.requisitos ?? []).flatMap(r => contagensRequisito(r, possuidasLista, this.#grafo.porNome))[0];
+      const contagem = requisitosEfetivos(actor, no).flatMap(r => contagensRequisito(r, possuidasLista, this.#grafo.porNome))[0];
       const concessaoDoMestre = actor.getFlag("jujutsu-system", "especializacoesConcedidas")?.includes(no.nome);
       return { ...no, ...av, estadoLabel: concedida ? "Concedida" : labels[av.estado], concedida, concessaoDoMestre,
         selecionado: no.nome === this.#selecionado,
@@ -113,20 +113,24 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     context.categoria = context.categorias.find(c => c.ativa);
     context.quantidadeCaminhos = categoria.caminhos.length;
     context.escolhasRestritas = escolhasRestritas(actor);
-    context.escolhas = { totais: escolhasTotais(actor), disponiveis: escolhasDisponiveis(actor), usadas: aprendidas.length,
+    context.escolhas = { totais: escolhasTotais(actor, context.escolhasRestritas),
+      disponiveis: escolhasDisponiveis(actor, context.escolhasRestritas), usadas: aprendidas.length,
       concedidas: concedidasLista.length };
-    context.temEscolhas = context.escolhas.disponiveis > 0
-      || context.escolhasRestritas.some(g => g.disponiveis > 0);
+    context.progresso = progressoDeEscolhas(actor, selecionado, possuidasLista);
+    context.escolhaRestrita = selecionado && slotRestritoPara(actor, selecionado, context.escolhasRestritas);
+    context.temEscolhas = context.escolhas.disponiveis > 0 || !!context.escolhaRestrita;
     context.selecionado = porNome.get(this.#selecionado) ?? null;
-    context.requisitos = (selecionado?.requisitos ?? []).map(texto => {
+    context.requisitos = requisitosEfetivos(actor, selecionado).map(texto => {
       // Use the actual rules engine even for an already acquired skill.
-      const av = avaliarNo(actor, { nome: "", requisitos: [texto] });
       const origens = origensRequisito(texto, this.#grafo.porNome);
-      return { texto, ok: av.estado === "disponivel", informativo: !!av.informativos.length,
+      return { texto, ...avaliarRequisitoDaArvore(actor, selecionado, texto, possuidasLista),
         contagens: contagensRequisito(texto, possuidasLista, this.#grafo.porNome),
         links: origens.map(nome => ({ nome, categoria: this.#grafo.porNome.get(nome)?.categoria })) };
     });
-    const html = selecionado?.descricao ?? "";
+    if (selecionado?.nome === "Energia Reversa" && context.progresso?.requerDespertar) {
+      context.requisitos.push({ texto: "Despertar pelo Mestre, por um benefício ou no nível 12.", ok: false });
+    }
+    const html = descricaoEfetiva(actor, selecionado);
     context.selecionadoHtml = html ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(html, {
       secrets: actor.isOwner, relativeTo: actor, rollData: actor.getRollData()
     }) : "";
@@ -448,6 +452,7 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     const no = this.#grafo?.porNome?.get(nome);
     if ( !no ) return;
     const av = avaliarNo(this.#actor, no);
+    if (av.estado === "adquirido") return;
     const ehGM = game.user.isGM;
 
     // Bloqueado: só o Mestre pode conceder (requisitos informativos ficam a
@@ -460,8 +465,10 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     }
     // Sem escolhas: só o Mestre pode forçar (o botão dele anuncia a concessão
     // fora do orçamento — conceder — ou o gasto forçado de uma bloqueada).
-    const slotRestrito = slotRestritoPara(this.#actor, no);
-    if ( escolhasDisponiveis(this.#actor) <= 0 && !slotRestrito && !ehGM ) {
+    const grupos = escolhasRestritas(this.#actor);
+    const slotRestrito = slotRestritoPara(this.#actor, no, grupos);
+    const normal = escolhasDisponiveis(this.#actor, grupos) > 0;
+    if ( !normal && !slotRestrito && !ehGM ) {
       ui.notifications.warn("Você não tem escolhas de especialização disponíveis!");
       return;
     }
@@ -470,11 +477,15 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
         ...av.pendencias.map(p => p.texto), ...av.informativos
       ].map(t => foundry.utils.escapeHTML(t)).join("; ")}</p>`
       : "";
+    const custo = slotRestrito ? `Usa 1 escolha de ${foundry.utils.escapeHTML(slotRestrito.rotulo)}.`
+      : normal ? "Usa 1 escolha normal." : "Sem escolhas disponíveis.";
+    const requisitos = requisitosEfetivos(this.#actor, no);
     const ok = await this.#confirmarManga("Aprender Especialização",
       `<p class="jj2t-md-titulo">Aprender <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>${pendentes
-      }<p class="jj2t-md-sub">${no.requisitos?.length ? `Requisitos: ${no.requisitos.map(t => foundry.utils.escapeHTML(t)).join(", ")}` : "Sem requisitos."}</p>`);
+      }<p class="jj2t-md-sub">${requisitos.length ? `Requisitos: ${requisitos.map(t => foundry.utils.escapeHTML(t)).join(", ")}` : "Sem requisitos."}</p>
+      <p class="jj2t-md-sub">${custo}</p>`);
     if ( !ok ) return;
-    await aprender(this.#actor, nome);
+    if (!await aprender(this.#actor, nome)) return this.render({ force: true });
     ui.notifications.info(`Especialização aprendida: ${nome}`);
     this.#selecionado = nome;
     await this.render({ force: true });
@@ -506,11 +517,13 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
   static async #onRevogar(event, target) {
     const nome = target.closest("[data-nome]")?.dataset.nome;
     if ( !nome || !game.user.isGM ) return;
+    const motivo = impedimentoRemocao(this.#actor, nome, true);
+    if (motivo) return ui.notifications.warn(motivo);
     const ok = await this.#confirmarManga("Revogar Concessão",
       `<p class="jj2t-md-titulo">Revogar a concessão de <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>`
       + '<p class="jj2t-md-sub">A habilidade sai da ficha. Escolhas regulares não são afetadas.</p>');
     if ( !ok ) return;
-    await revogarConcessao(this.#actor, nome);
+    if (!await revogarConcessao(this.#actor, nome)) return this.render({ force: true });
     ui.notifications.info(`Concessão revogada: ${nome}`);
     if ( this.#selecionado === nome ) this.#selecionado = null;
     await this.render({ force: true });
@@ -521,12 +534,14 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
    * @param nome
    */
   async #confirmarEsquecer(nome) {
-    if ( !this.#actor.isOwner ) return;
+    if (!this.#actor.isOwner || !adquiridas(this.#actor).includes(nome)) return;
+    const motivo = impedimentoRemocao(this.#actor, nome);
+    if (motivo) return ui.notifications.warn(motivo);
     const ok = await this.#confirmarManga("Desfazer Escolha",
       `<p class="jj2t-md-titulo">Desfazer a escolha de <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>`
-      + "<p class=\"jj2t-md-sub\">A especialização volta para o seu orçamento de escolhas.</p>");
+      + "<p class=\"jj2t-md-sub\">O saldo será recalculado conforme a origem da escolha e as habilidades restantes.</p>");
     if ( !ok ) return;
-    await esquecer(this.#actor, nome);
+    if (!await esquecer(this.#actor, nome)) return this.render({ force: true });
     ui.notifications.info(`Escolha desfeita: ${nome}`);
     if ( this.#selecionado === nome ) this.#selecionado = null;
     await this.render({ force: true });
