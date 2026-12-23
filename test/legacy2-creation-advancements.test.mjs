@@ -5,6 +5,7 @@ import { collectCreationAdvancements, creationAdvancementFlows, creationPlanFrom
 import { commitCreation } from "../module/applications/actor/creation/creation-completion-2.mjs";
 import { creationDraft } from "../module/applications/actor/creation/creation-model-2.mjs";
 import { performValidatedCustomizationBatch } from "../module/applications/actor/jj/legacy2-customization.mjs";
+import { performReversalBatch } from "../module/systems/legacy2-spell-reversal.mjs";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { applyReceptaculoGrants } from "../module/systems/legacy2-origin-grants.mjs";
 globalThis.game={settings:{get:(_scope,key)=>key==="rulesetVersion"?"2.0":{}}};
@@ -115,7 +116,8 @@ test("Finish persists the origin, style, initial grants, effects and allocations
   actor.definitions=[{...advanceDefinitions.find(def=>def.id==="language"),item:"creation1"}];
   const actorSource=readFileSync(new URL("../module/documents/actor/actor.mjs",import.meta.url),"utf8");
   const bulkMethod=actorSource.match(/\n  performBulkUpdate\([\s\S]*?\n  \}/)[0];
-  const BulkActor=new Function("Ruleset","performValidatedCustomizationBatch",`return class {${bulkMethod}}`)(Ruleset,performValidatedCustomizationBatch);
+  const BulkActor=new Function("Ruleset","performValidatedCustomizationBatch","performReversalBatch",
+    `return class {${bulkMethod}}`)(Ruleset,performValidatedCustomizationBatch,performReversalBatch);
   actor.performBulkUpdate=BulkActor.prototype.performBulkUpdate;
   const feature={uuid:"Item.feature",type:"feat",name:"Benefício inicial",system:{activities:{ability:{type:"utility"}}},effects:[{_id:"effect",name:"Efeito inicial",transfer:true}]};
   const flaw={uuid:"Item.flaw",type:"feat",name:"Defeito de teste",system:{},effects:[]};

@@ -1,4 +1,7 @@
 /* Feitiço 2.0: the existing manifestation slots and item actions, in the sheet's manga palette. */
+.application.jj2-domain-evolution { min-width: 0; max-width: min(390px, calc(100vw - 16px)); }
+.application.jj2-domain-evolution .window-content { padding: 12px; }
+.application.jj2-domain-evolution .hint { white-space: normal; line-height: 1.35; }
 .jj2-ruptura .jj2-feitico { --feitico-color: var(--jj2-gold); gap: 14px; padding: 0; font: 400 12px/1.4 JJ2Condensed, sans-serif; color: var(--jj2-paper); }
 .jj2-ruptura .jj2-feitico.active { display: flex; flex-direction: column; }
 .jj2-ruptura .jj2-feitico > * { flex: none; }
@@ -37,6 +40,8 @@
 .jj2-ruptura .jj2-feitico .feitico-slot-label { margin: 0; padding: 0; border: 0; color: var(--jj2-paper); font: italic 700 18px/1.1 JJ2Condensed,sans-serif; letter-spacing: .3px; }
 .jj2-ruptura .jj2-feitico .feitico-blocked-badge { display: flex; align-items: center; gap: 4px; color: #e798a2; font-size: 10px; }
 .jj2-ruptura .jj2-feitico .feitico-blocked-badge svg { width: 14px; height: 14px; }
+.jj2-ruptura .jj2-feitico .jj2-reversal-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font: 700 13px/1.25 JJ2Condensed,sans-serif; color: var(--jj2-gold); }
+.jj2-ruptura .jj2-feitico .jj2-reversal-status small { flex: 1 1 200px; color: var(--jj2-muted); font-size: 12px; font-weight: 400; }
 .jj2-ruptura .jj2-feitico .feitico-manif-row { grid-template-columns: 48px minmax(0,1fr) auto; padding: 2px 0; gap: 10px; border-radius: 0; }
 .jj2-ruptura .jj2-feitico .feitico-manif-row.blocked::after, .jj2-ruptura .jj2-feitico .feitico-tecnica-chip.blocked::after { content: none; }
 .jj2-ruptura .jj2-feitico .feitico-manif-portrait { box-sizing: border-box; width: 48px; height: 50px; padding: 2px; border: 1px solid #efbf5166; border-radius: 0; background: #100d17; box-shadow: none; }

@@ -1,0 +1,31 @@
+_id: jj2livfeat000020
+name: Furacão de Energia
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/resistencia-superior.webp
+folder: jj2livfold000003
+sort: 800000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: furacao-de-energia
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Constituição 7 ou Superior</em></p><p>Sua habilidade de resistir a dor é reforçada por quantidades imensas de Energia Amaldiçoada. Você pode escolher consumir metade do seu valor de Refinamento para receber resistência 15 a todos os tipos de dano que duram até o início do seu próximo turno.</p><p>Essa característica não consome ações e pode ser usada como Reação, mas não pode ser ativada novamente até o início do próximo encontro.</p>
+    chat: ''
+  requirements: 7 Pontos de Constituição
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos:
+        - 7 Pontos de Constituição
+      ordem: 8
+_key: '!items!jj2livfeat000020'

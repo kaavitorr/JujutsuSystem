@@ -145,7 +145,7 @@ export function legacy2EnergyParts(actor, ruleset, { intenseMax = null } = {}) {
   const energy = actor.system?.energy ?? {};
   const style = ruleset.estilo(actor);
   const prepared = ruleset.isV2() && numeric(energy.base) !== null;
-  const origin = ruleset.isV2() ? originState(actor, style) : null;
+  const origin = !prepared && ruleset.isV2() ? originState(actor, style) : null;
   let base = energyRoot(actor, style);
   if (style && ("energiaBase" in style) && number(actor.flags?.["jujutsu-system"]?.energiaColossal) > 0) base *= 2;
   // Recover the pre-deduction base on subsequent reads, including after training is prepared.

@@ -1,8 +1,11 @@
+import { custoAntesDePotencial, custoEfetivoEmAcoes } from "./legacy2-activation-costs.mjs";
 import Ruleset from "./ruleset.mjs";
 import { MODIFICADORES_CONDICOES, MODIFICADORES_DEFESA } from "../applications/actor/jj/conditions.mjs";
 import { EnergySystem } from "./energy.mjs";
 import { potentialPool, potentialDiscount } from "./legacy2-potential-points.mjs";
 import { handSealsAvailable } from "./legacy2-hand-seals.mjs";
+import { withActorWriteLock } from "./legacy2-actor-write-lock.mjs";
+export { custoEfetivoEmAcoes };
 
 /**
  * ── AÇÕES 2.0 (Pontos de Ação) ──────────────────────────────────────────────
@@ -15,49 +18,6 @@ import { handSealsAvailable } from "./legacy2-hand-seals.mjs";
  */
 
 const nomeCampo = "Pontos de Ação";
-
-/**
- * Custo em ações da ativação da activity (0 quando ausente). O nível da
- * activity vence; sem valor na activity, cai para a ativação do ITEM
- * (fichas de técnica sem activity configuram o custo no item).
- */
-function custoBaseEmAcoes(activity, usageConfig) {
-  const valor = activity?.activation?.value ?? activity?.item?.system?.activation?.value;
-  const cost = Math.max(0, Math.floor(Number(valor) || 0));
-  // The two sidebar attacks cost 2 even on older weapons saved with a zero.
-  // A free activity explicitly used outside the shortcuts remains free.
-  if (activity?.type === "attack" && activity.item?.type === "weapon"
-    && (usageConfig?.jj2SheetAttack || valor == null)) return cost || 2;
-  return cost;
-}
-
-/**
- * Custo efetivo com as escolhas do modal (2.0): Selos de Mão reduzem o custo
- * da ativação (mínimo 1 ação) e o gesto escolhido soma +1 ação. Os selos
- * usados são limitados ao pool disponível do ator.
- */
-function custoAntesDePotencial(activity, usageConfig, actor) {
-  let base = custoBaseEmAcoes(activity, usageConfig);
-  // Recarga (lod): atacar com a arma descarregada custa +1 Ponto de Ação
-  // (marcando "Recarregar agora" no dialog, o ataque sai carregado).
-  const item = activity?.item;
-  if ( (item?.type === "weapon") && Ruleset.temPropriedade(item, "lod")
-    && (item.getFlag?.("jujutsu-system", "carregada") === false) && !usageConfig?.legacy2?.recarregar ) base += 1;
-  // Desorientado: qualquer ação que use PA custa 1 ⬢ adicional.
-  if ( actor?.statuses?.has?.("jj-desorientado") && (base > 0) ) base += 1;
-  // Seis Olhos reduces cursed energy in energyConsumptionPlan, never action points.
-  const l2 = usageConfig?.legacy2 ?? {};
-  const pool = l2.selos && !l2.manipulacao ? handSealsAvailable(actor) : 0;
-  const selos = Math.min(Math.max(0, Math.floor(Number(l2?.selos) || 0)), 2, l2?.manipulacao ? 2 : pool);
-  const gestoAcao = l2?.gesto ? 1 : 0;
-  if ( base <= 0 ) return gestoAcao;
-  return Math.max(1, base + gestoAcao - selos);
-}
-
-export function custoEfetivoEmAcoes(activity, usageConfig, actor) {
-  const cost = custoAntesDePotencial(activity, usageConfig, actor);
-  return cost - potentialDiscount(activity, usageConfig, actor, cost);
-}
 
 const actionPlans = new WeakMap();
 
@@ -88,13 +48,26 @@ export async function consumirPAItem(item) {
   const actor = item?.actor;
   const custo = Math.max(0, Math.floor(Number(item?.system?.activation?.value ?? 0) || 0));
   if ( !actor || (custo <= 0) ) return true;
-  const atual = Number(actor.system.legacy2?.actions?.value ?? 0);
-  if ( atual < custo ) {
-    ui.notifications.warn(`${item.name} custa ${custo} ${nomeCampo} — ${actor.name} tem apenas ${atual}.`);
+  const owned = actor.items?.get?.(item.id);
+  return withActorWriteLock(actor, "cura", async () => {
+    if (owned && actor.items.get(item.id) !== owned) {
+      ui.notifications.warn("O item foi removido da ficha.");
+      return false;
+    }
+    const atual = Number(actor.system.legacy2?.actions?.value ?? 0);
+    if (!Number.isFinite(atual) || atual < custo) {
+      ui.notifications.warn(`${item.name} custa ${custo} ${nomeCampo} — ${actor.name} tem apenas ${atual}.`);
+      return false;
+    }
+    try { await actor.update({ "system.legacy2.actions.value": atual - custo }); }
+    catch (error) {
+      ui.notifications.warn(error.message);
+      return false;
+    }
+    if (actor.system.legacy2.actions.value === atual - custo) return true;
+    ui.notifications.warn("A ficha não confirmou o gasto de Pontos de Ação.");
     return false;
-  }
-  await actor.update({ "system.legacy2.actions.value": Math.max(0, atual - custo) });
-  return true;
+  });
 }
 
 Hooks.on("dnd5e.preUseActivity", validateActions);
@@ -106,11 +79,20 @@ Hooks.on("dnd5e.activityConsumption", (activity, usageConfig, messageConfig, upd
   if (!actor) return;
   const before = custoAntesDePotencial(activity, usageConfig, actor);
   const points = potentialDiscount(activity, usageConfig, actor, before);
-  // Charge weapon attacks in the awaited resource batch, before the chat card is created.
-  const weaponAttack = activity.type === "attack" && activity.item?.type === "weapon";
-  if (!points && !weaponAttack) return;
+  // Include ordinary techniques and free techniques using a seal in the same
+  // awaited payment as their resources. A later postUse hook cannot reserve PA.
   if (validateActions(activity, usageConfig) === false) return false;
   const cost = before - points;
+  const requested = usageConfig.legacy2?.manipulacao ? 0
+    : Math.min(2, Math.max(0, Math.floor(Number(usageConfig.legacy2?.selos) || 0)));
+  if (requested) {
+    const available = handSealsAvailable(actor);
+    if (requested > available) {
+      ui.notifications.warn("Selos de Mão insuficientes. Confira as escolhas da técnica.");
+      return false;
+    }
+    updates.actor["flags.jujutsu-system.selos"] = available - requested;
+  }
   if (points) {
     const pool = potentialPool(actor);
     const existing = updates.item.find(update => update._id === (pool.item.id ?? pool.item._id));
@@ -118,9 +100,6 @@ Hooks.on("dnd5e.activityConsumption", (activity, usageConfig, messageConfig, upd
     if (spent + points > pool.max) { ui.notifications.warn("Pontos de Potencial insuficientes para esse uso."); return false; }
     const patch = { _id: pool.item.id ?? pool.item._id, "system.uses.spent": spent + points };
     if (existing) Object.assign(existing, patch); else updates.item.push(patch);
-    const sealPool = usageConfig.legacy2?.selos && !usageConfig.legacy2.manipulacao ? handSealsAvailable(actor) : 0;
-    const seals = usageConfig.legacy2?.manipulacao ? 0 : Math.min(2, sealPool, Math.max(0, Math.floor(Number(usageConfig.legacy2?.selos) || 0)));
-    if (seals > 0) updates.actor["flags.jujutsu-system.selos"] = sealPool - seals;
   }
   if (cost > 0) updates.actor["system.legacy2.actions.value"] = Number(actor.system.legacy2.actions.value) - cost;
   actionPlans.set(usageConfig, { activity, paid: false });

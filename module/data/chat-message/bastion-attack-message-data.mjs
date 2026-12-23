@@ -1,4 +1,5 @@
 import ChatMessageDataModel from "../abstract/chat-message-data-model.mjs";
+import { bindRollDetails } from "../../dice/combat-breakdown.mjs";
 
 const { BooleanField, DocumentIdField, NumberField } = foundry.data.fields;
 
@@ -69,6 +70,7 @@ export default class BastionAttackMessageData extends ChatMessageDataModel {
   /** @inheritDoc */
   _onRender(element, options={}) {
     super._onRender(element, options);
+    bindRollDetails(element, this.parent);
     element.classList.add("compact");
   }
 
@@ -81,8 +83,8 @@ export default class BastionAttackMessageData extends ChatMessageDataModel {
     const key = this.undefended ? "Undefended" : this.deaths ? `Deaths.${plurals.select(this.deaths)}` : "NoDeaths";
     const isPrivate = !this.parent.isContentVisible;
     context.description = _loc(`DND5E.Bastion.Attack.Result.${key}`, { deaths: this.deaths });
-    context.rolls = await Promise.all(this.parent.rolls.map(roll => roll.render({
-      isPrivate, message: this.parent, template: this.constructor.ROLL_TEMPLATE
+    context.rolls = await Promise.all(this.parent.rolls.map((roll, rollIndex) => roll.render({
+      rollIndex, isPrivate, message: this.parent, template: this.constructor.ROLL_TEMPLATE
     })));
     const buttons = {};
     if ( !this.resolved && (this.deaths || this.undefended) ) {

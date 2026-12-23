@@ -1,5 +1,7 @@
+import { caberNoGrupo, creationPayments, creationSpecializationSlots, scopeKey, styleRules } from "../../../systems/legacy2-creation-slots.mjs";
+export { creationSpecializationScope, creationSpecializationSlots, styleRules } from "../../../systems/legacy2-creation-slots.mjs";
 import { avaliarNo, bloqueioDeEstilo } from "../../../systems/especializacoes-2.mjs";
-import { WEAPON_GROUPS } from "../../../systems/legacy2-proficiencies.mjs";
+import { WEAPON_GROUPS, minimumProficiencyRank, proficiencyPointCost } from "../../../systems/legacy2-proficiencies.mjs";
 import { SKILL_GROUPS } from "../jj/legacy2-sheet.mjs";
 import { CUSTOMIZATION_SECTIONS, MAX_DEFEITOS } from "../jj/legacy2-customization.mjs";
 import { ALTERNATIVE_SAVES, alternativeSavesEnabled } from "../../../systems/legacy2-alternative-saves.mjs";
@@ -10,10 +12,9 @@ export const CREATION_STEPS = [{ id: "origin", label: "Origem e Atributos", icon
   { id: "personalization", label: "Personalização", icon: "personalization" }];
 export const CREATION_RANK_KEYS = { get saves() { return alternativeSavesEnabled() ? ALTERNATIVE_SAVES.map(save => save.key) : ABILITY_KEYS; }, armas: WEAPON_GROUPS.map(g => g.key),
   skills: SKILL_GROUPS.flatMap(g => g.skills.map(([key]) => key)) };
-const zeros = keys => Object.fromEntries(keys.map(key => [key, 0]));
+const initialRanks = keys => Object.fromEntries(keys.map(key => [key, minimumProficiencyRank(key)]));
 const integer = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
-export const styleRules = style => style?.getFlag?.("jujutsu-system", "legacy2") ?? style?.flags?.["jujutsu-system"]?.legacy2 ?? {};
-export const rankSpent = values => Object.values(values ?? {}).reduce((sum, value) => sum + integer(value), 0);
+export const rankSpent = values => Object.entries(values ?? {}).reduce((sum, [key, value]) => sum + proficiencyPointCost(key, value), 0);
 
 /** Penalidade variante com escolha na criação: Vida −2 ou Energia Base −4. */
 export const PENALIDADE_VITAL_NOME = "Perde 2 Pontos de Vida ou 4 de Energia Base";
@@ -33,7 +34,7 @@ export const CAMINHOS_ESTILO = {
   ],
   estrategista: [
     { id: "medico-campo", label: "Médico de Campo", icon: "heart",
-      desc: "Desbloqueia a Energia Reversa e recebe 1 habilidade dela. Técnicas de dano de Feitiços custam 1 PA adicional; seu limite de Pontos de Energia Reversa dobra (30 → 60)." },
+      desc: "Desbloqueia a Energia Reversa e recebe 1 habilidade dela. Técnicas de dano de Feitiços custam 1 Ponto de Ação adicional. Seu limite de Pontos de Energia Reversa dobra (30 → 60)." },
     { id: "mestre-barreiras", label: "Mestre de Barreiras", icon: "con",
       desc: "Recebe 3 habilidades de Especialização de Técnicas de Barreira; suas barreiras recebem 2 PV adicionais por PA gasto para criá-las." }
   ]
@@ -45,30 +46,16 @@ export function creationPathOptions(style) {
   return Array.isArray(styleRules(style).caminhos) ? styleRules(style).caminhos : definidos ?? [];
 }
 
-/** Maps a scope phrase ("Proeza Física") to the graph category ("proezas fisicas"). */
-const escopoCategoria = escopo => {
-  const chave = scopeKey(escopo);
-  return chave === "proeza fisica" ? "proezas fisicas" : chave;
-};
-
 export function creationPrimaryOptions(style) {
   const flags = styleRules(style);
   return Array.isArray(flags.atributoPrincipal) ? flags.atributoPrincipal
     : flags.principalEscolhivel && flags.atributoPrincipal === "str" ? ["str", "dex"] : [flags.atributoPrincipal ?? "str"];
 }
 
-/** Read the authored initial specialization restriction, including styles with a named path. */
-export function creationSpecializationScope(style) {
-  const text = String(style?.system?.description?.value ?? "").replace(/<[^>]+>/g, " ")
-    .replace(/&quot;|&#34;/g, '"').replace(/&nbsp;|&#160;/g, " ");
-  return styleRules(style).espCategoria ?? /Habilidades de Especializaç[aã]o\s*:\s*Você recebe\s*\d+\s*habilidades?\s*de\s*["“]([^"”]+)["”]/i.exec(text)?.[1] ?? null;
-}
-const scopeKey = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
 export function creationDraft(actor) {
   return { step: 0, name: actor?.name ?? "", img: actor?.img ?? "", tokenImg: actor?.prototypeToken?.texture?.src ?? "",
     species: null, style: null, primary: null, caminho: null, penalidadeVital: null, abilities: Object.fromEntries(ABILITY_KEYS.map(key => [key, 1])),
-    specializations: [], proficiencies: Object.fromEntries(Object.entries(CREATION_RANK_KEYS).map(([key, keys]) => [key, zeros(keys)])),
+    specializations: [], proficiencies: Object.fromEntries(Object.entries(CREATION_RANK_KEYS).map(([key, keys]) => [key, initialRanks(keys)])),
     customization: Object.fromEntries(CUSTOMIZATION_SECTIONS.map(section => [section.id, []])),
     physical: Object.fromEntries(["height", "hair", "weight", "gender", "skin", "age"].map(key => [key, ""])) };
 }
@@ -94,74 +81,13 @@ export function creationBudgets(style, caminho = null, species = null) {
     armas: integer(points.armas) + creationWeaponBonus(style, caminho), saves: integer(points.salvaguardas), skills: integer(points.pericias) };
 }
 
-/** Slots de especialização da criação, divididos em grupos restritos. */
-export function creationSpecializationSlots(style, caminho = null, species = null) {
-  const escopo = creationSpecializationScope(style);
-  const grupos = [{ id: "base", quantidade: integer(styleRules(style).espIniciais),
-    rotulo: escopo ?? "Especializações", categorias: escopo ? [escopoCategoria(escopo)] : null, nomes: null }];
-  // Restringido: escolhe entre Proezas Físicas e Habilidades Especiais — a
-  // restrição de caminhos bloqueados (bloqueioDeEstilo) filtra o resto.
-  const chaveEstilo = String(style?.system?.identifier ?? style?.name ?? "").toLowerCase().trim();
-  if ( chaveEstilo === "restringido" ) {
-    grupos[0].categorias = [escopoCategoria("Proezas Físicas"), escopoCategoria("Habilidades Especiais")];
-    grupos[0].rotulo = "Proezas Físicas ou Habilidades Especiais";
-  }
-  if (chaveEstilo === "especialista")
-    grupos.push({ id: "manipulacao-feitico", quantidade: 1, rotulo: "Manipulação de Feitiço — Feitiço Inato",
-      categorias: [escopoCategoria("Feitiço Inato")], nomes: null });
-  if (style && scopeKey(species?.system?.identifier || species?.name) === "imaculado")
-    grupos.push({ id: "origem-canalizacao", quantidade: 2, rotulo: "Imaculado — Canalização de Energia",
-      categorias: [escopoCategoria("Canalização de Energia")], nomes: null });
-  if (style?.system?.identifier === "estrategista" || String(style?.name ?? "").toLowerCase() === "estrategista") {
-    if (caminho === "mestre-barreiras")
-      grupos.push({ id: "barreiras", quantidade: 3, rotulo: "Técnicas de Barreira",
-        categorias: [escopoCategoria("Técnicas de Barreira")], nomes: null });
-    if (caminho === "medico-campo")
-      grupos.push({ id: "energia-reversa", quantidade: 1, rotulo: "Energia Reversa",
-        categorias: [escopoCategoria("Energia Reversa")], nomes: null });
-  }
-  // Sentinela (Forma Dominada): ganha "Domínio Simples" de graça — obrigatória na criação.
-  if (style?.system?.identifier === "sentinela" || String(style?.name ?? "").toLowerCase() === "sentinela")
-    grupos.push({ id: "dominio-simples", quantidade: 1, rotulo: "Domínio Simples",
-      categorias: [escopoCategoria("Domínio e Anti-Domínio")], nomes: ["Domínio Simples"] });
-  return { grupos, total: grupos.reduce((soma, grupo) => soma + grupo.quantidade, 0) };
-}
-
-/** Whether a node fits a slot group: exact names first, then category/path scope. */
-function caberNoGrupo(grupo, node) {
-  if (!grupo || !node) return false;
-  if (Array.isArray(grupo.nomes)) return grupo.nomes.includes(node.nome);
-  if (Array.isArray(grupo.categorias)) return grupo.categorias.includes(escopoCategoria(node.categoria))
-    || grupo.categorias.includes(escopoCategoria(node.caminho));
-  return true;
-}
-
-/** Assign each choice to exactly one slot, moving flexible choices when a restricted slot needs them. */
-function cabemNosGrupos(grupos, names, catalog) {
-  const active = grupos.filter(group => group.quantidade > 0);
-  const assigned = new Map(active.map(group => [group.id, []]));
-  function assign(node, visited = new Set()) {
-    for (const group of active) {
-      if (visited.has(group.id) || !caberNoGrupo(group, node)) continue;
-      const next = new Set(visited);next.add(group.id);
-      const choices = assigned.get(group.id);
-      if (choices.length < group.quantidade) { choices.push(node);return true; }
-      for (let index = 0; index < choices.length; index++) {
-        if (assign(choices[index], next)) { choices[index] = node;return true; }
-      }
-    }
-    return false;
-  }
-  return names.every(name => assign(catalog.graph?.porNome.get(name)));
-}
-
 export function chooseCreationStyle(draft, style) {
   if (draft.style === style.uuid) return;
   draft.style = style.uuid;
   draft.primary = creationPrimaryOptions(style)[0];
   draft.caminho = null;
   draft.specializations = [];
-  draft.proficiencies = Object.fromEntries(Object.entries(CREATION_RANK_KEYS).map(([key, keys]) => [key, zeros(keys)]));
+  draft.proficiencies = Object.fromEntries(Object.entries(CREATION_RANK_KEYS).map(([key, keys]) => [key, initialRanks(keys)]));
 }
 
 /** Pick the style path (Punho Ardente/Mestre das Armas, Médico de Campo/Mestre de Barreiras). */
@@ -194,10 +120,10 @@ export function creationSpeciesGroups(species, matches = () => true) {
 }
 
 export function allocateCreationRank(draft, style, category, key, rank) {
-  if (!CREATION_RANK_KEYS[category]?.includes(key) || !Number.isInteger(rank) || rank < 0 || rank > 4) return false;
+  if (!CREATION_RANK_KEYS[category]?.includes(key) || !Number.isInteger(rank) || rank < minimumProficiencyRank(key) || rank > 4) return false;
   if (rank > 0 && !creationRankAllowed(style, category, key)) return false;
   const group = draft.proficiencies[category];
-  if (rankSpent(group) - group[key] + rank > creationBudgets(style, draft.caminho)[category]) return false;
+  if (rankSpent(group) - proficiencyPointCost(key, group[key]) + proficiencyPointCost(key, rank) > creationBudgets(style, draft.caminho)[category]) return false;
   group[key] = rank;
   return true;
 }
@@ -246,7 +172,7 @@ export function creationPodeEscolher(draft, style, node, catalog) {
   const slots = creationSpecializationSlots(style, draft.caminho, species);
   if (draft.specializations.length >= slots.total) return false;
   if (evaluateCreationSpecialization(draft, style, node, draft.specializations, species).estado !== "disponivel") return false;
-  return cabemNosGrupos(slots.grupos, [...draft.specializations, node.nome], catalog);
+  return !!creationPayments(slots.grupos, [...draft.specializations, node.nome], catalog.graph?.porNome);
 }
 
 export function toggleCreationSpecialization(draft, style, node, catalog) {
@@ -295,7 +221,7 @@ export function validateCreation(draft, catalog, throughStep = 2) {
     const slots = creationSpecializationSlots(style, draft.caminho, species);
     if (draft.specializations.length !== slots.total || new Set(draft.specializations).size !== draft.specializations.length)
       fail(1, `Escolha ${slots.total} habilidades de Especialização.`);
-    else if (!cabemNosGrupos(slots.grupos, draft.specializations, catalog))
+    else if (!creationPayments(slots.grupos, draft.specializations, catalog.graph?.porNome))
       fail(1, `Distribua suas escolhas entre os grupos da criação: ${slots.grupos.map(grupo => `${grupo.quantidade} de ${grupo.rotulo}`).join(" e ")}.`);
     const learned = [];
     for (const name of draft.specializations) {
@@ -308,13 +234,14 @@ export function validateCreation(draft, catalog, throughStep = 2) {
     if (!draft.name?.trim()) fail(2, "Defina o nome do personagem.");
     for (const [category, keys] of Object.entries(CREATION_RANK_KEYS)) {
       const group = draft.proficiencies[category];
-      if (keys.some(key => !Number.isInteger(group?.[key]) || group[key] < 0 || group[key] > 4)
+      if (keys.some(key => !Number.isInteger(group?.[key]) || group[key] < minimumProficiencyRank(key) || group[key] > 4)
         || Object.keys(group ?? {}).some(key => !keys.includes(key)) || rankSpent(group) !== creationBudgets(style, draft.caminho, species)[category])
-        fail(2, `Distribua os pontos de ${ { saves: "Salvaguardas", armas: "Armas", skills: "Perícias" }[category] } do seu Estilo.`);
+        fail(2, `Distribua os pontos de ${ { saves: "Salvaguardas", armas: "Armas e Feitiço", skills: "Perícias" }[category] } do seu Estilo.`);
       if (keys.some(key => group?.[key] > 0 && !creationRankAllowed(style, category, key)))
         fail(2, "O Restringido não pode distribuir pontos iniciais em Feitiçaria.");
     }
-    if (creationWeaponBonus(style, draft.caminho) && !Object.values(draft.proficiencies.armas).some(rank => rank >= 2))
+    // A Maestria do Mestre das Armas concede esses dois pontos a um tipo de arma, não a Feitiço.
+    if (creationWeaponBonus(style, draft.caminho) && !Object.entries(draft.proficiencies.armas).some(([key, rank]) => key !== "spell" && rank >= 2))
       fail(2, "Maestria: distribua os 2 pontos extras no mesmo tipo de arma.");
     const customSources = new Set();
     for (const section of CUSTOMIZATION_SECTIONS) {

@@ -9,7 +9,7 @@ const identities = item => new Set([item.uuid, item._stats?.compendiumSource,
   ...SCOPES.flatMap(scope => [item.flags?.[scope]?.sourceId, item.flags?.[scope]?.creation2Source])]
   .filter(Boolean).map(canonical));
 const ids = { receptaculo: "YVNqO37PTLGGdTBZ", inumaki: "jvZCIBvT8iyzhj6S", gojo: "jEqNlXpUdX4gMIN9",
-  imaculado: "ktJGbevDfhFsZR0S", maldicao: "JEotq0xTcZTgJIqD" };
+  imaculado: "ktJGbevDfhFsZR0S", maldicao: "JEotq0xTcZTgJIqD", "energia-descomunal": "dsqcehOeUy6wDmu8" };
 const sourceIs = (item, id) => identities(item).has(`Compendium.jujutsu-compendium.geral-2-0.Item.${id}`);
 
 /**
@@ -19,7 +19,8 @@ const sourceIs = (item, id) => identities(item).has(`Compendium.jujutsu-compendi
  */
 export function legacy2OriginKind(origin) {
   if (!origin || origin.type !== "race") return null;
-  const names = [normalize(origin.system?.identifier), normalize(origin.name).replace(/^(?:anomalia|linhagem)\s*-\s*/, "")];
+  const name = normalize(origin.name).replace(/^(?:anomalia|linhagem)\s*[-–—]\s*/, "").replace(/\s+/g, "-");
+  const names = [normalize(origin.system?.identifier), name];
   return Object.keys(ids).find(key => names.includes(key) || sourceIs(origin, ids[key])) ?? null;
 }
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { normalizeNpcEquipment } from "../module/systems/npc-equipment-catalog.mjs";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -83,12 +84,13 @@ test("os ícones dos membros elementais distinguem a anatomia, sem placeholders 
     assert.equal(new Set(membros.filter(m=>m.flags["jujutsu-system"].elemento===elemento).map(m=>m.img)).size,15,elemento);
 });
 
-test("as pastas do compendium agrupam por elemento via macro", () => {
-  const macro = readFileSync(new URL("../packs/_source/importar-ataques-naturais-macro.txt", import.meta.url), "utf8");
-  assert.ok(macro.includes("Membros Elementais"), "pasta raiz dos membros");
-  for (const elemento of ["Fogo", "Ácido", "Elétrico", "Frio", "Trovejante", "Psíquico", "Energia", "Veneno", "Alma"])
-    assert.ok(macro.includes(`"${elemento}"`), elemento);
-  assert.ok(macro.includes("keepId: true"));
-  // Os itens marcam a pasta no _pasta, resolvida pelo macro.
-  assert.equal(membros.every(m => m._pasta), true);
+test("o catálogo mantém os IDs e as nove pastas dos membros elementais", () => {
+  const pastas = {};
+  for (const membro of membros) {
+    const item = normalizeNpcEquipment(membro);
+    assert.equal(item._id, membro._id);
+    pastas[item._pasta] = (pastas[item._pasta] ?? 0) + 1;
+  }
+  assert.deepEqual(pastas, { Fogo:15, "Ácido":15, "Elétrico":15, Frio:15, Trovejante:15, "Psíquico":15,
+    Energia:15, Veneno:15, Alma:15 });
 });

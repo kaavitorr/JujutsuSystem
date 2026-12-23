@@ -2,6 +2,7 @@ import ItemSheet5e from "./item-sheet.mjs";
 import Item5e from "../../documents/item.mjs";
 import ItemListControlsElement from "../components/item-list-controls.mjs";
 import ContainerData from "../../data/item/container.mjs";
+import { transferDroppedItems } from "../actor/api/item-move.mjs";
 
 /**
  * Extended version of item sheet to handle containers.
@@ -212,13 +213,7 @@ export default class ContainerSheet extends ItemSheet5e {
     if ( recursiveWarning ) ui.notifications.warn("DND5E.ContainerRecursiveError", { localize: true });
     if ( !items.length ) return [];
 
-    // Create any remaining items
-    const toCreate = await Item5e.createWithContents(items, {
-      container: this.item,
-      transformAll: (itemData, options) => this._onDropSingleItem(itemData, { ...options, event })
-    });
-    if ( this.item.folder ) toCreate.forEach(d => d.folder = this.item.folder.id);
-    return Item5e.createDocuments(toCreate, {pack: this.item.pack, parent: this.item.parent, keepId: true});
+    return transferDroppedItems(this, event, items, "copy", Item5e, this.item);
   }
 
   /* -------------------------------------------- */
@@ -232,11 +227,12 @@ export default class ContainerSheet extends ItemSheet5e {
    */
   async _onDropItem(event, data) {
     const behavior = this._dropBehavior(event, data);
-    let item = await Item.implementation.fromDropData(data);
+    const item = await Item.implementation.fromDropData(data);
     if ( !this.item.isOwner || !item || (behavior === "none") ) return false;
 
     // If item already exists in this container, just adjust its sorting
-    if ( (behavior === "move") && (item.system.container === this.item.id) ) {
+    if ( (behavior === "move") && (item.actor === this.item.actor) && (item.pack === this.item.pack)
+      && (item.system.container === this.item.id) ) {
       return this._onSortItem(event, item);
     }
 
@@ -255,20 +251,7 @@ export default class ContainerSheet extends ItemSheet5e {
       return item.update({ folder: this.item.folder, "system.container": this.item.id });
     }
 
-    // Transform physical item from NPCs to its gear version
-    if ( this.item.actor && item.actor?.system.isNPC && (item.actor !== this.item.actor) && item.system.asGear ) {
-      item = await item.system.asGear();
-    }
-
-    // Otherwise, create a new item & contents in this context
-    const toCreate = await Item5e.createWithContents([item], {
-      container: this.item,
-      transformAll: (itemData, options) => this._onDropSingleItem(itemData, { ...options, event })
-    });
-    if ( this.item.folder ) toCreate.forEach(d => d.folder = this.item.folder.id);
-    const created = Item5e.createDocuments(toCreate, { pack: this.item.pack, parent: this.item.actor, keepId: true });
-    if ( behavior === "move" ) item.delete({ deleteContents: true });
-    return created;
+    return transferDroppedItems(this, event, [item], behavior, Item5e, this.item);
   }
 
   /* -------------------------------------------- */
@@ -284,15 +267,19 @@ export default class ContainerSheet extends ItemSheet5e {
    *                                    created or creation has been otherwise handled.
    * @protected
    */
-  async _onDropSingleItem(itemData, { container, depth, event }) {
+  async _onDropSingleItem(itemData, { container, depth, event, onStack }) {
     if ( itemData.type === "spell" ) {
       const scroll = await Item5e.createScrollFromSpell(itemData);
       return scroll?.toObject?.() ?? false;
     }
 
     if ( this.item.actor && (container === this.item.id) ) {
-      const result = await this.item.actor.sheet._onDropStackConsumables(event, itemData, { container });
-      if ( result ) return false;
+      const stack = this.item.actor.sheet._onDropStackConsumables(event, itemData, { container });
+      if ( stack ) {
+        const saved = await stack;
+        if ( saved ) await onStack?.(saved);
+        return false;
+      }
     }
 
     return itemData;

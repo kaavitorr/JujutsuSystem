@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { legacy2ShortRestRecovery } from "../module/systems/legacy2-resources.mjs";
 import { handSealsRestUpdates } from "../module/systems/legacy2-hand-seals.mjs";
+import { domainRestUpdates } from "../module/systems/legacy2-domain.mjs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const pt = JSON.parse(read("lang/pt-br.json")).JUJUTSU.ShortRest;
@@ -14,7 +15,7 @@ const getProperty = (obj, path) => path.split(".").reduce((v, k) => v?.[k], obj)
 function fixture(version = "2.0") {
   const rules = { isV2: () => version === "2.0" };
   const env = {
-    Ruleset: rules, legacy2ShortRestRecovery, handSealsRestUpdates,
+    Ruleset: rules, legacy2ShortRestRecovery, handSealsRestUpdates, domainRestUpdates,
     CONFIG: { DND5E: { restTypes: { short: { duration: { normal: 60 }, dialogClass: {} } } } },
     game: { user: { isGM: true }, settings: { get: () => "normal" }, i18n: { lang: "pt-BR" } },
     foundry: { utils: { getProperty, mergeObject: Object.assign, getType: v => typeof v } },

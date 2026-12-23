@@ -7,5 +7,5 @@ export function techniqueDifficulty(actor, ruleset) {
   };
   const attribute = score(ability);
   const constitution = score("con");
-  return { ability, attribute, constitution, value: 10 + (attribute + constitution) / 2 };
+  return { ability, attribute, constitution, value: 10 + Math.floor((attribute + constitution) / 2) };
 }

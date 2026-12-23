@@ -6,12 +6,12 @@ import { configureExtraResource, deleteExtraResource } from "../module/applicati
 
 function fixture() {
   const calls = [];
-  const actor = { items: [], system: { legacy2: {} }, async update(data) { calls.push(data); } };
+  const actor = { items: [], system: { legacy2: {} }, async update(data) { calls.push(data); return this; } };
   const activity = { id: "heal", uuid: "Actor.a.Item.b.Activity.heal", name: "Curar", canUse: true,
     consumption: { targets: [{ type: "attribute", target: "energy.total", value: "2" }] },
     async use(...args) { calls.push(args); return null; } };
   const item = { actor, name: "Reversa", system: { activities: [activity] },
-    async updateActivity(id, data) { calls.push({ id, ...data }); } };
+    async updateActivity(id, data) { calls.push({ id, ...data }); return this; } };
   activity.item = item;
   actor.items.push(item);
   return { actor, activity, calls, sheet: { actor, isEditable: true } };
@@ -85,6 +85,16 @@ test("invalid configuration never saves and missing activities cannot be bound",
   assert.equal(f.calls[1]["system.legacy2.reverseEnergy"].max, 60);
 });
 
+test("a refused resource or bound activity update is not reported as saved", async () => {
+  const f = fixture();
+  const data = { label:"PER", value:3, max:30, activity:f.activity.uuid, cost:2 };
+  f.activity.item.updateActivity = async () => undefined;
+  assert.equal(await resources.saveExtraResource(f.sheet,"reverseEnergy",data),false);
+  assert.equal(f.calls.length,0);
+  f.actor.update = async () => false;
+  assert.equal(await resources.saveExtraResource(f.sheet,"reverseEnergy",{...data,cost:""}),false);
+});
+
 test("binding an activity does not bake a prepared Active Effect maximum into the base resource", async () => {
   const f = fixture();
   f.actor._source = { system: { legacy2: { reverseEnergy: { value: 10, max: 30 } } } };
@@ -115,7 +125,7 @@ test("saving unchanged PER gear fields never bakes a trait's round-limit bonus i
   await resources.saveExtraResource(f.sheet, "reverseEnergy", {
     label: "Energia Reversa", value: 2, max: 30, maxPerRound: 5, activity: "", cost: ""
   });
-  assert.equal(Object.hasOwn(f.calls[0]["system.legacy2.reverseEnergy"], "maxPerRound"), false);
+  assert.equal(f.calls.length, 0, "unchanged fields require no document update");
   assert.equal(f.actor._source.system.legacy2.reverseEnergy.maxPerRound, 3);
 });
 
@@ -137,6 +147,7 @@ test("native attribute consumption spends PER from actor data and rejects insuff
   const updates = { actor: {}, rolls: [] };
   await consumer.call(target, {}, updates);
   assert.equal(updates.actor["system.legacy2.reverseEnergy.value"], 1);
+  await assert.rejects(() => consumer.call(target, {}, updates));
   actor.system.legacy2.reverseEnergy.value = 1;
   await assert.rejects(() => consumer.call(target, {}, { actor: {}, rolls: [] }));
 });

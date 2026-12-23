@@ -2496,7 +2496,7 @@
   & .jj2-weapons-panel > h2 { display: flex; align-items: center; background: var(--jj2-manga-band); }
 
   & .jj2-proficiency-row {
-    grid-template-columns: 26px clamp(7.5rem, 31%, 11rem) minmax(42px, max-content) minmax(0, 1fr);
+    grid-template-columns: 34px clamp(7.5rem, 31%, 11rem) minmax(42px, max-content) minmax(0, 1fr);
     column-gap: 6px;
     min-height: 44px;
     padding: 4px 9px;
@@ -2510,8 +2510,8 @@
   & .jj2-proficiency-row:is(:hover, :focus-within) { background: var(--jj2-manga-hover); }
 
   & .jj2-proficiency-icon {
-    width: 26px;
-    height: 26px;
+    width: 34px;
+    height: 34px;
     border-color: var(--jj2-manga-line);
     background: var(--jj2-manga-field);
   }
@@ -2522,6 +2522,18 @@
   }
 
   & .jj2-proficiency-icon svg { width: 16px; height: 16px; }
+
+  & .jj2-manga-skill-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 1px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
 
   & .jj2-proficiency-info { gap: 3px; overflow-wrap: anywhere; }
   & .jj2-proficiency-info > a { align-self: flex-start; }

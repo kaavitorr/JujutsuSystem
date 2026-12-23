@@ -1,4 +1,5 @@
 import ChatMessageDataModel from "../abstract/chat-message-data-model.mjs";
+import { bindRollDetails } from "../../dice/combat-breakdown.mjs";
 import SourceReferenceField from "./fields/source-reference-field.mjs";
 import TargetsField from "./fields/targets-field.mjs";
 
@@ -89,7 +90,8 @@ export default class RollMessageData extends ChatMessageDataModel {
     const isPrivate = !this.parent.isContentVisible;
     return {
       combatCard: options.combatCard,
-      rolls: await Promise.all(this.parent.rolls.map(roll => roll.render({
+      rolls: await Promise.all(this.parent.rolls.map((roll, rollIndex) => roll.render({
+        rollIndex,
         canCrit, displayResult, forceSuccess, isPrivate,
         combatCard: options.combatCard, combatLabel: options.combatLabel,
         message: this.parent,
@@ -104,6 +106,7 @@ export default class RollMessageData extends ChatMessageDataModel {
   /** @inheritDoc */
   _onRender(element, options={}) {
     super._onRender(element, options);
+    bindRollDetails(element, this.parent);
     if ( !options.summary ) element.classList.add("compact");
     if ( element.querySelector(".chat-card .card-header") ) {
       element.querySelector(".message-header .flavor-text")?.remove();

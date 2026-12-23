@@ -105,15 +105,19 @@ test("NPC manual weapon ranks can exceed the automatic floor and clearing them r
   assert.equal(Ruleset.armaRank(sheet.actor, weapon), 2);
 });
 
-test("NPC weapon growth does not grant ranks to players or techniques and remains behind the 2.0 rules", () => {
+test("NPC combat proficiency growth includes automatic spell attacks but not player ranks or feats without a group", () => {
   const { actor } = fixture();
   const weapon = { type: "weapon", system: { type: { value: "natural" } } };
   actor.system.legacy2.nd = 20;
   assert.equal(Ruleset.armaRank({ ...actor, type: "character" }, weapon), 0);
-  assert.equal(Ruleset.armaRank(actor, { type: "spell" }), 1);
+  assert.equal(Ruleset.armaRank(actor, { type: "spell" }), 4);
+  assert.equal(Ruleset.armaRank(actor, { type: "feat" }), 1);
   const get = game.settings.get;
   game.settings.get = () => "1.0";
-  try { assert.equal(Ruleset.armaRank(actor, weapon), 0); }
+  try {
+    assert.equal(Ruleset.armaRank(actor, weapon), 0);
+    assert.equal(Ruleset.armaRank(actor, { type: "spell" }), 1);
+  }
   finally { game.settings.get = get; }
 });
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import Ruleset from "../module/systems/ruleset.mjs";
-import { activationChoices, activationContext, hasLegacy2Activation, energyConsumptionPlan, withoutEnergyConsumption } from "../module/applications/activity/legacy2-activation.mjs";
+import { activationChoices, activationContext, hasLegacy2Activation, energyConsumptionPlan, energyPayer, withoutEnergyConsumption } from "../module/applications/activity/legacy2-activation.mjs";
 
 globalThis.game = { settings: { get: () => "2.0" } };
 globalThis.CONFIG = { DND5E: { abilities: { int: { label: "Intelecto" } } } };
@@ -37,6 +37,21 @@ test("only the native ranged gesture can be selected; melee hides gestures", () 
   activity.target.template.type = "";
   activity.range = { units: "touch" };
   assert.equal(activationContext(activity).showGestures, false);
+});
+test("keeping a native cone never pays for the Cone gesture on a second pass", () => {
+  const { actor, activity } = fixture();
+  actor.items.push({ name: "Gestos: Cone e Leque", type: "feat" });
+  const native = activationChoices(activity, { gesture: "" });
+  assert.equal(activationChoices(activity, native).gesto, null);
+  const cost = legacy2 => energyConsumptionPlan(activity, { consume: true, legacy2 }).updates["system.energy.generated"];
+  assert.equal(cost(native), 6);
+  const cone = activationChoices(activity, { gesture: "cone" });
+  assert.equal(cone.gesto, "cone");
+  assert.equal(cost(cone), 5);
+  assert.match(activationContext(activity, { gesture: "leque" }).gestoPreview, /180°/);
+  assert.equal(activationChoices(activity, { gesture: "linha" }).gesto, null);
+  activity.item.type = "weapon";
+  assert.equal(activationChoices(activity, { gesture: "cone" }).gesto, null);
 });
 test("burst and selected technique PA costs are validated together before any write", () => {
   const { activity } = fixture(5, 6);
@@ -89,6 +104,75 @@ globalThis.Hooks = { on: (name, callback) => registered.set(name, callback), cal
 globalThis.ui = { notifications: { warn: () => {} } };
 const cards = await import("../module/applications/actor/jj/native-cards.mjs");
 
+test("offensive reversal needs an awakened, eligible caster and an actual damaging activity", () => {
+  const { actor, activity } = fixture();
+  actor.type = "character";
+  actor.itemTypes = {};
+  const learned = ["Reversão Ofensiva"];
+  actor.getFlag = (_, key) => key === "especializacoesConcedidas" ? learned : undefined;
+  const checked = { reversaoOfensiva: true };
+  assert.ok(!activationChoices(activity, checked).reversaoOfensiva);
+  learned.push("Energia Reversa");
+  assert.equal(activationContext(activity).canReverseOffensively, true);
+  assert.equal(activationChoices(activity).reversaoOfensiva, true, "consumes PER");
+  activity.consumption.targets.pop();
+  assert.equal(activationChoices(activity).reversaoOfensiva, false);
+  assert.equal(activationChoices(activity, checked).reversaoOfensiva, true);
+  assert.deepEqual(energyConsumptionPlan(activity, { consume: true, legacy2: checked }).updates,
+    { "system.energy.generated": 6 });
+  activity.item.flags = { "jujutsu-system": { feitico: { parent: "inata" } } };
+  assert.equal(activationChoices(activity).reversaoOfensiva, true);
+  assert.equal(activationChoices(activity, { reversaoOfensiva: false }).reversaoOfensiva, false);
+  activity.type = "heal";
+  assert.ok(!activationChoices(activity, checked).reversaoOfensiva);
+  activity.type = "save";
+  activity.damage.parts = [];
+  assert.ok(!activationChoices(activity, checked).reversaoOfensiva);
+  activity.damage.parts = [{}];
+  actor.itemTypes.race = [{ name: "Maldição" }];
+  assert.ok(!activationChoices(activity, checked).reversaoOfensiva);
+  actor.type = "npc";
+  actor.itemTypes = {};
+  actor.getFlag = () => null;
+  actor.items.push({ type: "feat", name: "Reversão Ofensiva" });
+  assert.equal(activationChoices(activity, checked).reversaoOfensiva, true);
+});
+
+test("offensive reversal rolls two base dice once, survives reloading a card and filters targets separately", async () => {
+  const { actor, activity } = fixture();
+  actor.id = "offensive";
+  actor.type = "character";
+  activity.id = "reversal";
+  activity.getRollData = () => ({});
+  actor.getFlag = (_, key) => key === "especializacoesConcedidas" ? ["Energia Reversa", "Reversão Ofensiva"] : undefined;
+  const activation = { reversaoOfensiva: true, pa: 1 };
+  game.messages = new Map([["reverse", { flags: { "jujutsu-system": { activation } } }]]);
+  const prepare = (part = "3d8 + 4", legacy2) => {
+    const config = { subject: activity, jj2Origin: "reverse", legacy2, rolls: [
+      { parts: [part], options: { type: "soul", applyToTrauma: true } }, { parts: ["1d6"], options: { type: "fire" } }
+    ] };
+    registered.get("dnd5e.preRollDamage")(config);
+    return config.rolls.filter(roll => roll.options.jj2ReversaoOfensiva);
+  };
+  const [bonus] = prepare();
+  assert.deepEqual(bonus.parts, ["2d8"]);
+  assert.equal(bonus.options.type, "soul");
+  assert.equal(bonus.options.jj2InheritDamageType, true);
+  assert.equal(prepare("12").length, 0, "a fixed primary value has no reference die");
+  cards.stashLegacy2Activation(activity, activation, { origin: "reverse" });
+  assert.equal(prepare().length, 1);
+  assert.equal(prepare(undefined, { reversaoOfensiva: false }).length, 0, "the attack dialog can turn it off");
+  game.messages.set("used", { flags: { "jujutsu-system": { activationDamage: "reverse" } } });
+  assert.equal(prepare(undefined, activation).length, 0);
+  await cards.finishLegacy2Damage(activity, { jj2Origin: "reverse" });
+  const { damageForReversalTarget } = await import("../module/systems/legacy2-spell-reversal.mjs");
+  const parcels = [{ value: 12 }, { value: 7, jj2ReversaoOfensiva: true }];
+  assert.deepEqual(damageForReversalTarget(actor, parcels), [{ value: 12 }]);
+  assert.deepEqual(damageForReversalTarget({ itemTypes: { race: [{ name: "Maldição" }] } }, parcels), parcels);
+  assert.deepEqual(damageForReversalTarget({ system: { legacy2: { taxonomia: "espirito" } } }, parcels), parcels);
+  assert.deepEqual(damageForReversalTarget({ items: [{ type: "taxonomy", system: { vidaEnergia: true } }] }, parcels), parcels);
+});
+
 test("accepted direct attacks spend PA once and inject exactly Nd4; prepaid activation never spends again", async () => {
   const { actor, activity } = fixture();
   actor.id = "actor"; activity.item.id = "item"; activity.id = "attack";
@@ -120,14 +204,18 @@ test("insufficient PA aborts the attack without a debit or damage stash", async 
 
 test("native PA consumption joins the normal batch, preserves PER and validates the combined cost", async () => {
   const source = readFileSync(new URL("../module/documents/activity/mixin.mjs", import.meta.url), "utf8");
+  const { withResourceLock, addPayerUpdates, planCustomResource, trackReverseConsumption } = await import("../module/systems/activity-resource-cost.mjs");
   const body = source.match(/async consume\(usageConfig, messageConfig\) \{([\s\S]*?)\n    \}/)[1];
   globalThis.foundry = { utils: { isEmpty: object => !Object.keys(object).length, setProperty: () => {} } };
-  const Consumption = new Function("Ruleset", "energyConsumptionPlan", "withoutEnergyConsumption", `return class {
+  const Consumption = new Function("Ruleset", "energyConsumptionPlan", "withoutEnergyConsumption", "energyPayer", "withResourceLock", "addPayerUpdates", "planCustomResource", "trackReverseConsumption", `return class {
     async consume(usageConfig, messageConfig) {${body}}
     async #applyUsageUpdates(updates) { this.applied = updates; return {}; }
-  }`)(Ruleset, energyConsumptionPlan, withoutEnergyConsumption);
+  }`)(Ruleset, energyConsumptionPlan, withoutEnergyConsumption, energyPayer, withResourceLock, addPayerUpdates, planCustomResource, trackReverseConsumption);
   const { actor, activity } = fixture(5, 6), doc = Object.assign(new Consumption(), activity);
   doc.actor = actor;
+  actor.type = "character";
+  actor.system.legacy2 = { reverseEnergy: { value: 30, max: 30, maxPerRound: 3 } };
+  actor.getFlag = (_, key) => key === "especializacoes" ? ["Energia Reversa"] : null;
   doc._prepareUsageUpdates = async config => {
     assert.deepEqual(config.consume.resources, [1]);
     return { actor: { "system.legacy2.reverseEnergy.value": 28 }, item: [], create: [], delete: [], rolls: [] };
@@ -149,11 +237,15 @@ test("the real attack builder applies form counters and bonus without granting e
   }`)(Ruleset, activationChoices, modification);
   const { actor, activity } = fixture(), attack = Object.assign(new Attack(), activity);
   attack.actor = actor;
+  actor.type = "character";
+  actor.getFlag = (_, key) => key === "especializacoesConcedidas" ? ["Energia Reversa", "Reversão Ofensiva"] : undefined;
   attack.getActionType = () => "rsak";
   attack.getAttackData = ({ legacy2 }) => ({ parts: ["@mod", "@legacyAdv"], data: { mod: 7, legacyAdv: Ruleset.advantagePart(legacy2) } });
   const form = new Map([["legacy2.vantagens", "3"], ["legacy2.desvantagens", "1"], ["legacy2.bonus", "5"]]);
+  form.set("legacy2.reversaoOfensiva", false);
   const config = { options: { advantage: true, advantageMode: 1 } }, process = { ability: "int" };
   attack._buildAttackConfig(process, config, form, 0);
+  assert.equal(config.options.legacy2.reversaoOfensiva, false);
   assert.equal(config.data.legacyAdv, 2); assert.equal(config.data.jj2ManualBonus, 5);
   assert.equal(config.options.advantageMode, 0); assert.equal(config.options.advantage, false);
   assert.equal(config.parts.filter(part => part === "@jj2ManualBonus").length, 1);

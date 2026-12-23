@@ -1,0 +1,31 @@
+_id: jj2livfeat000023
+name: Desviar Ataque
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/reflexo-marcial.webp
+folder: jj2livfold000004
+sort: 200000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: desviar-ataque
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada</em></p><p>Toda vez que uma criatura errar um ataque contra você, seja naturalmente ou pelo “Aparo Preciso”, você pode, como Reação, usar 1 Ponto de Ação [⬢] para desviar o ataque para uma criatura a até 1 metro da criatura. Você não pode fazer o ataque atingir ela própria.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+      ordem: 2
+_key: '!items!jj2livfeat000023'

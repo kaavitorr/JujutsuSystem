@@ -78,3 +78,20 @@ test("new PdN weapon copies are classified before creation while unrelated items
  assert.equal(patch?.["system.type.value"],"natural");assert.equal(patch?.[`flags.${ns}.grupo`],"");
  patch=undefined;delete data.flags[ns].armaPdn;callbacks.get("preCreateItem")?.(item);assert.equal(patch,undefined);
 });
+
+test("2.0 rebalances the installed natural armor catalog and embedded copies without duplicate writes",async()=>{
+ const gear=sourceGear(),copy=doc({...gear.toObject(),_id:"owned",img:"custom.webp"});
+ let writes=0; const locks=[];
+ const npc={type:"npc",items:[copy],async updateEmbeddedDocuments(type,patches){
+  assert.equal(type,"Item");writes+=patches.length;for(const patch of patches)await copy.update(patch);
+ }};
+ const pack={locked:true,getDocuments:async()=>[gear],async configure({locked}){this.locked=locked;locks.push(locked);}};
+ const world={user:{id:"gm",isGM:true},users:{activeGM:{id:"gm"}},settings:{get:()=>"2.0"},
+  packs:new Map([[NPC_EQUIPMENT_PACK,pack]]),items:[],actors:[npc],scenes:[]};
+ await refreshNpcEquipment(world);
+ assert.deepEqual(gear.system.armor,{value:13,ability:"dex",dex:6});
+ assert.deepEqual(copy.system.armor,gear.system.armor);
+ assert.equal(copy.img,"custom.webp");assert.deepEqual(locks,[false,true]);assert.equal(writes,1);
+ await refreshNpcEquipment(world);
+ assert.deepEqual(locks,[false,true]);assert.equal(writes,1);
+});

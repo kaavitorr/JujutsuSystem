@@ -1,4 +1,5 @@
 import Ruleset from "../../../systems/ruleset.mjs";
+import { creationPayments } from "../../../systems/legacy2-creation-slots.mjs";
 import { isVesselBlessing } from "../../../systems/legacy2-origin-grants.mjs";
 import { channelingTechniqueGrants } from "../../../systems/legacy2-channeling-techniques.mjs";
 import { alternativeSavesEnabled } from "../../../systems/legacy2-alternative-saves.mjs";
@@ -159,7 +160,10 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
   if ( penalidadeVital === "energia" ) preview.system.legacy2.energiaEspecie -= 4;
   const hp = Ruleset.maxHitPoints(preview), energy = Ruleset.maxEnergy(preview);
   const initialEnergy = initialCreationEnergy(preview, energy);
-  const slotsExtras = Math.max(0, creationSpecializationSlots(style, draft.caminho, species).total - Number(styleRules(style).espIniciais ?? 0));
+  const slots = creationSpecializationSlots(style, draft.caminho, species);
+  const payments = creationPayments(slots.grupos, draft.specializations, catalog.graph?.porNome);
+  if (!payments) throw new Error("Confira as escolhas reservadas da criação.");
+  const slotsExtras = Math.max(0, slots.total - Number(styleRules(style).espIniciais ?? 0));
   const pontosArmasExtras = creationWeaponBonus(style, draft.caminho);
   const updates = { name: draft.name.trim(), img: draft.img || actor.img,
     "system.details.originalClass": seen.get(draft.style)._id,
@@ -171,11 +175,12 @@ export async function prepareCreationCompletion(actor, draft, catalog, {
     "system.legacy2.wounds.value": 0, "system.legacy2.actions.value": 6,
     "system.legacy2.pontos.gastos": Object.values(draft.proficiencies).reduce((sum, ranks) => sum + rankSpent(ranks), 0),
     "flags.jujutsu-system.especializacoes": [...draft.specializations],
-    "flags.jujutsu-system.custosEspecializacoes": [],
+    "flags.jujutsu-system.custosEspecializacoes": payments,
     "flags.jujutsu-system.caminhoEstilo": (caminhoInfo || slotsExtras > 0)
       ? { id: caminhoInfo?.id ?? null, label: caminhoInfo?.label ?? null, estilo: style.name, slotsExtras, pontosArmasExtras } : null,
     "flags.jujutsu-system.creation2": { completed: true, completedAt: Date.now(), species: draft.species,
-      style: draft.style, primary: draft.primary, caminho: draft.caminho, specializations: [...draft.specializations] } };
+      style: draft.style, primary: draft.primary, caminho: draft.caminho, specializations: [...draft.specializations],
+      specializationPayments: true } };
   if (!Ruleset.spiritDisabled()) updates["system.legacy2.espirito.value"] = Ruleset.maxEspirito(preview);
   Object.assign(updates, creationOriginResourceUpdates(create));
   for (const key of ABILITY_KEYS) updates[`system.abilities.${key}.value`] = draft.abilities[key];

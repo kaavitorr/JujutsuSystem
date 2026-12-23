@@ -1,4 +1,4 @@
-import { NPC_ARMOR_REDIRECTS, NPC_EQUIPMENT_PACK, NPC_PROFILE_PACK, npcEquipmentFingerprint, npcEquipmentUuid, pdnWeaponTypePatch } from "./npc-equipment-catalog.mjs";
+import { NPC_ARMOR_REDIRECTS, NPC_EQUIPMENT_PACK, NPC_PROFILE_PACK, npcEquipmentFingerprint, npcEquipmentUuid, pdnWeaponTypePatch, naturalArmorBalancePatch } from "./npc-equipment-catalog.mjs";
 import {syncNpcProfileEquipment} from "./legacy2-npc-equipment.mjs";
 
 const NS="jujutsu-system";
@@ -97,19 +97,36 @@ function gearSource(item,catalog){
 
 export async function refreshNpcEquipment(world=game,{sync=syncNpcProfileEquipment}={}){
   if(!world.user.isGM || world.users.activeGM?.id!==world.user.id)return;
+  const rebalance=world.settings?.get(NS,"rulesetVersion")==="2.0";
+  const stockPatch=item=>{
+    const data=raw(item), patch={...pdnWeaponTypePatch(data),...(rebalance?naturalArmorBalancePatch(data):null)};
+    return Object.keys(patch).length?patch:null;
+  };
   // Classification is independent of optional profile packs and also repairs existing token copies.
-  for(const item of world.items??[]){const patch=pdnWeaponTypePatch(raw(item));if(patch)await item.update(patch);}
+  for(const item of world.items??[]){const patch=stockPatch(item);if(patch)await item.update(patch,{jjCatalogRepair:true});}
   const actors=new Set(world.actors??[]);
   for(const scene of world.scenes??[])for(const token of scene.tokens??[])if(!token.actorLink&&token.actor)actors.add(token.actor);
   for(const actor of actors){
     const patches=Array.from(actor.items??[]).flatMap(item=>{
-      const patch=pdnWeaponTypePatch(raw(item));return patch?[{_id:item.id??item._id,...patch}]:[];
+      const patch=stockPatch(item);return patch?[{_id:item.id??item._id,...patch}]:[];
     });
-    if(patches.length)await actor.updateEmbeddedDocuments("Item",patches);
+    if(patches.length)await actor.updateEmbeddedDocuments("Item",patches,{jjCatalogRepair:true});
   }
   const gearPack=world.packs.get(NPC_EQUIPMENT_PACK),profilePack=world.packs.get(NPC_PROFILE_PACK);
-  if(!gearPack||!profilePack)return;
-  const catalog={gear:await gearPack.getDocuments(),profiles:(await profilePack.getDocuments()).filter(i=>["taxonomy","archetype"].includes(i.type))};
+  if(!gearPack)return;
+  const gear=await gearPack.getDocuments();
+  if(rebalance){
+    const updates=gear.map(item=>[item,naturalArmorBalancePatch(raw(item))]).filter(([,patch])=>patch);
+    if(updates.length){
+      const locked=gearPack.locked;
+      try{
+        if(locked)await gearPack.configure({locked:false});
+        for(const [item,patch] of updates)await item.update(patch,{jjCatalogRepair:true});
+      }finally{if(locked)await gearPack.configure({locked:true});}
+    }
+  }
+  if(!profilePack)return;
+  const catalog={gear,profiles:(await profilePack.getDocuments()).filter(i=>["taxonomy","archetype"].includes(i.type))};
   cachedCatalog=catalog;
   const itemPatch=item=>{
     if(["taxonomy","archetype"].includes(item.type)){const source=profileSource(item,catalog);return source?profileCopyPatch(item,source):null;}
@@ -132,14 +149,16 @@ export function registerNpcEquipmentMigration(hooks=Hooks){
     ui.notifications.error("Não foi possível atualizar os equipamentos de criaturas e NPCs.");
   }));
   hooks.on("preCreateItem",item=>{
-    const patch=pdnWeaponTypePatch(raw(item));if(patch)item.updateSource(patch);
+    const data=raw(item), patch={...pdnWeaponTypePatch(data),...(globalThis.game?.settings?.get(NS,"rulesetVersion")==="2.0"?naturalArmorBalancePatch(data):null)};
+    if(Object.keys(patch).length)item.updateSource(patch);
   });
   hooks.on("preCreateActor",(actor)=>{
     if(actor.type!=="npc")return;
     const items=actor.toObject().items??[];let changed=false;
     for(const item of items){
       const source=cachedCatalog?(["taxonomy","archetype"].includes(item.type)?profileSource(item,cachedCatalog):gearSource(item,cachedCatalog)):null;
-      const patch={...(pdnWeaponTypePatch(item)??{}),...(source?(["taxonomy","archetype"].includes(item.type)?profileCopyPatch(item,source):equipmentCopyPatch(item,source)):null)};
+      const patch={...(pdnWeaponTypePatch(item)??{}),...(source?(["taxonomy","archetype"].includes(item.type)?profileCopyPatch(item,source):equipmentCopyPatch(item,source)):null),
+        ...(globalThis.game?.settings?.get(NS,"rulesetVersion")==="2.0"?naturalArmorBalancePatch(item):null)};
       if(!Object.keys(patch).length)continue;
       delete patch._id;foundry.utils.mergeObject(item,foundry.utils.expandObject(patch));changed=true;
     }

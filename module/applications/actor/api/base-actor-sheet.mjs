@@ -1,7 +1,9 @@
+import { transferDroppedItems } from "./item-move.mjs";
 import * as Trait from "../../../documents/actor/trait.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { handSealCounter } from "../../../systems/legacy2-hand-seals.mjs";
 import { bindHandSealInput, configureHandSeals } from "../jj/hand-seal-counter.mjs";
+import { domainShortcut, useDomainShortcut, canEndDomain, endDomainShortcut } from "../jj/domain-shortcut-2.mjs";
 import ConditionData from "../../../data/active-effect/condition.mjs";
 import Item5e from "../../../documents/item.mjs";
 import {
@@ -80,6 +82,8 @@ export default class BaseActorSheet extends PrimarySheetMixin(
     actions: {
       rest: BaseActorSheet.#rest,
       jj2ConfigureHandSeals: function() { return configureHandSeals(this); },
+      jj2ExpandDomain: function(event) { return useDomainShortcut(this.actor, event); },
+      jj2EndDomain: function() { return endDomainShortcut(this.actor); },
       restoreTransformation: BaseActorSheet.#restoreTransformation,
       roll: BaseActorSheet.#roll,
       showArtwork: BaseActorSheet.#showArtwork,
@@ -239,6 +243,8 @@ export default class BaseActorSheet extends PrimarySheetMixin(
     context.source = context.editable ? this.actor.system._source : this.actor.system;
     if ( Ruleset.isV2() && !context.limited && ["character", "npc"].includes(this.actor.type) ) {
       context.handSeals = handSealCounter(this.actor);
+      context.domainShortcut = domainShortcut(this.actor);
+      context.canEndDomain = canEndDomain(this.actor);
     }
     context.config = context.CONFIG; // TODO: Temporary patch until all templates have been updated
 
@@ -1817,31 +1823,7 @@ export default class BaseActorSheet extends PrimarySheetMixin(
       return item.update({ "system.container": container.id });
     }
 
-    // Transform physical items from NPCs to their gear versions
-    if ( item.actor?.system.isNPC && (item.actor !== this.actor) && item.system.asGear ) {
-      item = await item.system.asGear();
-    }
-
-    // Otherwise, create a new copy inside the container
-    const toCreate = await Item5e.createWithContents([item], {
-      container,
-      transformFirst: itemData => {
-        const options = { container: container.id };
-        if ( itemData.pack ) options.compendiumUuid = itemData.uuid;
-        if ( itemData instanceof foundry.abstract.Document ) itemData = itemData.toObject();
-        return this._onDropSingleItem(event, itemData, options);
-      }
-    });
-    let bastionClaim;
-    for ( const itemData of toCreate ) {
-      bastionClaim ??= foundry.utils.getProperty(itemData, "flags.jujutsu-system.bastionClaim");
-      foundry.utils.deleteProperty(itemData, "flags.jujutsu-system.bastionClaim");
-    }
-    const created = await Item5e.createDocuments(toCreate, {
-      dnd5e: { bastionClaim }, keepId: true, parent: this.inventorySource
-    });
-    if ( event._behavior === "move" ) item.delete({ deleteContents: true });
-    return created;
+    return transferDroppedItems(this, event, [item], event._behavior, Item5e, container);
   }
 
   /* -------------------------------------------- */
@@ -1881,30 +1863,7 @@ export default class BaseActorSheet extends PrimarySheetMixin(
     const containers = new Set(items.filter(i => i.type === "container").map(i => i._id));
     items = items.filter(i => !containers.has(i.system.container));
 
-    // Transform physical items from NPCs to their gear versions
-    items = await Promise.all(items.map(i =>
-      i.actor?.system.isNPC && (i.actor !== this.actor) && i.system.asGear ? i.system.asGear() : i
-    ));
-
-    // Create the owned items & contents as normal
-    const toCreate = await Item5e.createWithContents(items, {
-      transformFirst: item => {
-        const options = {};
-        if ( item.pack ) options.compendiumUuid = item.uuid;
-        if ( item instanceof foundry.abstract.Document ) item = item.toObject();
-        return this._onDropSingleItem(event, item, options);
-      }
-    });
-    let bastionClaim;
-    for ( const itemData of toCreate ) {
-      bastionClaim ??= foundry.utils.getProperty(itemData, "flags.jujutsu-system.bastionClaim");
-      foundry.utils.deleteProperty(itemData, "flags.jujutsu-system.bastionClaim");
-    }
-    const created = await Item5e.createDocuments(toCreate, {
-      dnd5e: { bastionClaim }, keepId: true, parent: this.inventorySource
-    });
-    if ( behavior === "move" ) items.forEach(i => i.delete({ deleteContents: true }));
-    return created;
+    return transferDroppedItems(this, event, items, behavior, Item5e);
   }
 
   /* -------------------------------------------- */
@@ -1920,7 +1879,7 @@ export default class BaseActorSheet extends PrimarySheetMixin(
    *                                           not be created or creation has been otherwise handled.
    * @protected
    */
-  async _onDropSingleItem(event, itemData, { compendiumUuid, container=null }={}) {
+  async _onDropSingleItem(event, itemData, { compendiumUuid, container=null, onStack }={}) {
     const actor = this.inventorySource;
 
     // Check to make sure items of this type are allowed on this actor
@@ -1948,7 +1907,11 @@ export default class BaseActorSheet extends PrimarySheetMixin(
 
     // Stack identical consumables
     const stacked = this._onDropStackConsumables(event, itemData, { container });
-    if ( stacked ) return false;
+    if ( stacked ) {
+      const saved = await stacked;
+      if ( saved ) await onStack?.(saved);
+      return false;
+    }
 
     // Bypass normal creation flow for any items with advancement
     if ( actor.system.metadata?.supportsAdvancement && !foundry.utils.isEmpty(itemData.system.advancement)
@@ -2007,9 +1970,10 @@ export default class BaseActorSheet extends PrimarySheetMixin(
     const similarItem = this.inventorySource.sourcedItems.get(droppedSourceId, { legacy: false })
       ?.filter(i => (i.system.container === container) && (i.name === itemData.name))?.first();
     if ( !similarItem ) return null;
-    return similarItem.update({
-      "system.quantity": similarItem.system.quantity + Math.max(itemData.system.quantity, 1)
-    }, { dnd5e: { bastionClaim: itemData.flags?.["jujutsu-system"]?.bastionClaim } });
+    const quantity = similarItem.system.quantity + Math.max(itemData.system.quantity, 1);
+    return similarItem.update({ "system.quantity": quantity }, {
+      dnd5e: { bastionClaim: itemData.flags?.["jujutsu-system"]?.bastionClaim }
+    }).then(saved => saved?.system.quantity === quantity ? saved : null);
   }
 
   /* -------------------------------------------- */

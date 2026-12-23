@@ -73,13 +73,18 @@
       {{#if jj2.energiaReversa}}
       <article class="jj2-extra-card jj2-special-resource jj2-energia-reversa">
         <header><span class="jj2-extra-card-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="heart" }}</span><h3>Energia Reversa</h3>{{#if owner}}<button type="button" class="jj2-config always-interactive" data-action="jj2ResourceConfig" data-resource-id="reverseEnergy" aria-label="Configurar Energia Reversa">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="config" }}</button>{{/if}}</header>
-        <div class="jj2-er-balance"><strong>{{ jj2.energiaReversa.value }}<small>/ {{ jj2.energiaReversa.max }}</small></strong><span>PER</span><div>Cura / PER<strong>{{ jj2.energiaReversa.con }} PV</strong><span>{{ jj2.energiaReversa.con }} ferimentos</span></div></div>
+        <div class="jj2-er-balance"><strong>{{ jj2.energiaReversa.value }}<small>/ {{ jj2.energiaReversa.max }}</small></strong><span>PER</span><div>Cura / PER<strong>{{ jj2.energiaReversa.con }} PV{{#if jj2.showSpirit}} · {{ jj2.energiaReversa.con }} Espírito{{/if}}</strong><span>{{ jj2.energiaReversa.con }} ferimentos</span></div></div>
         <div class="jj2-special-meter" role="meter" aria-label="Reserva de Energia Reversa" aria-valuemin="0" aria-valuenow="{{ jj2.energiaReversa.value }}" aria-valuemax="{{ jj2.energiaReversa.max }}"><span style="width:{{ jj2.energiaReversa.pct }}%"></span></div>
         <div class="jj2-er-round" title="Limite de {{ jj2.energiaReversa.maximoRodada }} PER, renovado no início do seu turno"><span>{{#if jj2.energiaReversa.emCombate}}Uso desde seu turno{{else}}Limite em combate{{/if}}</span><div aria-hidden="true">{{#each jj2.energiaReversa.rodadaPontos}}<i class="{{#if usado}}used{{/if}}"></i>{{/each}}</div><strong>{{ jj2.energiaReversa.pontosNaRodada }} / {{ jj2.energiaReversa.maximoRodada }}</strong></div>
-        <button type="button" class="jj2-special-btn jj2-er-recover {{#if owner}}always-interactive{{/if}}" data-action="jj2ERRecuperar" title="Converter Energia Total em PER" {{ disabled (not (and owner jj2.energiaReversa.podeRecuperar)) }}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="convert" }}<span>Recuperar</span><b>3 PA → 1 PER</b></button>
+        <small>3 PA → 1 PER no fim do descanso longo{{#if jj2.energiaReversa.fulgor}} ou após acertar um Fulgor Negro (até 10 PER){{/if}}.</small>
+        {{#if (and jj2.energiaReversa.reservas (not jj2.energiaReversa.value))}}
+        <button type="button" class="jj2-special-btn {{#if (and owner jj2.energiaReversa.podeUsarReservas)}}always-interactive{{/if}}" data-action="jj2ERReservas" {{ disabled (not (and owner jj2.energiaReversa.podeUsarReservas)) }}><span>Recuperando Reservas</span><b>2 PA · {{jj2.energiaReversa.custoReservas}} ⬢</b></button>
+        {{/if}}
         <footer class="jj2-special-footer jj2-er-uses">
-          <button type="button" class="jj2-special-btn {{#if owner}}always-interactive{{/if}}" data-action="jj2ERUsar" data-pontos="1" {{ disabled (not owner) }}><span>Curar</span><b>1 PER</b></button>
-          <button type="button" class="jj2-special-btn {{#if owner}}always-interactive{{/if}}" data-action="jj2ERUsar" data-pontos="2" {{ disabled (not owner) }}><span>Restaurar membro</span><b>2 PER</b></button>
+          <button type="button" class="jj2-special-btn {{#if (and owner jj2.energiaReversa.podeCurar)}}always-interactive{{/if}}" data-action="jj2ERUsar" data-pontos="1" {{ disabled (not (and owner jj2.energiaReversa.podeCurar)) }}><span>Curar{{#if jj2.energiaReversa.externa}} (você ou alvo){{/if}}</span><b>1–3 PER{{#if jj2.energiaReversa.reacao}} · {{jj2.energiaReversa.custoReacao}} ⬢{{/if}}</b></button>
+          {{#if jj2.energiaReversa.regeneracao}}
+          <button type="button" class="jj2-special-btn {{#if (and owner jj2.energiaReversa.consciente jj2.energiaReversa.podeCurar)}}always-interactive{{/if}}" data-action="jj2ERUsar" data-pontos="2" title="Requer consciência" {{ disabled (not (and owner jj2.energiaReversa.consciente jj2.energiaReversa.podeCurar)) }}><span>Restaurar membro</span><b>2 PER{{#if jj2.energiaReversa.reacao}} · {{jj2.energiaReversa.custoReacao}} ⬢{{/if}}</b></button>
+          {{/if}}
         </footer>
       </article>
       {{/if}}

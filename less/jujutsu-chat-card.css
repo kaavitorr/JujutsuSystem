@@ -234,10 +234,10 @@
 
 /* Combat cards use the sheet palette where available and follow the UI scheme otherwise. */
 .message.jj2-combat-message {
-  --jj2-combat-paper: var(--jj2-chat-background, light-dark(#f4edf5, #211a29));
-  --jj2-combat-ink: var(--jj2-chat-ink, light-dark(#291d30, #f5efec));
-  --jj2-combat-accent: var(--jj2-chat-accent, light-dark(#664281, #cfacdf));
-  --jj2-combat-secondary: var(--jj2-chat-secondary, light-dark(#835427, #e9be86));
+  --jj2-combat-paper: var(--jj2-chat-background, light-dark(#f8f9fa, #24282e));
+  --jj2-combat-ink: var(--jj2-chat-ink, light-dark(#23272b, #f2f3f5));
+  --jj2-combat-accent: var(--jj2-chat-accent, light-dark(#384452, #d0d7e0));
+  --jj2-combat-secondary: var(--jj2-chat-secondary, light-dark(#48576b, #c3cad1));
   --jj2-combat-positive: var(--jj2-chat-positive, light-dark(#215c48, #a4d8c1));
   --jj2-combat-negative: var(--jj2-chat-negative, light-dark(#8c3647, #f3a8b6));
   --jj2-combat-field: color-mix(in srgb, var(--jj2-combat-paper) 94%, var(--jj2-combat-accent));
@@ -429,6 +429,36 @@
     font-size: 12px;
   }
   & .jj2-combat-breakdown.fumble .jj2-combat-result-label::after { content: " · Falha crítica"; }
+  & .jj2-combat-damage damage-application {
+    display: block;
+    min-inline-size: 0;
+    border-block-start: 1px solid var(--jj2-combat-rule);
+  }
+}
+
+/* The same detail is used inside combat cards and in native compact results. */
+.message .roll-breakdown[data-jj2-premium-roll]:popover-open {
+  --jj2-combat-ink: var(--jj2-chat-ink, light-dark(#23272b, #f2f3f5));
+  --jj2-combat-secondary: var(--jj2-chat-secondary, light-dark(#384452, #d0d7e0));
+  --jj2-combat-rule: var(--jj2-chat-rule, light-dark(#afb6bf, #616971));
+  --jj2-combat-field: var(--jj2-chat-band, light-dark(#e2e5e9, #363c44));
+  --jj2-combat-faded: var(--jj2-chat-muted, light-dark(#47505a, #c3cad1));
+  --jj2-result-ink: var(--jj2-chat-accent, var(--jj2-combat-ink));
+  max-block-size: min(65vh, 32rem);
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+
+  & > .jj2-combat-roll-detail { border-block-start: 0; }
+}
+
+.message:not(.jj2-manga-sheet) .roll-breakdown[data-jj2-premium-roll]:popover-open {
+  color: var(--jj2-combat-ink);
+  background: light-dark(#f8f9fa, #24282e);
+  border: 1px solid var(--jj2-combat-rule);
+  border-radius: 4px;
+}
+
+.message :is(.jj2-combat-breakdown, .roll-breakdown)[data-jj2-premium-roll] {
   & .jj2-combat-roll-detail {
     border-top: 1px solid var(--jj2-combat-rule);
     padding: 5px 8px;
@@ -470,10 +500,4 @@
     font: 700 12px/1.2 JJ2Condensed, sans-serif;
   }
   & .jj2-combat-face.discarded { opacity: .55; text-decoration: line-through; }
-
-  & .jj2-combat-damage damage-application {
-    display: block;
-    min-inline-size: 0;
-    border-block-start: 1px solid var(--jj2-combat-rule);
-  }
 }

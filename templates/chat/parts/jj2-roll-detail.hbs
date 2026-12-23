@@ -1,0 +1,23 @@
+<div class="jj2-combat-roll-detail">
+    {{#each components}}
+    <div class="jj2-combat-component">
+        {{#if label}}<div class="jj2-combat-subtotal"><span>{{ label }}</span><strong>{{ total }}</strong></div>{{/if}}
+        <code class="jj2-combat-formula">{{ formula }}</code>
+        {{#if faces.length}}
+        <div class="jj2-combat-stat">
+            <span>Dados</span>
+            <span class="jj2-combat-faces">
+                {{#each faces}}<span class="jj2-combat-face{{#if discarded}} discarded{{/if}}" title="{{ die }}">{{ value }}</span>{{/each}}
+            </span>
+            {{#if split}}<b>{{ dice }}</b>{{/if}}
+        </div>
+        {{/if}}
+        {{#if split}}
+        <div class="jj2-combat-stat"><span>Modificador</span><b>{{ modifier }}</b></div>
+        {{else}}
+        <div class="jj2-combat-equation">{{ equation }} = {{ total }}</div>
+        {{/if}}
+    </div>
+    {{/each}}
+    {{#if onSave}}<p class="supplement"><strong>{{ localize "DND5E.SAVE.OnSave" }}</strong> {{ onSave }}</p>{{/if}}
+</div>

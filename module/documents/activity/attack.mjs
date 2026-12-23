@@ -88,6 +88,11 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
    * @returns {Promise<D20Roll[]|null>}
    */
   async rollAttack(config={}, dialog={}, message={}) {
+    const issue = this.item.reversalIssue;
+    if (issue) {
+      ui.notifications.warn(issue);
+      return null;
+    }
     if (Ruleset.isV2() && !this._jj2Activation?.prepaid) delete this._jj2OriginMessage;
     if (Ruleset.isV2() && this._jj2Activation) config = { ...config, legacy2: config.legacy2 ?? this._jj2Activation };
     // jujutsu: diálogos customizados de Energia/PA antes da rolagem
@@ -335,7 +340,7 @@ export default class AttackActivity extends ActivityMixin(BaseAttackActivityData
     let legacy2 = process.legacy2;
     if (Ruleset.isV2()) {
       const choices = { ability, ammunition, attackMode, ...(process.legacy2 ?? {}) };
-      for (const key of ["vantagens", "desvantagens", "pa", "bonus", "ability", "ammunition", "attackMode", "scale", "mastery", "danoAdicional"]) {
+      for (const key of ["vantagens", "desvantagens", "pa", "bonus", "ability", "ammunition", "attackMode", "scale", "mastery", "danoAdicional", "reversaoOfensiva"]) {
         if (formData?.has(`legacy2.${key}`)) choices[key] = formData.get(`legacy2.${key}`);
       }
       legacy2 = process.legacy2 = activationChoices(this, choices);

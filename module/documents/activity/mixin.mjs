@@ -10,9 +10,12 @@ import AppliedRules from "../applied-rules.mjs";
 import DependentDocumentMixin from "../mixins/dependent.mjs";
 import PseudoDocumentMixin from "../mixins/pseudo-document.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
-import { activationChoices, hasLegacy2Activation, energyConsumptionPlan, withoutEnergyConsumption } from "../../applications/activity/legacy2-activation.mjs";
+import { addPayerUpdates, commitUsageBatch, mergeLinkedCosts, planCustomResource, trackReverseConsumption,
+  prepareUsageRefund, refundPayer, refundPayerPlan, sameUsageCost, usageReceipt, withResourceLock } from "../../systems/activity-resource-cost.mjs";
+import { activationChoices, activationTemplate, gestureUsage, hasLegacy2Activation, energyConsumptionPlan, energyPayer, withoutEnergyConsumption } from "../../applications/activity/legacy2-activation.mjs";
 import { combatActivityKind, isCombatChatCard, isHubCombatChatEnabled } from "../../applications/actor/jj/combat-chat-card.mjs";
 import { stashLegacy2Activation, finishLegacy2Damage } from "../../applications/actor/jj/native-cards.mjs";
+import { offerDomainEvolution } from "../../applications/actor/jj/domain-evolution-2.mjs";
 import { activityConditionsSnapshot, conditionChatButtons, rollConditionSave } from "../../systems/activity-conditions.mjs";
 
 /**
@@ -225,6 +228,8 @@ export default function ActivityMixin(Base) {
         ui.notifications.error("DND5E.DocumentUseWarn", { localize: true });
         return;
       }
+      const issue = this.item.reversalIssue;
+      if (issue) return void ui.notifications.warn(issue);
       if ( !this.canUse ) {
         ui.notifications.error("DND5E.ACTIVITY.Warning.UsageNotAllowed", { localize: true });
         return;
@@ -262,9 +267,16 @@ export default function ActivityMixin(Base) {
       if ( Hooks.call("dnd5e.preUseActivity", activity, usageConfig, dialogConfig, messageConfig) === false ) return;
       // Custom activities still pass ownership/canUse/pre-use validation and
       // return their awaited result instead of launching a detached hook task.
-      if (typeof activity._useCustom === "function") return activity._useCustom(usageConfig, dialogConfig, messageConfig);
+      if (typeof activity._useCustom === "function") {
+        const result = await activity._useCustom(usageConfig, dialogConfig, messageConfig);
+        if (result && item.actor && messageConfig.create !== false) await offerDomainEvolution(item, activity);
+        return result;
+      }
 
       // Display configuration window if necessary
+      // Temporary activities need not be in the collection. A permanent one
+      // must still be there after the dialog and after waiting for the lock.
+      usageConfig.jjOwnedActivity = !!this.actor?.items?.get?.(this.item.id)?.system?.activities?.get?.(this.id);
       if ( dialogConfig.configure && activity._requiresConfigurationDialog(usageConfig) ) {
         try {
           await dialogConfig.applicationClass.create(activity, usageConfig, dialogConfig.options);
@@ -336,6 +348,7 @@ export default function ActivityMixin(Base) {
        * @returns {boolean}  Explicitly return `false` to prevent any subsequent actions from being triggered.
        */
       if ( Hooks.call("dnd5e.postUseActivity", activity, usageConfig, results) === false ) return results;
+      if (results.message?.id) await offerDomainEvolution(item, activity, results.templates);
 
       // Trigger any primary action provided by this activity
       if ( usageConfig.subsequentActions !== false ) {
@@ -357,75 +370,76 @@ export default function ActivityMixin(Base) {
      * @returns {ActivityUsageUpdates|false}
      */
     async consume(usageConfig, messageConfig) {
-      /**
-       * A hook event that fires before an item's resource consumption is calculated.
-       * @function dnd5e.preActivityConsumption
-       * @memberof hookEvents
-       * @param {Activity} activity                           Activity being activated.
-       * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
-       * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
-       * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
-       */
-      if ( Hooks.call("dnd5e.preActivityConsumption", this, usageConfig, messageConfig) === false ) return false;
+      const payer = energyPayer(this.item?.actor ?? this.actor);
+      return withResourceLock(this, payer, async () => {
+        if (messageConfig.message?.system.deltas) return false;
+        const original = messageConfig.message?.getFlag("jujutsu-system", "usageReceipt");
+        if (original?.payer && original.payer !== payer.uuid) {
+          ui.notifications.warn("O pagador desta técnica mudou. Inicie uma nova ativação.");
+          return false;
+        }
+        /**
+         * A hook event that fires before an item's resource consumption is calculated.
+         * @function dnd5e.preActivityConsumption
+         * @memberof hookEvents
+         * @param {Activity} activity                           Activity being activated.
+         * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
+         * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
+         * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
+         */
+        if ( Hooks.call("dnd5e.preActivityConsumption", this, usageConfig, messageConfig) === false ) return false;
 
-      const updates = await this._prepareUsageUpdates(Ruleset.isV2() ? withoutEnergyConsumption(this, usageConfig) : usageConfig);
-      if ( !updates ) return false;
-      let energyPlan;
-      if (Ruleset.isV2()) {
+        const updates = await this._prepareUsageUpdates(Ruleset.isV2() ? withoutEnergyConsumption(this, usageConfig) : usageConfig);
+        if ( !updates ) return false;
+        let reverseReceipt, energyPlan;
         try {
-          energyPlan = energyConsumptionPlan(this, usageConfig);
-          if (energyPlan.payer === this.actor) Object.assign(updates.actor, energyPlan.updates);
+          energyPlan = Ruleset.isV2() ? energyConsumptionPlan(this, usageConfig) : { payer, updates: {} };
+          if (energyPlan.payer !== payer) throw new Error("O pagador da técnica mudou. Tente novamente.");
+          Object.assign(energyPlan.updates, planCustomResource(energyPlan.payer, this));
+          addPayerUpdates(updates, this.actor, energyPlan);
+          reverseReceipt = trackReverseConsumption(this.actor, updates.actor);
         } catch (error) {
           ui.notifications.warn(error.message);
           return false;
         }
-      }
 
-      /**
-       * A hook event that fires after an item's resource consumption is calculated, but before any updates are
-       * performed.
-       * @function dnd5e.activityConsumption
-       * @memberof hookEvents
-       * @param {Activity} activity                           Activity being activated.
-       * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
-       * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
-       * @param {ActivityUsageUpdates} updates                Updates to apply to the actor and other documents.
-       * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
-       */
-      if ( Hooks.call("dnd5e.activityConsumption", this, usageConfig, messageConfig, updates) === false ) return false;
+        /**
+         * A hook event that fires after an item's resource consumption is calculated, but before any updates are
+         * performed.
+         * @function dnd5e.activityConsumption
+         * @memberof hookEvents
+         * @param {Activity} activity                           Activity being activated.
+         * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
+         * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
+         * @param {ActivityUsageUpdates} updates                Updates to apply to the actor and other documents.
+         * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
+         */
+        if ( Hooks.call("dnd5e.activityConsumption", this, usageConfig, messageConfig, updates) === false ) return false;
 
-      if (energyPlan && energyPlan.payer !== this.actor && Object.keys(energyPlan.updates).length) {
-        const payer = energyPlan.payer;
-        updates.operations ??= [];
-        updates.operations.push(payer.parent ? {
-          action: "update", documentName: "ActorDelta", parent: payer.parent,
-          updates: [{ ...energyPlan.updates, _id: payer.parent.delta.id }], isEnergySystem: true
-        } : {
-          action: "update", documentName: "Actor", updates: [{ ...energyPlan.updates, _id: payer.id }], isEnergySystem: true
-        });
-      }
+        if (usageConfig.jjOwnedActivity && !this.actor.items.get(this.item.id)?.system.activities?.get(this.id)) {
+          ui.notifications.warn("A técnica ou atividade foi removida da ficha.");
+          return false;
+        }
+        if ( usageConfig.cause?.activity ) {
+          foundry.utils.setProperty(messageConfig, "data.system.cause", usageConfig.cause.activity);
+        }
+        const consumed = await this.#applyUsageUpdates(updates, { energyPlan, usageConfig, messageConfig, reverseReceipt });
+        if (consumed === false) return false;
 
-      const consumed = await this.#applyUsageUpdates(updates);
-      if ( !foundry.utils.isEmpty(consumed) ) {
-        foundry.utils.setProperty(messageConfig, "data.system.deltas", consumed);
-      }
-      if ( usageConfig.cause?.activity ) {
-        foundry.utils.setProperty(messageConfig, "data.system.cause", usageConfig.cause.activity);
-      }
+        /**
+         * A hook event that fires after an item's resource consumption is calculated and applied.
+         * @function dnd5e.postActivityConsumption
+         * @memberof hookEvents
+         * @param {Activity} activity                           Activity being activated.
+         * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
+         * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
+         * @param {ActivityUsageUpdates} updates                Applied updates to the actor and other documents.
+         * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
+         */
+        if ( Hooks.call("dnd5e.postActivityConsumption", this, usageConfig, messageConfig, updates) === false ) return false;
 
-      /**
-       * A hook event that fires after an item's resource consumption is calculated and applied.
-       * @function dnd5e.postActivityConsumption
-       * @memberof hookEvents
-       * @param {Activity} activity                           Activity being activated.
-       * @param {ActivityUseConfiguration} usageConfig        Configuration data for the activation.
-       * @param {ActivityMessageConfiguration} messageConfig  Configuration info for the created chat message.
-       * @param {ActivityUsageUpdates} updates                Applied updates to the actor and other documents.
-       * @returns {boolean}  Explicitly return `false` to prevent activity from being activated.
-       */
-      if ( Hooks.call("dnd5e.postActivityConsumption", this, usageConfig, messageConfig, updates) === false ) return false;
-
-      return updates;
+        return updates;
+      });
     }
 
     /* -------------------------------------------- */
@@ -433,34 +447,25 @@ export default function ActivityMixin(Base) {
     /**
      * Refund previously used consumption for an activity.
      * @param {ActorDeltasData} consumed  Data on the consumption that occurred.
+     * @param {object} [reverseReceipt]  Combat turn and PER cost associated with the debit.
+     * @param {ChatMessage5e} [message]   Original chat card to update while the actors are locked.
      */
-    async refund(consumed) {
-      const updates = {
-        activity: {}, actor: {}, create: consumed.deleted ?? [], delete: consumed.created ?? [], item: []
-      };
-      for ( const { keyPath, delta } of consumed.actor ?? [] ) {
-        const value = foundry.utils.getProperty(this.actor, keyPath) - delta;
-        if ( !Number.isNaN(value) ) updates.actor[keyPath] = value;
-      }
-      for ( const [id, changes] of Object.entries(consumed.item ?? {}) ) {
-        const item = this.actor.items.get(id);
-        if ( !item ) continue;
-        const itemUpdate = {};
-        for ( const { keyPath, delta } of changes ) {
-          let currentValue;
-          if ( keyPath.startsWith("system.activities") ) {
-            const [id, ...kp] = keyPath.slice(18).split(".");
-            currentValue = foundry.utils.getProperty(item.system.activities?.get(id) ?? {}, kp.join("."));
-          } else currentValue = foundry.utils.getProperty(item, keyPath);
-          const value = currentValue - delta;
-          if ( !Number.isNaN(value) ) itemUpdate[keyPath] = value;
+    async refund(consumed, reverseReceipt, message) {
+      const receipt = message?.getFlag("jujutsu-system", "usageReceipt");
+      const payer = refundPayer(this.actor, receipt);
+      if (!payer) return false;
+      return withResourceLock(this, payer, async () => {
+        if (message && !message.system.deltas) return false;
+        let energyPlan, updates;
+        try {
+          energyPlan = refundPayerPlan(payer, receipt);
+          updates = prepareUsageRefund(this.actor, consumed, reverseReceipt, energyPlan);
+        } catch (error) {
+          ui.notifications.warn(error.message);
+          return false;
         }
-        if ( !foundry.utils.isEmpty(itemUpdate) ) {
-          itemUpdate._id = id;
-          updates.item.push(itemUpdate);
-        }
-      }
-      await this.#applyUsageUpdates(updates);
+        return this.#applyUsageUpdates(updates, { energyPlan, refund: true, messageConfig: { message } });
+      });
     }
 
     /* -------------------------------------------- */
@@ -470,20 +475,41 @@ export default function ActivityMixin(Base) {
      * @param {ActivityUsageUpdates} updates
      * @returns {ActorDeltasData}  Information on consumption performed to store in message flag.
      */
-    async #applyUsageUpdates(updates) {
+    async #applyUsageUpdates(updates, { energyPlan, usageConfig, messageConfig, reverseReceipt, refund = false }) {
       this._mergeActivityUpdates(updates);
 
       // Ensure no existing items are created again & no non-existent items try to be deleted
       updates.create = updates.create?.filter(i => !this.actor.items.has(i._id));
       updates.delete = updates.delete?.filter(i => this.actor.items.has(i));
 
-      // Create the consumed deltas
-      const consumed = ActorDeltasField.getDeltas(this.actor, updates);
-
-      // Update documents with consumption
-      await this.actor.performBulkUpdate(updates, Ruleset.isV2() ? { isEnergySystem: true } : {});
-
-      return consumed;
+      const consumed = refund ? {} : ActorDeltasField.getDeltas(this.actor, updates);
+      const receipt = !refund && usageReceipt(this.actor, energyPlan, usageConfig, consumed);
+      const { message } = messageConfig;
+      const original = message?.getFlag("jujutsu-system", "usageReceipt");
+      if (!refund && original && !sameUsageCost(original, receipt)) {
+        ui.notifications.warn("O custo ou pagador mudou. Inicie uma nova ativação para confirmar o novo valor.");
+        return false;
+      }
+      const saved = await commitUsageBatch(this.actor, updates, energyPlan, async () => {
+        if (refund) {
+          await message?.update({ "system.deltas": null, "flags.jujutsu-system.-=perReceipt": null });
+        } else if (!foundry.utils.isEmpty(consumed)) {
+          messageConfig.hasConsumption = true;
+          const data = messageConfig.data ??= {};
+          foundry.utils.setProperty(data, "system.deltas", consumed);
+          // Keep the original choices immutable. Only the PER turn changes when paying again.
+          const flag = (name, value) => {
+            const key = "flags.jujutsu-system." + name;
+            if (message) data[key] = value;
+            else foundry.utils.setProperty(data, key, value);
+          };
+          if (receipt && !original) flag("usageReceipt", receipt);
+          if (reverseReceipt) flag("perReceipt", reverseReceipt);
+          await message?.update(data);
+        }
+        if (message && !!message.system.deltas === refund) throw new Error("Não foi possível atualizar o recibo do cartão.");
+      });
+      return saved ? consumed : false;
     }
 
     /* -------------------------------------------- */
@@ -500,7 +526,8 @@ export default function ActivityMixin(Base) {
 
       if ( config.create !== false ) {
         config.create ??= {};
-        config.create.measuredTemplate ??= !!this.target.template.type && this.target.prompt;
+        // Sem molde nativo, a escolha posterior de um gesto ainda pode criar uma área.
+        if ( this.target.template.type ) config.create.measuredTemplate ??= this.target.prompt;
         // TODO: Handle permissions checks in `ActivityUsageDialog`
       }
 
@@ -675,7 +702,7 @@ export default function ActivityMixin(Base) {
           const results = await linkedActivity._prepareUsageUpdates(usageConfig, { returnErrors: true });
           if ( foundry.utils.getType(results) === "Object" ) {
             linkedActivity._mergeActivityUpdates(results);
-            foundry.utils.mergeObject(updates.actor, results.actor);
+            mergeLinkedCosts(this.actor, updates.actor, results.actor);
             updates.delete.push(...results.delete);
             updates.item.push(...results.item);
             updates.rolls.push(...results.rolls);
@@ -773,6 +800,13 @@ export default function ActivityMixin(Base) {
 
     /* -------------------------------------------- */
 
+    /** @override */
+    getUsageData() {
+      const usage = super.getUsageData();
+      const gesture = gestureUsage(this, this._jj2Activation);
+      return gesture ? { ...usage, ...gesture } : usage;
+    }
+
     /**
      * Create the buttons that will be displayed in chat.
      * @param {ActivityMessageConfiguration} message  Configuration info for the created message.
@@ -782,7 +816,7 @@ export default function ActivityMixin(Base) {
     _usageChatButtons(message) {
       const buttons = [];
 
-      if ( this.target?.template?.type ) buttons.push({
+      if ( activationTemplate(this, this._jj2Activation)?.type ) buttons.push({
         action: "placeTemplate",
         icon: "fa-solid fa-bullseye",
         label: { value: "DND5E.TARGET.Action.PlaceTemplate" }
@@ -890,7 +924,8 @@ export default function ActivityMixin(Base) {
      * @protected
      */
     async _finalizeUsage(config, results) {
-      results.templates = config.create?.measuredTemplate ? await this.#placeTemplate() : [];
+      const place = config.create && (config.create.measuredTemplate ?? this.target?.prompt);
+      results.templates = place ? await this.#placeTemplate(config.legacy2) : [];
     }
 
     /* -------------------------------------------- */
@@ -915,6 +950,8 @@ export default function ActivityMixin(Base) {
      * @returns {Promise<DamageRoll[]|void>}
      */
     async rollDamage(config={}, dialog={}, message={}) {
+      const issue = this.item.reversalIssue;
+      if (issue) return void ui.notifications.warn(issue);
       let activationOrigin;
       if (Ruleset.isV2()) {
         activationOrigin = message.data?.system?.origin
@@ -1113,7 +1150,7 @@ export default function ActivityMixin(Base) {
         if ( handler ) await handler.call(activity, event, target, message);
         else if ( action === "consumeResource" ) await this.#consumeResource(event, target, message);
         else if ( action === "refundResource" ) await this.#refundResource(event, target, message);
-        else if ( action === "placeTemplate" ) await this.#placeTemplate();
+        else if ( action === "placeTemplate" ) await activity.#placeTemplate(message.getFlag("jujutsu-system", "activation"));
         else await activity._onChatAction(event, target, message);
       } catch (err) {
         Hooks.onError("Activity#onChatAction", err, { log: "error", notify: "error" });
@@ -1168,6 +1205,7 @@ export default function ActivityMixin(Base) {
      * @param {ChatMessage5e} message  Message associated with the activation.
      */
     async #consumeResource(event, target, message) {
+      if (message.system.deltas) return;
       const messageConfig = { message };
       const usageConfig = this._prepareConsumeResourceUsageConfig(event, message);
       const linkedActivity = this.getLinkedActivity(message.system.cause);
@@ -1175,7 +1213,6 @@ export default function ActivityMixin(Base) {
         activity: linkedActivity.relativeUUID, resources: linkedActivity.consumption.targets.length > 0
       };
       await this.consume(usageConfig, messageConfig);
-      if ( !foundry.utils.isEmpty(messageConfig.data) ) await message.update(messageConfig.data);
     }
 
     /* -------------------------------------------- */
@@ -1188,7 +1225,10 @@ export default function ActivityMixin(Base) {
      */
     _prepareConsumeResourceUsageConfig(event, message) {
       const scaling = message.system.scaling;
-      return { consume: true, event, scaling };
+      const receipt = foundry.utils.deepClone(message.getFlag("jujutsu-system", "usageReceipt"));
+      const legacy2 = receipt?.legacy2 ?? foundry.utils.deepClone(message.getFlag("jujutsu-system", "activation"));
+      return { consume: receipt?.consume ?? true, event, scaling, legacy2,
+        jj2SheetAttack: receipt?.jj2SheetAttack, jjOwnedActivity: receipt?.jjOwnedActivity };
     }
 
     /* -------------------------------------------- */
@@ -1201,8 +1241,7 @@ export default function ActivityMixin(Base) {
      */
     async #refundResource(event, target, message) {
       if ( message.system.deltas ) {
-        await this.refund(message.system.deltas);
-        await message.update({ "system.deltas": null });
+        await this.refund(message.system.deltas, message.getFlag("jujutsu-system", "perReceipt"), message);
       }
     }
 
@@ -1210,12 +1249,15 @@ export default function ActivityMixin(Base) {
 
     /**
      * Handle placing a measured template in the scene.
+     * @param {object} [activation]  Choices for this use or its chat card.
      * @returns {MeasuredTemplateDocument[]}
      */
-    async #placeTemplate() {
+    async #placeTemplate(activation) {
       const templates = [];
       try {
-        const result = await TemplatePlacement.fromActivity(this);
+        const target = activationTemplate(this, activation);
+        if ( !target?.type ) return templates;
+        const result = await TemplatePlacement.fromActivity(this, { target });
         if ( result ) templates.push(...result);
       } catch (err) {
         Hooks.onError("Activity#placeTemplate", err, {

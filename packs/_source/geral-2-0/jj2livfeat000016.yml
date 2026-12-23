@@ -1,0 +1,30 @@
+_id: jj2livfeat000016
+name: Lançamento Brutal
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/impacto-concussivo.webp
+folder: jj2livfold000003
+sort: 400000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: lancamento-brutal
+  activities: {}
+  description:
+    value: <p>Ao usar 2 Pontos de Ação [⬢⬢] e 3 Pontos de Energia amaldiçoada, você desfere um chute contra o queixo da criatura inimiga, lançando-a para o alto, mas sem causar dano.</p><p>No momento que ela for cair no chão, você pode usar uma técnica contra o alvo. Ao atingir, ele sofre o dano normal da técnica com 1 dado adicional e é atirada uma quantidade de metros igual a 3 metros para cada 2 Pontos de Energia Amaldiçoada que a técnica utilizou. Em acerto crítico, ele é empurrado o dobro da distância.</p><p>Se a criatura colidir com um objeto ou estrutura de 1 metro de raio ou maior, ela sofre 1d6 de dano Contundente adicional para cada 3 metros que foi ou seria empurrada.</p>
+    chat: ''
+  requirements: ''
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos: []
+      ordem: 4
+_key: '!items!jj2livfeat000016'

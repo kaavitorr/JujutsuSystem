@@ -1,0 +1,31 @@
+_id: jj2livfeat000022
+name: Aparo Preciso
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/defesa-absoluta.webp
+folder: jj2livfold000004
+sort: 100000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: aparo-preciso
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada</em></p><p>Você aprendeu a utilizar sua ferramenta com maestria para defesa. Até 3 vezes por encontro, quando você for alvo de uma rolagem de acerto, você pode usar 1 Ponto de Ação [⬢] como Reação, para aumentar sua Classe de Resistência em um valor adicional igual metade do seu Atributo de Intelecto contra aquele ataque.</p><p>Você também pode usar essa característica como Reação, para aumentar sua Classe de Resistência em +2, podendo ver o resultado da rolagem antes. Essa forma não possui limite de usos.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+      ordem: 1
+_key: '!items!jj2livfeat000022'

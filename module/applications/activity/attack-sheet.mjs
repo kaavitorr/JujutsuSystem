@@ -67,6 +67,7 @@ export default class AttackSheet extends ActivitySheet {
     context.hasBaseDamage = this.item.system.offersBaseDamage;
     if (context.jj2Acoes && ["spell", "feat"].includes(this.item.type)) {
       context.proficiencyGroups = Object.fromEntries(WEAPON_GROUPS.map(group => [group.key, group.label]));
+      context.proficiencyBlank = this.item.type === "spell" ? "Automático (Feitiço)" : "Sem grupo (+0)";
     }
 
     return context;

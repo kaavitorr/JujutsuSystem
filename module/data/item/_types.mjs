@@ -133,6 +133,7 @@
  * @typedef SpellItemSystemData
  * @property {string} ability                    Override of default spellcasting ability.
  * @property {ActivationData} activation         Casting time & conditions.
+ * @property {string} domainExpansion            Domain stage used when casting this technique in 2.0.
  * @property {DurationData} duration             Duration of the spell effect.
  * @property {number} level                      Base level of the spell.
  * @property {object} materials                  Details on material components required for this spell.

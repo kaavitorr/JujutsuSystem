@@ -1,0 +1,30 @@
+_id: jj2livfeat000015
+name: Surto do Guerrilheiro
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/aceleracao-subita.webp
+folder: jj2livfold000003
+sort: 300000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: surto-do-guerrilheiro
+  activities: {}
+  description:
+    value: <p>Uma vez por turno, quando você anunciar a ativação de uma técnica e você não tiver Pontos de Ação para usar, você pode, receber 2 Pontos de Ação [⬢⬢] adicionais, mas você começa o próximo turno com 2 Pontos de Ação a menos.</p><p>Você só tem 3 usos dessa característica que são recuperados ao fim de um descanso longo.</p>
+    chat: ''
+  requirements: ''
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos: []
+      ordem: 3
+_key: '!items!jj2livfeat000015'

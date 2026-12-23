@@ -1,0 +1,30 @@
+_id: jj2livfeat000017
+name: Troca Letal
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/troca-arriscada.webp
+folder: jj2livfold000003
+sort: 500000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: troca-letal
+  activities: {}
+  description:
+    value: <p>Quando uma criatura realizar uma jogada de ataque ou técnica, você pode escolher ser atingido automaticamente pelo ataque e ela rola só para definir um crítico que não pode ser negado por características se recebido dessa forma.</p><p>Quando isso ocorrer, você pode gastar 1 Ponto de Ação [⬢] e 3 Pontos de Energia Amaldiçoada como Reação para receber resistência 5 contra o tipo de dano do ataque. Se for um ataque ou técnica corpo-a-corpo, você golpeia os membros do alvo em pontos sensíveis, causando seu dano normal e impondo 4 desvantagens na próxima jogada de acerto que ela realizar.</p><p>Em caso de uma técnica a distância, você dispersa parte do ataque e atira essa energia dispersa em uma criatura a sua escolha a até 10 metros de distância. Em caso de acerto, ela sofre metade do dano do ataque, até um máximo igual 3 vezes o seu Atributo de Constituição.</p><p>Você só pode utilizar essa característica uma vez por turno.</p>
+    chat: ''
+  requirements: ''
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos: []
+      ordem: 5
+_key: '!items!jj2livfeat000017'

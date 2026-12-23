@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { activationTemplate } from "../module/applications/activity/legacy2-activation.mjs";
 let alternative = false;
 globalThis.game = { settings: { get: (scope, key) => key === "regraSalvaguarda" ? alternative : "2.0" } };
 globalThis.CONFIG = { DND5E: { abilities: { str: { label: "Força" }, con: { label: "Constituição" }, dex: { label: "Agilidade" } } },
@@ -27,7 +28,7 @@ test("automatic condition resistance falls back to principal and Constitution be
     type: "character",
     system: { abilities: { str: { value: 8, dc: 12 }, con: { value: 3 } } }
   };
-  assert.equal(api.activityConditionsSnapshot(a).dc, 15.5);
+  assert.equal(api.activityConditionsSnapshot(a).dc, 15);
 });
 test("attack requires a recorded hit on that exact token; miss, unknown AC and an unrelated target never unlock conditions", () => {
   const snapshot = api.activityConditionsSnapshot(activity());
@@ -92,7 +93,8 @@ test("native usage snapshots the conditions and offers resistance actions in the
   const message = { data: {} };finalize.call(a, {}, message, { updates: { rolls: [] } });
   assert.equal(message.data.flags["jujutsu-system"].activityConditions.dc, 15);
   const buttonBody = source.match(/_usageChatButtons\(message\) \{([\s\S]*?)\n    \}/)[1];
-  const buttons = new Function("activityConditionsSnapshot", "conditionChatButtons", `return function(message){${buttonBody}}`)(api.activityConditionsSnapshot, api.conditionChatButtons).call(a, message);
+  const buttons = new Function("activityConditionsSnapshot", "conditionChatButtons", "activationTemplate",
+    `return function(message){${buttonBody}}`)(api.activityConditionsSnapshot, api.conditionChatButtons, activationTemplate).call(a, message);
   assert.equal(buttons[0].action, "rollConditionSave");assert.equal(buttons[0].dataset.conditionId, row._id);
 });
 test("native save cards skip the initial saving throw only when there is no damage save", () => {

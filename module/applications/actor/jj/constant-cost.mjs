@@ -7,6 +7,8 @@
  * Custo Constante (value) sobrepõe a Concentração (2 PA).
  */
 
+import { DOMAIN_UPKEEP } from "../../../systems/legacy2-domain.mjs";
+
 const SCOPE = "jujutsu-system";
 const FLAG = "upkeep";   // flag no ATOR: { [activityId]: { itemId, label } }
 
@@ -18,6 +20,11 @@ function _canAct(actor) {
 
 /** Resolve a atividade viva a partir de uma entrada de upkeep. */
 function _activity(actor, info, activityId) {
+  if ( activityId === DOMAIN_UPKEEP.id && info?.itemId === null ) {
+    const domain = actor.getFlag(SCOPE, "dominio2");
+    if ( !domain?.ativo || (domain.atividade !== activityId && !domain.fontes?.some(s => s.atividade === activityId)) ) return null;
+    return { getConstantUpkeep: () => DOMAIN_UPKEEP };
+  }
   return actor.items.get(info?.itemId)?.system?.activities?.get(activityId) ?? null;
 }
 
@@ -77,10 +84,7 @@ export async function deactivateUpkeep(actor, activityId) {
 /* -------------------------------------------- */
 
 /**
- * Ativa o upkeep (Custo Constante / Concentração) de uma atividade. Chamado no
- * `dnd5e.preUseActivity` para cobrir TODOS os caminhos de uso — inclusive os
- * cards customizados (ataque, redução, extras) que vetam o fluxo padrão e
- * impediriam o `postUseActivity` de disparar.
+ * Ativa a manutenção após o uso confirmado, inclusive no fluxo próprio de redução.
  * @param {Activity} activity
  */
 export async function activateUpkeep(activity) {
@@ -91,7 +95,7 @@ export async function activateUpkeep(activity) {
   if ( actor.getFlag(SCOPE, FLAG)?.[activity.id] ) return; // já ativo → não re-anuncia
 
   const label = `${activity.item.name}${activity.name ? " — " + activity.name : ""}`;
-  await actor.update({ [`flags.${SCOPE}.${FLAG}.${activity.id}`]: { itemId: activity.item.id, label } });
+  if (await actor.update({ [`flags.${SCOPE}.${FLAG}.${activity.id}`]: { itemId: activity.item.id, label } }) === false) return;
 
   const detalhe = up.type === "concentration" ? "<b>Concentração</b> 🧠"
     : up.type === "duration" ? "<b>Técnica Ativa</b> (duração)"
@@ -102,13 +106,8 @@ export async function activateUpkeep(activity) {
   });
 }
 
-// preUseActivity usa Hooks.call, que PARA no primeiro listener que retorna false —
-// os listeners seguintes (registrados depois deste, na ordem de import) não rodam.
-// Por isso o card principal (ataque/salvaguarda) e os cards extras (dano/cura/
-// perícia/utilidade), que vetam o fluxo nativo, chamam activateUpkeep() diretamente
-// ANTES do próprio veto — não dá pra depender deste hook aqui rodar depois deles.
-Hooks.on("dnd5e.preUseActivity", (activity) => {
-  if (activity?.type !== "reduction") activateUpkeep(activity);
+Hooks.on("dnd5e.postUseActivity", activity => {
+  if (activity?.type !== "reduction") return activateUpkeep(activity);
 });
 
 // Drena o custo no início do turno do dono; desativa quem não puder pagar.

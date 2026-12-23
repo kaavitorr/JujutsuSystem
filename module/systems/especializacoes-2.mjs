@@ -1,7 +1,10 @@
 import Ruleset from "./ruleset.mjs";
+import { withActorWriteLock } from "./legacy2-actor-write-lock.mjs";
+import { caberNoGrupo, creationCost, creationPayments, creationSpecializationSlots } from "./legacy2-creation-slots.mjs";
 import { peculiaritySpecializationGroups } from "./peculiaridades-effects.mjs";
 import { INHERENT_FEITICO_SLOT } from "./feitico-inerente.mjs";
 import { isVesselName, isVesselVariant, obsoleteVesselGrant } from "./legacy2-origin-grants.mjs";
+import { combatSpecializationTreeMetadata } from "./legacy2-combat-specialization-data.mjs";
 
 /**
  * ── ESPECIALIZAÇÕES 2.0 (Skill Tree) ────────────────────────────────────────
@@ -101,7 +104,7 @@ async function construirGrafo(cache) {
 
   const nos = [];
   for ( const doc of docs ) {
-    const esp = doc.flags?.["jujutsu-system"]?.especializacao;
+    const esp = combatSpecializationTreeMetadata(doc);
     if ( !esp ) continue;
     nos.push({
       nome: esp.chave ?? doc.name,
@@ -170,12 +173,66 @@ export function obterGrafo() {
 
 /* ── Estado adquirido ─────────────────────────────────────────────────────── */
 
-/** Nomes das especializações adquiridas pelo ator. */
-export function adquiridas(actor) {
-  const nomes = actor?.getFlag?.("jujutsu-system", "especializacoes") ?? [];
-  // Fichas de Médico anteriores à separação entre o despertar e a escolha.
-  return nomes.includes("Energia Reversa") && medicoDeCampo(actor)
-    ? nomes.filter(nome => nome !== "Energia Reversa") : nomes;
+const comprasRegistradas = actor => actor?.getFlag?.("jujutsu-system", "especializacoes") ?? [];
+const custosRegistrados = actor => actor?.getFlag?.("jujutsu-system", "custosEspecializacoes") ?? [];
+
+/** Pagamentos de fontes inativas saem do orçamento. Os dependentes continuam pagos. */
+export function comprasPagas(actor) {
+  const nomes = comprasRegistradas(actor);
+  const suspensas = new Set();
+  // Um despertar automático substitui a compra antiga enquanto estiver em vigor.
+  if (nomes.includes("Energia Reversa") && despertarAutomatico(actor)) suspensas.add("Energia Reversa");
+  let voto, caminho;
+  for (const { nome, custo } of custosRegistrados(actor)) {
+    if ((custo === MEDICO.id || custo === BARREIRAS.id)
+      && (caminho ??= caminhoEstrategista(actor)?.id ?? "") !== custo) suspensas.add(nome);
+    if (custo === "voto-vinculativo" && !(voto ??= temVoto(actor))) suspensas.add(nome);
+  }
+  return suspensas.size ? nomes.filter(nome => !suspensas.has(nome)) : nomes;
+}
+
+/** Antes de abrir a árvore, os itens da ficha já contêm os requisitos do compêndio. */
+function grafoDaFicha(actor) {
+  const grafo = new Map();
+  const overrides = globalThis.game?.settings?.get?.("jujutsu-system", "especializacoesReq");
+  for (const item of actor.items ?? []) {
+    const no = item.flags?.["jujutsu-system"]?.especializacao;
+    if (!no) continue;
+    const nome = chaveEspecializacao(item);
+    grafo.set(nome, { ...no, nome, requisitos: overrides?.[nome] ?? no.requisitos });
+  }
+  return grafo;
+}
+
+/** Suspender não apaga o recibo e não transforma a compra em uma escolha disponível. */
+export function adquiridas(actor, concedidasAtuais = concedidas(actor)) {
+  const pagas = comprasPagas(actor);
+  const custos = custosRegistrados(actor);
+  if (!pagas.length || actor.type !== "character" || !custos.length) return pagas;
+  const nomes = comprasRegistradas(actor);
+  const todas = [...new Set([...concedidasAtuais, ...nomes])];
+  const retiradas = nomes.filter(n => !pagas.includes(n) && !concedidasAtuais.includes(n));
+  const grafo = _porNome?.size ? _porNome : grafoDaFicha(actor);
+  if (!todas.includes("Energia Reversa") && nomes.some(n => grafo.get(n)?.categoria === "Energia Reversa")) {
+    todas.push("Energia Reversa");
+    retiradas.push("Energia Reversa");
+  }
+  if (!retiradas.length && !custos.some(c => MARCOS.includes(c.custo))) return pagas;
+  const suspensas = new Set(retiradas);
+  while (true) {
+    if (suspensas.size) {
+      for (const nome of dependentesDe(actor, todas, [...suspensas], grafo)) {
+        if (!concedidasAtuais.includes(nome)) suspensas.add(nome);
+      }
+    }
+    const restantes = todas.filter(n => !suspensas.has(n));
+    // Reavalie dependências quando algo foi suspenso. Um ciclo antigo sem perda de
+    // benefício pode continuar sendo desfeito pelo fluxo de devolução conjunta.
+    const falta = verificarMarcos(actor, restantes, custos, grafo, suspensas.size > 0);
+    if (!falta) break;
+    for (const nome of falta.extras) suspensas.add(nome);
+  }
+  return suspensas.size ? pagas.filter(nome => !suspensas.has(nome)) : pagas;
 }
 
 /** Concessões do Mestre, de origem e despertares gratuitos. */
@@ -183,34 +240,79 @@ export function concedidas(actor) {
   const automaticas = Array.from(actor?.items ?? []).filter(item =>
     item.flags?.["jujutsu-system"]?.especializacaoDeOrigem && !obsoleteVesselGrant(actor, item));
   const nomes = new Set([...concessoesDoMestre(actor), ...automaticas.map(chaveEspecializacao)]);
-  if (!adquiridas(actor).includes("Energia Reversa") && despertarAutomatico(actor)) nomes.add("Energia Reversa");
+  if (despertarAutomatico(actor)) nomes.add("Energia Reversa");
   return [...nomes];
 }
 
 const concessoesDoMestre = actor => actor?.getFlag?.("jujutsu-system", "especializacoesConcedidas") ?? [];
 const chaveEspecializacao = item => item.flags?.["jujutsu-system"]?.especializacao?.chave ?? item.name;
 
-const medicoDeCampo = actor => temCaminho(actor, MEDICO);
+const temVoto = actor => peculiaritySpecializationGroups(actor).some(group => group.id === "voto-vinculativo");
+
+/** O avanço atual do Estrategista prevalece sobre a escolha original do criador. */
+function caminhoEstrategista(actor) {
+  const estilo = documentoEstilo(actor) ?? actor?.itemTypes?.class?.[0];
+  const chave = String(estilo?.system?.identifier || estilo?.name || "").trim().toLowerCase();
+  if (chave !== "estrategista") return null;
+  const caminhos = [MEDICO, BARREIRAS];
+  const idEstilo = estilo.id ?? estilo._id;
+  const avancos = estilo.system?.advancement;
+  let encontrouVinculo = false;
+  for (const item of actor.items ?? []) {
+    if (!["feat", "subclass"].includes(item.type)) continue;
+    const caminho = caminhos.find(c => (item.system?.identifier ?? item.identifier) === c.identificador || item.name === c.nome);
+    if (!caminho) continue;
+    const origem = item.flags?.["jujutsu-system"]?.advancementOrigin ?? item.flags?.JujutsuLegacy?.advancementOrigin;
+    if (!idEstilo || typeof origem !== "string") continue;
+    const [id, avancoId] = origem.split(".");
+    if (id !== idEstilo || !avancoId) continue;
+    encontrouVinculo = true;
+    const avanco = avancos?.get?.(avancoId) ?? avancos?.[avancoId];
+    if (avancos && !avanco) continue;
+    const adicionados = avanco?.value?.added;
+    if (!adicionados) return caminho;
+    // ItemGrant registra o ID diretamente, ItemChoice organiza os IDs por nível.
+    const itemId = item.id ?? item._id;
+    if (itemId && (Object.hasOwn(adicionados, itemId) || Object.values(adicionados).some(nivel =>
+      nivel && typeof nivel === "object" && Object.hasOwn(nivel, itemId)))) return caminho;
+  }
+  const escolhas = Array.from(avancos?.values?.() ?? Object.values(avancos ?? {}));
+  if (encontrouVinculo || escolhas.some(a => a.type === "ItemChoice" && a.classRestriction !== "secondary"
+    && Number(a.configuration?.choices?.[1]?.count) === 1)) return null;
+  // A prévia e as fichas antigas sem o avanço nativo usam o registro do criador.
+  const inicial = actor?.getFlag?.("jujutsu-system", "caminhoEstilo");
+  return inicial?.vinculadoAoAvanco ? null : caminhos.find(c => c.id === inicial?.id) ?? null;
+}
+
+export function medicoDeCampo(actor) {
+  return caminhoEstrategista(actor) === MEDICO;
+}
+
+const estiloRestringido = actor => Ruleset.isRestringido(actor) || !!restricaoDoEstilo(documentoEstilo(actor));
 
 function despertarAutomatico(actor) {
-  if (actor?.type !== "character" || Ruleset.isRestringido(actor) || restricaoDoEstilo(documentoEstilo(actor))) return false;
+  if (actor?.type !== "character" || estiloRestringido(actor)) return false;
+  // O item da ficha é uma cópia para consulta. Uma importação avulsa não autoriza o despertar.
   return Ruleset.nivel(actor) >= 12 || actor.system?.manipulation?.abilities?.energiaReversa?.unlocked === true
     || medicoDeCampo(actor)
-    || peculiaritySpecializationGroups(actor).some(group => group.id === "voto-vinculativo")
-    || Array.from(actor.items ?? []).some(item => item.type === "feat"
-      && item.flags?.["jujutsu-system"]?.especializacao?.categoria === "Energia Reversa"
-      && chaveEspecializacao(item) === "Energia Reversa" && !item.flags?.["jujutsu-system"]?.especializacaoAdquirida
-      && !item.flags?.["jujutsu-system"]?.especializacaoDeOrigem);
+    || temVoto(actor);
 }
 
 export function reversaDespertada(actor) {
   if (actor?.type === "npc") return true;
-  return !Ruleset.isRestringido(actor) && !restricaoDoEstilo(documentoEstilo(actor)) && tem(actor, "Energia Reversa");
+  return !estiloRestringido(actor) && tem(actor, "Energia Reversa");
+}
+
+/** O Narrador libera a raiz gratuitamente, inclusive quando o personagem está sem escolhas. */
+export function podeDespertarReversa(actor) {
+  return !!game.user?.isGM && !!actor?.isOwner && actor.type === "character" && Ruleset.isV2()
+    && !estiloRestringido(actor) && !tem(actor, "Energia Reversa");
 }
 
 /** Todas as especializações que o ator possui (normais + concedidas). */
 export function possuidas(actor) {
-  return [...new Set([...concedidas(actor), ...adquiridas(actor)])];
+  const gratuitas = concedidas(actor);
+  return [...new Set([...gratuitas, ...adquiridas(actor, gratuitas)])];
 }
 
 /** O ator possui a especialização? */
@@ -219,116 +321,261 @@ export function tem(actor, nome) {
 }
 
 // O custo fica vinculado à compra. Conceder uma habilidade depois não muda o que já foi pago.
-async function salvarEscolhas(actor, chave, nomes, custos) {
-  if (actor.update) {
-    await actor.update({ [`flags.jujutsu-system.${chave}`]: nomes, "flags.jujutsu-system.custosEspecializacoes": custos });
-  } else {
-    await actor.setFlag("jujutsu-system", "custosEspecializacoes", custos);
-    await actor.setFlag("jujutsu-system", chave, nomes);
+async function salvarEscolhas(actor, chave, nomes, custos, extras = {}, item = null) {
+  const flags = { custosEspecializacoes: custos, [chave]: nomes, ...extras };
+  // O histórico fica intacto inclusive ao comprar ou devolver outra habilidade durante a suspensão.
+  const ativas = new Set(adquiridas(actor));
+  const anteriores = comprasRegistradas(actor);
+  const suspensas = anteriores.filter(n => !ativas.has(n));
+  if (suspensas.length) {
+    const compras = flags.especializacoes ?? anteriores;
+    const ordem = [...new Set([...anteriores.filter(n => !ativas.has(n) || compras.includes(n)), ...compras])];
+    if (flags.especializacoes) flags.especializacoes = ordem;
+    const pagamentos = new Map([...custosRegistrados(actor), ...custos].map(c => [c.nome, c]));
+    flags.custosEspecializacoes = ordem.map(n => pagamentos.get(n)).filter(Boolean);
   }
+  const patch = Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.jujutsu-system.${key}`, value]));
+  if (item && actor.performBulkUpdate) {
+    // Um único pedido ao Foundry para a concessão e sua cópia na ficha, inclusive para tokens.
+    await actor.performBulkUpdate({ actor: patch, create: [item] }, { createOptions: opcoesDeCriacao(item) });
+  } else if (actor.update) {
+    if (await actor.update(patch) === false) return false;
+  } else {
+    for (const [key, value] of Object.entries(flags)) await actor.setFlag("jujutsu-system", key, value);
+  }
+  return ["especializacoes", "especializacoesConcedidas"].every(key => {
+    if (!flags[key]) return true;
+    const salvo = actor.getFlag("jujutsu-system", key);
+    return Array.isArray(salvo) && salvo.length === flags[key].length && flags[key].every((n, i) => salvo[i] === n);
+  });
 }
 
-export async function aprender(actor, nome) {
-  const lista = adquiridas(actor);
-  if (tem(actor, nome)) return false;
+// Reavalie o saldo após a gravação anterior, inclusive ao confirmar dois diálogos abertos.
+const enfileirar = (actor, tarefa) => withActorWriteLock(actor, "arvore", tarefa);
+
+export async function aprender(actor, nome, custoEscolhido) {
+  if (!_porNome) await obterGrafo();
   const no = _porNome?.get(nome);
   if (!no) return false;
-  const { grupos, custos } = distribuirEscolhas(actor);
-  const slot = slotRestritoPara(actor, no, grupos);
-  if (!game.user?.isGM && (avaliarNo(actor, no).estado !== "disponivel"
-    || (!slot && !escolhasDisponiveis(actor, grupos)))) return false;
-  custos.push({ nome, custo: slot?.id ?? "normal" });
-  await salvarEscolhas(actor, "especializacoes", [...lista, nome], custos);
-  await criarItemEspecializacao(actor, nome);
-  return true;
+  // Fixe o gasto antes de entrar na fila, inclusive para chamadas sem diálogo.
+  const custo = custoEscolhido ?? slotRestritoPara(actor, no)?.id ?? "normal";
+  return enfileirar(actor, () => comprar(actor, nome, custo));
 }
 
-export async function esquecer(actor, nome) {
+async function comprar(actor, nome, custoEscolhido) {
+  if (!_porNome) await obterGrafo();
+  if (actor.isOwner === false || nome === "Energia Reversa" || tem(actor, nome)) return false;
+  const no = _porNome?.get(nome);
+  if (!no) return false;
+  const item = itemPresente(actor, nome) ? null : await prepararItemEspecializacao(actor, no);
+  // Outra sessão pode ter revogado o despertar ou usado a última escolha durante a consulta.
+  if (actor.isOwner === false || tem(actor, nome) || comprasRegistradas(actor).includes(nome)
+    || no !== _porNome?.get(nome)) return false;
   const lista = adquiridas(actor);
-  if (!lista.includes(nome) || impedimentoRemocao(actor, nome)) return false;
-  const custos = distribuirEscolhas(actor).custos.filter(entry => entry.nome !== nome);
-  await salvarEscolhas(actor, "especializacoes", lista.filter(n => n !== nome), custos);
-  if (!tem(actor, nome)) await removerItemEspecializacao(actor, nome);
-  return true;
-}
-
-/** Concede uma especialização sem gastar escolha (concessão do Mestre). */
-export async function conceder(actor, nome) {
-  if ( tem(actor, nome) ) return;
-  const lista = concessoesDoMestre(actor);
-  if ( lista.includes(nome) ) return;
-  await salvarEscolhas(actor, "especializacoesConcedidas", [...lista, nome], distribuirEscolhas(actor).custos);
-  await criarItemEspecializacao(actor, nome);
-}
-
-/** Retira uma concessão do Mestre (e o feat espelhado na ficha). */
-export async function revogarConcessao(actor, nome) {
-  const lista = concessoesDoMestre(actor);
-  if (!lista.includes(nome) || impedimentoRemocao(actor, nome, true)) return false;
-  await salvarEscolhas(actor, "especializacoesConcedidas", lista.filter(n => n !== nome), distribuirEscolhas(actor).custos);
-  if (!tem(actor, nome)) await removerItemEspecializacao(actor, nome);
-  return true;
+  if (habilidadeReversa(no) && !reversaDespertada(actor)) return false;
+  const { grupos, custos } = distribuirEscolhas(actor);
+  // Revalida o saldo após a confirmação. Nunca substitua uma extra esgotada por uma normal.
+  if (custoEscolhido === "forcada") {
+    if (!game.user?.isGM || opcoesDeCompra(actor, no, grupos).length) return false;
+  } else if (!opcoesDeCompra(actor, no, grupos).some(o => o.id === custoEscolhido)) return false;
+  if (!game.user?.isGM && avaliarNo(actor, no).estado !== "disponivel") return false;
+  custos.push({ nome, custo: custoEscolhido === "forcada" ? "normal" : custoEscolhido });
+  return registrarEspecializacao(actor, "especializacoes", lista, nome, custos, item);
 }
 
 /**
- * Cria na ficha o feat do compendium referente à especialização aprendida.
- * O item recebe a flag especializacaoAdquirida (identifica o que a árvore
- * concedeu) e featureSection para agrupar na aba Características.
+ * Revalida a devolução após a confirmação, antes de remover qualquer habilidade da ficha.
+ * @param {Actor} actor
+ * @param {string} nome
+ * @param {string[]} [confirmadas] Conjunto exato exibido no diálogo.
+ * @returns {Promise<boolean>}
  */
-async function criarItemEspecializacao(actor, nome) {
+export function esquecer(actor, nome, confirmadas = [nome]) {
+  return enfileirar(actor, () => devolver(actor, nome, confirmadas));
+}
+
+async function devolver(actor, nome, confirmadas, concessao = false) {
+  if (actor.isOwner === false) return false;
+  if (!_porNome) await obterGrafo();
+  const { nomes, concessoes = [] } = planejarDevolucao(actor, nome, concessao);
+  if (!nomes || nomes.length !== confirmadas.length || nomes.some((n, i) => n !== confirmadas[i])) return false;
+  if (actor.isOwner === false || (concessoes.length && !podeConceder(actor))) return false;
+  const compras = nomes.filter(n => !concessoes.includes(n));
+  const custos = distribuirEscolhas(actor).custos.filter(entry => !compras.includes(entry.nome));
+  const extras = {};
+  if (concessoes.length) {
+    extras.especializacoesConcedidas = concessoesDoMestre(actor).filter(n => !concessoes.includes(n));
+    if (concessoes.some(n => dominioDespertado(actor, n))) {
+      extras.dominiosDespertados = dominiosDespertados(actor).filter(n => !concessoes.includes(n));
+    }
+  }
+  const salvo = compras.length
+    ? await salvarEscolhas(actor, "especializacoes", adquiridas(actor).filter(n => !compras.includes(n)), custos, extras)
+    : await salvarEscolhas(actor, "especializacoesConcedidas", extras.especializacoesConcedidas, custos, extras);
+  if (!salvo) return false;
+  for (const n of nomes) if (!tem(actor, n)) await removerItemEspecializacao(actor, n);
+  return true;
+}
+
+/** Apenas a evolução conquistada por rolagem dispensa o nível na aba Feitiço. */
+const dominiosDespertados = actor => actor?.getFlag?.("jujutsu-system", "dominiosDespertados") ?? [];
+export function dominioDespertado(actor, nome) {
+  return dominiosDespertados(actor).includes(nome) && concessoesDoMestre(actor).includes(nome);
+}
+
+const podeConceder = actor => !!game.user?.isGM && !!actor?.isOwner && Ruleset.isV2();
+
+/** Uma concessão manual nunca pode simular uma evolução por rolagem. */
+export function conceder(actor, nome) {
+  if (!podeConceder(actor)) return Promise.resolve(false);
+  return enfileirar(actor, () => concederUma(actor, nome, () => podeConceder(actor)));
+}
+
+async function concederUma(actor, nome, autorizado, evolucaoDominio) {
+  if (!_porNome) await obterGrafo();
+  const permitido = () => autorizado() && !comprasRegistradas(actor).includes(nome)
+    && (nome === "Energia Reversa" ? podeDespertarReversa(actor) : !tem(actor, nome));
+  if (!permitido()) return false;
   const no = _porNome?.get(nome);
-  if ( !no?.uuid ) return;
-  const existente = actor.items.find(i =>
-    chaveEspecializacao(i) === nome && i.getFlag("jujutsu-system", "especializacaoAdquirida"));
-  if ( existente ) return;
+  const item = itemPresente(actor, nome) ? null : await prepararItemEspecializacao(actor, no);
+  if (!permitido() || no !== _porNome?.get(nome)) return false;
+  const lista = concessoesDoMestre(actor);
+  const extras = evolucaoDominio ? {
+    [evolucaoDominio.flag]: evolucaoDominio.value,
+    dominiosDespertados: [...new Set([...dominiosDespertados(actor), nome])]
+  } : {};
+  return registrarEspecializacao(actor, "especializacoesConcedidas", lista, nome, distribuirEscolhas(actor).custos, item, extras);
+}
+
+/** O jogador só recebe a concessão gratuita para a etapa e os dados definidos pelas regras. */
+export async function rolarEvolucaoDominio(actor, stage, combat) {
+  const { domainAttempt } = await import("./legacy2-domain.mjs");
+  const tentativa = domainAttempt(actor, stage);
+  if (!tentativa || game.combat !== combat || !_porNome?.get(tentativa.target)?.uuid) return;
+  const { target, count, flag, value } = tentativa;
+  const valida = () => game.combat === combat && domainAttempt(actor, stage)?.value === value;
+  const messageMode = game.settings.get("core", "messageMode");
+  // Não bloqueie a edição da árvore enquanto aguarda a rolagem interativa.
+  const roll = await new Roll(`${count}d20`).evaluate({ allowInteractive: messageMode !== "blind" });
+  const faces = roll.dice.flatMap(die => die.results.filter(r => r.active !== false).map(r => r.result));
+  const sucesso = faces.length === count && faces.every(face => face === 20);
+  try {
+    const salvo = await enfileirar(actor, async () => {
+      if (!valida()) return false;
+      if (sucesso) return concederUma(actor, target, valida, tentativa);
+      await actor.setFlag("jujutsu-system", flag, value);
+      return actor.getFlag("jujutsu-system", flag) === value;
+    });
+    return { roll, messageMode, sucesso, salvo };
+  } catch (erro) {
+    // A rolagem ainda deve aparecer no chat se a gravação falhar.
+    return { roll, messageMode, sucesso, salvo: false, erro };
+  }
+}
+
+/** Retira uma concessão do Mestre (e o feat espelhado na ficha). */
+export function revogarConcessao(actor, nome, confirmadas = [nome]) {
+  if (!podeConceder(actor)) return Promise.resolve(false);
+  return enfileirar(actor, () => devolver(actor, nome, confirmadas, true));
+}
+
+const itemDaArvore = item => !!(item.flags?.["jujutsu-system"]?.especializacaoAdquirida
+  || item.getFlag?.("jujutsu-system", "especializacaoAdquirida"));
+const itemPresente = (actor, nome) => actor.items.some(i => chaveEspecializacao(i) === nome
+  && (itemDaArvore(i) || (i.type === "feat" && i.flags?.["jujutsu-system"]?.especializacao)));
+const opcoesDeCriacao = dados => ({ keepId: !!dados._id, jjDespertarReversa: chaveEspecializacao(dados) === "Energia Reversa" });
+
+async function prepararItemEspecializacao(actor, no) {
+  if (!no?.uuid) return null;
   const doc = await fromUuid(no.uuid);
-  if ( !doc ) return;
+  if (!doc) return null;
   const dados = doc.toObject();
-  delete dados._id;
-  foundry.utils.mergeObject(dados, {
-    flags: { "jujutsu-system": {
-      especializacaoAdquirida: true,
-      especializacao: no,
-      featureSection: "jj-combat"
-    }}
-  }, { overwrite: false });
-  // garante as flags mesmo se o doc já as tinha
-  dados.flags["jujutsu-system"] = foundry.utils.mergeObject(
-    dados.flags["jujutsu-system"] ?? {},
-    { especializacaoAdquirida: true, featureSection: "jj-combat" }
-  );
-  await Item.implementation.create(dados, { parent: actor });
+  // A mesma especialização tem o mesmo ID no ator, inclusive em duas sessões simultâneas.
+  if (dados._id && actor.items.get?.(dados._id)) delete dados._id;
+  const flags = (dados.flags ??= {})["jujutsu-system"] ??= {};
+  flags.especializacao ??= no;
+  flags.especializacaoAdquirida = true;
+  flags.featureSection = "jj-combat";
+  return dados;
+}
+
+async function registrarEspecializacao(actor, chave, anteriores, nome, custos, item, extras = {}) {
+  const nova = !itemPresente(actor, nome);
+  // Não grave uma compra se o item desapareceu do compêndio enquanto a árvore estava aberta.
+  if (nova && !item && (_porNome?.get(nome)?.uuid || actor.performBulkUpdate)) return false;
+  const criar = nova ? item : null;
+  const nomes = [...anteriores, nome];
+  const anterioresExtras = Object.fromEntries(Object.keys(extras).map(key =>
+    [key, actor.getFlag("jujutsu-system", key) ?? (key === "dominiosDespertados" ? [] : null)]));
+  const salvo = await salvarEscolhas(actor, chave, nomes, custos, extras, criar);
+  if (!salvo) return false;
+  if (!criar) return true;
+  if (!actor.performBulkUpdate) await Item.implementation.create(criar, { parent: actor, ...opcoesDeCriacao(criar) });
+  if (itemPresente(actor, nome)) return true;
+  // O Foundry pode recusar só a criação do item no lote. Não deixe uma escolha paga sem sua habilidade.
+  await salvarEscolhas(actor, chave, anteriores, custos.filter(c => c.nome !== nome), anterioresExtras);
+  return false;
 }
 
 /** Remove da ficha o feat concedido pela árvore para a especialização. */
 async function removerItemEspecializacao(actor, nome) {
   const itens = actor.items.filter(i =>
-    chaveEspecializacao(i) === nome && i.getFlag("jujutsu-system", "especializacaoAdquirida"));
+    chaveEspecializacao(i) === nome && itemDaArvore(i));
   if ( itens.length ) await actor.deleteEmbeddedDocuments("Item", itens.map(i => i.id));
 }
 
 /**
  * Concilia itens ↔ estado da árvore: cria o feat de especializações
  * adquiridas sem item (ex.: aprendidas antes desta sincronização) e
- * remove itens concedidos cuja escolha foi desfeita. Idempotente.
+ * preserva cópias sem registro para revisão. Somente a devolução explícita
+ * remove compras, pois o registro pode estar desatualizado ou suspenso.
  */
-export async function sincronizarEspecializacoes(actor, grafo) {
+export function sincronizarEspecializacoes(actor, grafo) {
   if (!actor || !grafo?.porNome || actor.isOwner === false) return;
-  const compras = adquiridas(actor);
+  return enfileirar(actor, () => conciliar(actor, grafo));
+}
+
+async function conciliar(actor, grafo) {
+  const compras = comprasRegistradas(actor);
   const registro = actor.getFlag?.("jujutsu-system", "custosEspecializacoes");
-  if (actor.type === "character" && actor.setFlag && compras.length && compras.every(nome => grafo.porNome.has(nome))
-    && (!registro || registro.length !== compras.length)) {
-    await salvarEscolhas(actor, "especializacoes", compras, distribuirEscolhas(actor).custos);
+  if (actor.type === "character" && (actor.update || actor.setFlag)) {
+    const salvo = actor.getFlag("jujutsu-system", "caminhoEstilo");
+    const atual = caminhoEstrategista(actor);
+    const extras = {};
+    if (atual && salvo?.id !== atual.id) {
+      const anterior = [MEDICO, BARREIRAS].find(c => c.id === salvo?.id);
+      const outros = Math.max(0, (salvo?.slotsExtras ?? 0) - (anterior?.quantidade ?? 0));
+      extras.caminhoEstilo = { ...salvo, id: atual.id, label: atual.nome, estilo: "Estrategista",
+        slotsExtras: outros + atual.quantidade, vinculadoAoAvanco: true };
+    }
+    const criacao = actor.getFlag("jujutsu-system", "creation2");
+    const iniciais = pagamentosIniciais(actor, grafo.porNome);
+    if (iniciais && !criacao.specializationPayments) extras.creation2 = { ...criacao, specializationPayments: true };
+    const incompleto = compras.length && compras.every(nome => grafo.porNome.has(nome))
+      && (!registro || compras.some(nome => !registro.some(c => c.nome === nome)));
+    if (incompleto || Object.keys(extras).length) {
+      await salvarEscolhas(actor, "especializacoes", compras, distribuirEscolhas(actor).custos, extras);
+    }
   }
   const lista = possuidas(actor);
-  const concedidos = actor.items.filter(i =>
-    i.getFlag("jujutsu-system", "especializacaoAdquirida") || (actor.isOwner && obsoleteVesselGrant(actor, i)));
-  const faltando = lista.filter(nome =>
-    !actor.items.some(i => chaveEspecializacao(i) === nome));
-  for ( const nome of faltando ) await criarItemEspecializacao(actor, nome);
-  const remover = concedidos.filter(i => !lista.includes(chaveEspecializacao(i)));
-  if ( remover.length ) {
-    await actor.deleteEmbeddedDocuments("Item", remover.map(i => i.id));
+  const vistos = new Set(), remover = [];
+  for (const item of actor.items) {
+    const nome = chaveEspecializacao(item);
+    const obsoleto = obsoleteVesselGrant(actor, item);
+    if (!itemDaArvore(item) && !obsoleto) continue;
+    if ((!lista.includes(nome) && obsoleto)
+      || (nome === "Energia Reversa" && lista.includes(nome) && vistos.has(nome) && itemDaArvore(item))) {
+      remover.push(item.id);
+    }
+    vistos.add(nome);
+  }
+  if (remover.length) await actor.deleteEmbeddedDocuments("Item", remover);
+  for (const nome of lista) {
+    if (itemPresente(actor, nome)) continue;
+    const dados = await prepararItemEspecializacao(actor, grafo.porNome.get(nome));
+    if (dados && tem(actor, nome) && !itemPresente(actor, nome)) {
+      await Item.implementation.create(dados, { parent: actor, ...opcoesDeCriacao(dados) });
+    }
   }
 }
 
@@ -347,7 +594,7 @@ function escolhasOrdinarias(actor) {
   const porNivel = 2 * Math.floor(nivel / 2);
   const surto = (nivel >= 5 ? 2 : 0) + (nivel >= 10 ? 3 : 0) + (nivel >= 15 ? 3 : 0);
   const extra = Number(actor?.system?.legacy2?.especiaisExtra ?? 0);
-  const caminho = Number(actor?.getFlag?.("jujutsu-system", "caminhoEstilo")?.slotsExtras ?? 0);
+  const caminho = slotsDoCaminho(actor);
   return iniciais + porNivel + surto + extra + caminho;
 }
 
@@ -360,7 +607,7 @@ export function escolhasTotais(actor, grupos = escolhasRestritas(actor)) {
 export function escolhasDisponiveis(actor, groups = escolhasRestritas(actor)) {
   const reserved = groups.filter(group => !group.progressao).reduce((sum, group) => sum + group.disponiveis, 0);
   const gratuitos = groups.filter(group => group.progressao).reduce((sum, group) => sum + group.usados, 0);
-  return Math.max(0, escolhasOrdinarias(actor) + extrasDeCaminho(groups) - adquiridas(actor).length + gratuitos - reserved);
+  return Math.max(0, escolhasOrdinarias(actor) + extrasDeCaminho(groups) - comprasPagas(actor).length + gratuitos - reserved);
 }
 
 /* ── Slots restritos de caminho (Mestre de Barreiras / Médico de Campo) ─────
@@ -375,23 +622,40 @@ const BARREIRAS = { id: "mestre-barreiras", identificador: "mestre-de-barreiras"
 const SENTINELA = { id: "forma-dominada", rotulo: "Domínio Simples", quantidade: 1,
   casa: no => no.nome === "Domínio Simples" };
 
-function temCaminho(actor, def) {
-  if (actor?.getFlag?.("jujutsu-system", "caminhoEstilo")?.id === def.id) return true;
-  const alvo = def.nome.toLocaleLowerCase();
-  const idAlvo = def.identificador.toLocaleLowerCase();
-  return Array.from(actor?.items ?? []).some(item =>
-    (item.type === "feat" || item.type === "subclass")
-    && (String(item.system?.identifier ?? item.identifier ?? "").trim().toLocaleLowerCase() === idAlvo
-      || String(item.name ?? "").trim().toLocaleLowerCase() === alvo));
+function slotsDoCaminho(actor) {
+  if (actor?.getFlag?.("jujutsu-system", "creation2")?.completed) return 0;
+  const caminho = actor?.getFlag?.("jujutsu-system", "caminhoEstilo");
+  const anterior = [MEDICO, BARREIRAS].find(c => c.id === caminho?.id);
+  return Math.max(0, Number(caminho?.slotsExtras ?? 0) - (anterior?.quantidade ?? 0));
+}
+
+const origemAtual = actor => actor.itemTypes?.race?.[0] ?? Array.from(actor.items ?? []).find(i => i.type === "race");
+
+/** Só reconstrua o recibo inicial quando a distribuição original inteira for reconhecida. */
+function pagamentosIniciais(actor, grafo) {
+  const inicial = actor.getFlag?.("jujutsu-system", "creation2");
+  if (!inicial?.completed || !inicial.specializations?.length || !grafo?.size) return null;
+  if (inicial.specializationPayments && custosRegistrados(actor).length) return null;
+  const slots = creationSpecializationSlots(documentoEstilo(actor), inicial.caminho, origemAtual(actor));
+  if (inicial.specializations.length !== slots.total) return null;
+  return creationPayments(slots.grupos, inicial.specializations, grafo);
+}
+
+function gruposIniciais(actor, estilo) {
+  if (!actor.getFlag?.("jujutsu-system", "creation2")?.completed) return [];
+  const { grupos } = creationSpecializationSlots(estilo, null, origemAtual(actor));
+  return grupos.filter(g => g.quantidade && creationCost(g) !== "normal")
+    .map(g => ({ ...g, id: creationCost(g), adicionais: g.id === "base" ? 0 : g.quantidade, casa: no => caberNoGrupo(g, no) }));
 }
 
 const PRIMEIRAS_ANTI_DOMINIO = new Set(["Domínio Simples", "Cesta Oca de Vime", "Emoção da Flor Caída"]);
 const INTERVALO_ESCOLHAS = 6;
+const MARCOS = ["progressao-reversa", "progressao-dominio"];
 const habilidadeReversa = no => no.categoria === "Energia Reversa" && no.nome !== "Energia Reversa";
 const habilidadeExpansao = no => no.caminho === "Técnicas de Expansão de Domínio";
 
 export function progressoDeEscolhas(actor, no, aprendidas = possuidas(actor)) {
-  if (!no || actor?.type !== "character" || restricaoDoEstilo(documentoEstilo(actor))) return null;
+  if (!no || actor?.type !== "character" || estiloRestringido(actor)) return null;
   const reversa = no.categoria === "Energia Reversa";
   if (!reversa && !habilidadeExpansao(no)) return null;
   return {
@@ -403,7 +667,7 @@ export function progressoDeEscolhas(actor, no, aprendidas = possuidas(actor)) {
 }
 
 function slotsDeProgressao(actor, aprendidas = possuidas(actor)) {
-  if (actor?.type !== "character" || restricaoDoEstilo(documentoEstilo(actor))) return [];
+  if (actor?.type !== "character" || estiloRestringido(actor)) return [];
   const escolhas = Math.floor(aprendidas.length / INTERVALO_ESCOLHAS);
   const opcoes = [
     { id: "progressao-reversa", rotulo: "Energia Reversa", intervalo: INTERVALO_ESCOLHAS,
@@ -421,19 +685,19 @@ function distribuirEscolhas(actor) {
   const todas = possuidas(actor);
   const registro = actor.getFlag?.("jujutsu-system", "custosEspecializacoes");
   const anteriores = new Map((registro ?? []).map(entry => [entry.nome, entry.custo]));
+  for (const { nome, custo } of pagamentosIniciais(actor, _porNome) ?? []) {
+    if (!anteriores.has(nome) || anteriores.get(nome) === "normal") anteriores.set(nome, custo);
+  }
   const estilo = documentoEstilo(actor);
   const sentinela = estilo?.system?.identifier === "sentinela" || estilo?.name === "Sentinela";
-  const caminhos = [MEDICO, BARREIRAS].filter(def => temCaminho(actor, def));
-  if (sentinela) caminhos.push(SENTINELA);
-  // O criador já inclui estes pontos em slotsExtras. Caminhos adicionados manualmente também os concedem.
-  let incluidos = Number(actor.getFlag?.("jujutsu-system", "caminhoEstilo")?.slotsExtras ?? 0);
-  const definitions = caminhos.map(def => {
-    const cobertos = Math.min(def.quantidade, incluidos);
-    incluidos -= cobertos;
-    return { ...def, adicionais: def.quantidade - cobertos };
-  });
+  const definitions = gruposIniciais(actor, estilo);
+  const caminho = caminhoEstrategista(actor);
+  if (caminho) definitions.push({ ...caminho, adicionais: caminho.quantidade });
+  if (sentinela && !definitions.some(g => g.id === SENTINELA.id)) {
+    definitions.push({ ...SENTINELA, adicionais: Math.max(0, SENTINELA.quantidade - slotsDoCaminho(actor)) });
+  }
   definitions.push(...slotsDeProgressao(actor, todas), ...peculiaritySpecializationGroups(actor));
-  const aprendidas = [...new Set(adquiridas(actor))];
+  const aprendidas = [...new Set(comprasPagas(actor))];
   const grupos = definitions.map(def => ({ ...def, id: def.id ?? def.identificador, usados: 0, disponiveis: def.quantidade }));
   const custos = [];
   const antigas = !registro && actor.type === "character" && !restricaoDoEstilo(estilo);
@@ -456,7 +720,8 @@ function distribuirEscolhas(actor) {
       return g.disponiveis > 0 && g.casa(no) && (!g.intervalo || antes >= (g.usados + 1) * g.intervalo);
     });
     const custo = salvo ?? grupo?.id ?? (legado ? "legado" : "normal");
-    if (custo === "legado") preservadas++;
+    // Uma extra antiga sem grupo ativo continua paga, sem abrir crédito ou consumir uma normal.
+    if (custo === "legado" || (!grupo && /^progressao-(reversa|dominio|anti-dominio)$/.test(custo))) preservadas++;
     custos.push({ nome, custo });
     if (grupo) { grupo.usados++; grupo.disponiveis = Math.max(0, grupo.disponiveis - 1); }
   }
@@ -479,6 +744,22 @@ export function escolhasRestritas(actor) {
 /** Slot restrito livre que pode pagar este nó (ou null). */
 export function slotRestritoPara(actor, no, grupos = escolhasRestritas(actor)) {
   return grupos.find(grupo => grupo.disponiveis > 0 && grupo.casa(no)) ?? null;
+}
+
+/** Somente saldos que podem pagar esta técnica, sem expor extras de outros caminhos. */
+export function opcoesDeCompraReversa(actor, no, grupos = escolhasRestritas(actor)) {
+  if (!no || !habilidadeReversa(no) || !reversaDespertada(actor)) return [];
+  return opcoesDeCompra(actor, no, grupos);
+}
+
+export function opcoesDeCompra(actor, no, grupos = escolhasRestritas(actor)) {
+  const opcoes = grupos.filter(g => g.disponiveis > 0 && g.casa(no)).map(g => ({
+    id: g.id, rotulo: g.progressao ? "extra" : g.id === "medico-campo" ? "de Médico de Campo"
+      : g.id === "voto-vinculativo" ? "de Voto Vinculativo" : `de ${g.rotulo}`, disponiveis: g.disponiveis
+  }));
+  const normais = escolhasDisponiveis(actor, grupos);
+  if (normais) opcoes.push({ id: "normal", rotulo: "normal", disponiveis: normais });
+  return opcoes;
 }
 
 /* ── Motor de requisitos ─────────────────────────────────────────────────── */
@@ -559,21 +840,27 @@ export function bloqueioDeEstilo(estilo, no) {
 
 /**
  * Avalia UM requisito textual contra o ator.
- * @returns {{ok: boolean, texto: string, tipo: string}} tipo: nó|contagem|nivel|atributo|estilo|info
+ * @returns {{ok: boolean, texto: string, tipo: string}} tipo: nó|contagem|nivel|atributo|estilo|contextual|info
  */
-function avaliarRequisito(actor, requisito, nomeNo, aprendidas = possuidas(actor)) {
+function avaliarRequisito(actor, requisito, nomeNo, aprendidas = possuidas(actor), grafo = _porNome) {
   const req = normalizarRequisito(requisito);
 
   // (a) nome de outro nó do grafo (com ou sem >< na fonte original)
-  if ( _porNome?.has(req) ) {
+  if ( grafo?.has(req) ) {
     return { ok: aprendidas.includes(req), texto: req, tipo: "no" };
+  }
+  // Ferramenta Amaldiçoada é uma condição de uso, validada pelo Mestre.
+  // O inventário 2.0 não distingue arma comum de ferramenta amaldiçoada;
+  // permitir escolher a especialização sem presumir que qualquer arma satisfaz o requisito.
+  if ( /^ferramenta amaldiçoada$/i.test(req) ) {
+    return { ok: true, texto: req, tipo: "contextual" };
   }
   const vedado = /^não possuir (.+)$/i.exec(req)?.[1];
   if (vedado?.toLocaleLowerCase() === "feitiço inato") {
     const dispensado = /^abençoados? pelas faíscas negras$/i.test(nomeNo?.trim()) && temVarianteReceptaculo(actor);
     return { ok: dispensado || !possuiFeiticoInato(actor), texto: req, tipo: "exclusao", dispensado };
   }
-  if (vedado && _porNome?.has(vedado)) {
+  if (vedado && grafo?.has(vedado)) {
     return { ok: !aprendidas.includes(vedado), texto: req, tipo: "exclusao" };
   }
 
@@ -583,7 +870,7 @@ function avaliarRequisito(actor, requisito, nomeNo, aprendidas = possuidas(actor
   if ( req.includes(" ou ") ) {
     const partes = req.split(/\s+ou\s+/i).map(p => p.trim());
     if ( partes.length > 1 ) {
-      const res = partes.map(p => avaliarRequisito(actor, p, nomeNo, aprendidas));
+      const res = partes.map(p => avaliarRequisito(actor, p, nomeNo, aprendidas, grafo));
       if ( res.every(r => r.tipo !== "info") ) {
         return { ok: res.some(r => r.ok), texto: req, tipo: "alternativo" };
       }
@@ -596,7 +883,7 @@ function avaliarRequisito(actor, requisito, nomeNo, aprendidas = possuidas(actor
   if ( req.includes(" e ") ) {
     const partes = req.split(/\s+e\s+/).map(p => p.trim());
     if ( partes.length > 1 ) {
-      const res = partes.map(p => avaliarRequisito(actor, p, nomeNo, aprendidas));
+      const res = partes.map(p => avaliarRequisito(actor, p, nomeNo, aprendidas, grafo));
       if ( res.every(r => r.tipo !== "info") ) {
         return { ok: res.every(r => r.ok), texto: req, tipo: "cumulativo" };
       }
@@ -614,10 +901,10 @@ function avaliarRequisito(actor, requisito, nomeNo, aprendidas = possuidas(actor
       return { ok: aprendidas.length >= qtd, texto: req, tipo: "contagem" };
     }
     const norm = (s) => (s ?? "").toLowerCase();
-    const ehCategoria = [...new Set([...(_porNome?.values() ?? [])].map(n => n.categoria))]
+    const ehCategoria = [...new Set([...(grafo?.values() ?? [])].map(n => n.categoria))]
       .some(c => norm(c) === norm(alvo));
     const tem = aprendidas.filter(nome => {
-      const no = _porNome?.get(nome);
+      const no = grafo?.get(nome);
       if ( !no ) return false;
       return ehCategoria ? norm(no.categoria) === norm(alvo)
                          : [no.caminho, ...(no.caminhosAdicionais ?? [])].some(caminho => norm(caminho) === norm(alvo));
@@ -658,7 +945,7 @@ function temVarianteReceptaculo(actor) {
     || Array.from(actor?.items ?? []).some(isVesselVariant);
 }
 
-const origemMaldicao = actor => actor?.itemTypes?.race?.some(item =>
+export const origemMaldicao = actor => actor?.itemTypes?.race?.some(item =>
   item.system?.identifier === "maldicao" || item.name === "Maldição");
 
 export function requisitosEfetivos(actor, no) {
@@ -677,48 +964,123 @@ export function descricaoEfetiva(actor, no) {
   return html;
 }
 
-/** Não conte a própria habilidade ao verificar se ela ainda atende aos requisitos. */
-export function impedimentoRemocao(actor, nome, concessao = false) {
-  const mantida = (concessao ? adquiridas(actor) : concessoesDoMestre(actor)).includes(nome)
+function mantidaAposRemocao(actor, nome, concessao = false) {
+  return (concessao ? adquiridas(actor) : concessoesDoMestre(actor)).includes(nome)
     || (nome === "Energia Reversa" && despertarAutomatico(actor))
     || Array.from(actor.items ?? []).some(i => i.flags?.["jujutsu-system"]?.especializacaoDeOrigem
       && chaveEspecializacao(i) === nome && !obsoleteVesselGrant(actor, i));
-  if (mantida) return null;
+}
+
+// Reavalie alternativas e contagens a cada etapa, sem usar a própria habilidade no requisito.
+function dependentesDe(actor, todas, retiradas, grafo = _porNome) {
+  const dependentes = [];
+  let restantes = todas.filter(n => !retiradas.includes(n));
+  while (restantes.length) {
+    const afetadas = restantes.filter(nome => {
+      const no = grafo.get(nome);
+      if (!no || (nome.toLocaleLowerCase() === "conhecimento da alma" && temVarianteReceptaculo(actor))) return false;
+      if (retiradas.includes("Energia Reversa") && habilidadeReversa(no)) return true;
+      const requisitos = requisitosEfetivos(actor, no);
+      if (!requisitos.length) return false;
+      const antes = todas.filter(n => n !== nome);
+      const depois = restantes.filter(n => n !== nome);
+      return requisitos.some(req =>
+        avaliarRequisito(actor, req, nome, antes, grafo).ok && !avaliarRequisito(actor, req, nome, depois, grafo).ok);
+    });
+    if (!afetadas.length) break;
+    dependentes.push(...afetadas);
+    restantes = restantes.filter(n => !afetadas.includes(n));
+  }
+  return dependentes;
+}
+
+// Para cada marco, só contam habilidades possíveis antes de gastar as extras daquele marco.
+function marcoSemBase(actor, restantes) {
+  return verificarMarcos(actor, restantes, distribuirEscolhas(actor).custos, _porNome);
+}
+
+function verificarMarcos(actor, restantes, custos, grafo, avaliarDependencias = true) {
+  const porGrupo = MARCOS.map(id =>
+    custos.filter(c => c.custo === id && restantes.includes(c.nome)).map(c => c.nome));
+  for (let indice = 0; ; indice++) {
+    const extras = porGrupo.flatMap(nomes => nomes.slice(indice));
+    if (!extras.length) return null;
+    const marco = (indice + 1) * INTERVALO_ESCOLHAS;
+    const dependentes = avaliarDependencias ? dependentesDe(actor, restantes, extras, grafo) : [];
+    if (restantes.length - extras.length - dependentes.length < marco) return { marco, extras, dependentes };
+  }
+}
+
+/**
+ * Valida a remoção individual de uma compra ou concessão.
+ * @param {Actor} actor
+ * @param {string} nome
+ * @param {boolean} [concessao]
+ * @returns {string|null} Motivo do bloqueio, ou null se a remoção for válida.
+ */
+export function impedimentoRemocao(actor, nome, concessao = false) {
+  if (mantidaAposRemocao(actor, nome, concessao)) return null;
+  if (!_porNome) return "Aguarde a atualização da árvore de especializações.";
   const todas = possuidas(actor);
-  const restantes = todas.filter(n => n !== nome);
-  for (const outra of restantes) {
-    const no = _porNome?.get(outra);
-    if (!no || (outra.toLocaleLowerCase() === "conhecimento da alma" && temVarianteReceptaculo(actor))) continue;
-    const antes = todas.filter(n => n !== outra);
-    const depois = restantes.filter(n => n !== outra);
-    if ((nome === "Energia Reversa" && habilidadeReversa(no)) || requisitosEfetivos(actor, no).some(req =>
-      avaliarRequisito(actor, req, outra, antes).ok && !avaliarRequisito(actor, req, outra, depois).ok)) {
-      return `Desfaça primeiro a habilidade ${outra}, que depende de ${nome}.`;
-    }
+  const [outra] = dependentesDe(actor, todas, [nome]);
+  if (outra) return `Desfaça primeiro a habilidade ${outra}, que depende de ${nome}.`;
+  const falta = marcoSemBase(actor, todas.filter(n => n !== nome));
+  if (!falta) return null;
+  const primeira = falta.dependentes.at(-1) ?? falta.extras.at(-1);
+  return `Desfaça primeiro ${primeira}. A escolha extra exige ${falta.marco} especializações independentes dela.`;
+}
+
+/**
+ * Somente fichas já travadas podem devolver em conjunto as compras que formam o ciclo.
+ * @param {Actor} actor
+ * @param {string} nome
+ * @param {boolean} [concessao]
+ * @returns {{nomes: string[], concessoes?: string[]}|{motivo: string}}
+ */
+export function planejarDevolucao(actor, nome, concessao = false) {
+  const compras = adquiridas(actor);
+  const concedidas = concessoesDoMestre(actor);
+  if (!(concessao ? concedidas : compras).includes(nome)) return { motivo: "Habilidade não adquirida." };
+  const requerMestre = { motivo: "Peça ao Narrador para desfazer as escolhas vinculadas à concessão." };
+  if (concessao && !podeConceder(actor)) return requerMestre;
+  const motivo = impedimentoRemocao(actor, nome, concessao);
+  if (!motivo) return concessao ? { nomes: [nome], concessoes: [nome] } : { nomes: [nome] };
+  if (!_porNome) return { motivo };
+  const todas = possuidas(actor);
+  const falta = marcoSemBase(actor, todas);
+  if (!falta || ![...falta.extras, ...falta.dependentes].includes(nome)) return { motivo };
+  const nomes = [...falta.extras, ...falta.dependentes];
+  const concessoes = nomes.filter(n => concedidas.includes(n));
+  if (nomes.some(n => (!compras.includes(n) && !concessoes.includes(n))
+    || mantidaAposRemocao(actor, n, concessoes.includes(n)) || !impedimentoRemocao(actor, n, concessoes.includes(n)))) {
+    return { motivo };
   }
-  // Uma escolha extra não pode completar o próprio grupo de seis.
-  const { custos, grupos } = distribuirEscolhas(actor);
-  const extras = custos.filter(entry => entry.nome !== nome && grupos.some(g => g.intervalo && g.id === entry.custo));
-  for (let marco = INTERVALO_ESCOLHAS; marco <= todas.length; marco += INTERVALO_ESCOLHAS) {
-    const excedentes = grupos.filter(g => g.intervalo).flatMap(g =>
-      extras.filter(entry => entry.custo === g.id).slice(marco / INTERVALO_ESCOLHAS - 1));
-    if (excedentes.length && restantes.length - excedentes.length < marco) {
-      return `Desfaça primeiro uma escolha extra liberada com ${marco} especializações, como ${excedentes.at(-1).nome}.`;
-    }
-  }
-  return null;
+  if (concessoes.length && !podeConceder(actor)) return requerMestre;
+  return concessoes.length ? { nomes, concessoes } : { nomes };
 }
 
 /** Evaluate a single requirement with its node identity, even after learning it. */
 export function avaliarRequisitoDaArvore(actor, no, texto, aprendidas = possuidas(actor)) {
   const indice = no.requisitos?.indexOf(texto) ?? -1;
   const result = avaliarRequisito(actor, indice >= 0 ? requisitosEfetivos(actor, no)[indice] : texto, no.nome, aprendidas);
+  if (!result.ok && result.tipo === "nivel" && dominioDespertado(actor, no.nome)) {
+    return { ok: true, despertado: true };
+  }
+  if (result.tipo === "contextual") return { ok: false, informativo: true };
   return { ok: result.ok, informativo: result.tipo === "info", dispensado: result.dispensado };
 }
 
 /** Estado de um nó para o ator: adquirido | disponível | bloqueado. */
 export function avaliarNo(actor, no, aprendidas = possuidas(actor)) {
   if (aprendidas.includes(no.nome)) return { estado: "adquirido", pendencias: [], informativos: [] };
+  if (comprasRegistradas(actor).includes(no.nome)) {
+    const custo = custosRegistrados(actor).find(c => c.nome === no.nome)?.custo;
+    const origem = custo === MEDICO.id ? MEDICO.nome : custo === BARREIRAS.id ? BARREIRAS.nome
+      : custo === "voto-vinculativo" ? "Voto Vinculativo" : null;
+    return { estado: "bloqueado", suspensa: true, informativos: [],
+      pendencias: [{ texto: origem ? `Escolha suspensa. Reative ${origem} para recuperar esta habilidade.`
+        : "Escolha suspensa até recuperar os requisitos da habilidade ou da escolha extra. O pagamento foi preservado." }] };
+  }
 
   const pendencias = [];
   const informativos = [];
@@ -727,7 +1089,7 @@ export function avaliarNo(actor, no, aprendidas = possuidas(actor)) {
   if (habilidadeReversa(no) && !no.requisitos?.includes("Energia Reversa") && !aprendidas.includes("Energia Reversa")) {
     pendencias.push({ texto: "Despertar a Energia Reversa" });
   }
-  if (no.nome === "Energia Reversa") pendencias.push({ texto: "Despertar concedido pelo Mestre ou no nível 12" });
+  if (no.nome === "Energia Reversa") pendencias.push({ texto: "Despertar pelo Narrador, por um benefício ou no nível 12." });
   const maldicao = origemMaldicao(actor);
   if (maldicao && ["Reversão Ofensiva", "Reversão de Feitiço"].includes(no.nome)) {
     pendencias.push({ texto: "A origem Maldição não pode aprender esta especialização." });

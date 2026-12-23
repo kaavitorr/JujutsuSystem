@@ -1,9 +1,10 @@
 import ApplicationV2Mixin from "../../api/application-v2-mixin.mjs";
 import {
-  obterGrafo, invalidarGrafo, adquiridas, concedidas, possuidas, aprender, esquecer,
-  conceder, revogarConcessao, sincronizarEspecializacoes,
+  obterGrafo, invalidarGrafo, adquiridas, concedidas, comprasPagas, possuidas, aprender, esquecer,
+  conceder, revogarConcessao, sincronizarEspecializacoes, podeDespertarReversa, opcoesDeCompraReversa, opcoesDeCompra,
   avaliarNo, escolhasTotais, escolhasDisponiveis, escolhasRestritas, slotRestritoPara, ORDEM_CATEGORIAS, CORES_CATEGORIA,
-  documentoEstilo, avaliarRequisitoDaArvore, progressoDeEscolhas, requisitosEfetivos, descricaoEfetiva, impedimentoRemocao
+  documentoEstilo, avaliarRequisitoDaArvore, progressoDeEscolhas, requisitosEfetivos, descricaoEfetiva,
+  planejarDevolucao
 } from "../../../systems/especializacoes-2.mjs";
 import { watchMangaTheme } from "./character-sheet-appearance.mjs";
 import { ICONES_CATEGORIA, origensRequisito, contagensRequisito, construirMapaCategoria } from "./skill-tree-map-2.mjs";
@@ -18,6 +19,7 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
       selecionar: SkillTreeApp.#onSelecionar, categoria: SkillTreeApp.#onCategoria,
       aprender: SkillTreeApp.#onAprender, esquecer: SkillTreeApp.#onEsquecer,
       conceder: SkillTreeApp.#onConceder, revogar: SkillTreeApp.#onRevogar,
+      despertarReversa: SkillTreeApp.#onDespertarReversa,
       fechar: SkillTreeApp.#onFechar, adm: SkillTreeApp.#onToggleAdm,
       ampliar: SkillTreeApp.#onAmpliar, reduzir: SkillTreeApp.#onReduzir,
       ajustar: SkillTreeApp.#onAjustar, centralizar: SkillTreeApp.#onCentralizar,
@@ -54,6 +56,11 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
   #listeners = [];
 
+  #atualizacaoAtor;
+  #atualizacoesBeneficios = [];
+
+  #despertando = false;
+
   #stopMangaTheme = null;
 
   constructor(actor, options = {}) { super(options); this.#actor = actor; }
@@ -64,10 +71,11 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    const abrindo = !this.#grafo;
     this.#grafo = await obterGrafo();
     const actor = this.#actor;
-    await sincronizarEspecializacoes(actor, this.#grafo);
-    const aprendidas = adquiridas(actor);
+    // Corrija fichas antigas na abertura. Navegar não deve recriar um item ainda em trânsito.
+    if (abrindo && !options?.atualizacaoRemota) await sincronizarEspecializacoes(actor, this.#grafo);
     const concedidasLista = concedidas(actor);
     const possuidasLista = possuidas(actor);
     this.#categoria ??= this.#grafo.categorias[0]?.nome ?? ORDEM_CATEGORIAS[0];
@@ -88,10 +96,12 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
       const concedida = concedidasLista.includes(no.nome);
       const contagem = requisitosEfetivos(actor, no).flatMap(r => contagensRequisito(r, possuidasLista, this.#grafo.porNome))[0];
       const concessaoDoMestre = actor.getFlag("jujutsu-system", "especializacoesConcedidas")?.includes(no.nome);
-      return { ...no, ...av, estadoLabel: concedida ? "Concedida" : labels[av.estado], concedida, concessaoDoMestre,
+      const despertada = no.nome === "Energia Reversa" && av.estado === "adquirido";
+      return { ...no, ...av, estadoLabel: av.suspensa ? "Suspensa" : despertada ? "Despertada" : concedida ? "Concedida" : labels[av.estado],
+        concedida, concessaoDoMestre,
         selecionado: no.nome === this.#selecionado,
         exigido: exigidos.has(no.nome), contagem,
-        livre: !(no.requisitos?.length),
+        livre: !(no.requisitos?.length) && no.nome !== "Energia Reversa",
         dica: av.estado === "adquirido" ? (concedida ? "Concedida sem gastar escolha" : "Habilidade aprendida")
           : [...av.pendencias.map(p => p.texto), ...av.informativos].join("; ") || "Disponível" };
     });
@@ -114,12 +124,17 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     context.quantidadeCaminhos = categoria.caminhos.length;
     context.escolhasRestritas = escolhasRestritas(actor);
     context.escolhas = { totais: escolhasTotais(actor, context.escolhasRestritas),
-      disponiveis: escolhasDisponiveis(actor, context.escolhasRestritas), usadas: aprendidas.length,
+      disponiveis: escolhasDisponiveis(actor, context.escolhasRestritas), usadas: comprasPagas(actor).length,
       concedidas: concedidasLista.length };
     context.progresso = progressoDeEscolhas(actor, selecionado, possuidasLista);
     context.escolhaRestrita = selecionado && slotRestritoPara(actor, selecionado, context.escolhasRestritas);
     context.temEscolhas = context.escolhas.disponiveis > 0 || !!context.escolhaRestrita;
+    context.custoCompra = context.escolhaRestrita?.id ?? (context.temEscolhas ? "normal" : "forcada");
     context.selecionado = porNome.get(this.#selecionado) ?? null;
+    context.podeDespertar = context.progresso?.requerDespertar && podeDespertarReversa(actor);
+    if (context.selecionado?.estado === "disponivel") {
+      context.comprasReversa = opcoesDeCompraReversa(actor, selecionado, context.escolhasRestritas);
+    }
     context.requisitos = requisitosEfetivos(actor, selecionado).map(texto => {
       // Use the actual rules engine even for an already acquired skill.
       const origens = origensRequisito(texto, this.#grafo.porNome);
@@ -127,8 +142,12 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
         contagens: contagensRequisito(texto, possuidasLista, this.#grafo.porNome),
         links: origens.map(nome => ({ nome, categoria: this.#grafo.porNome.get(nome)?.categoria })) };
     });
-    if (selecionado?.nome === "Energia Reversa" && context.progresso?.requerDespertar) {
-      context.requisitos.push({ texto: "Despertar pelo Mestre, por um benefício ou no nível 12.", ok: false });
+    if (selecionado?.nome === "Energia Reversa" && context.progresso) {
+      context.requisitos.push({ texto: "Despertar pelo Narrador, por um benefício ou no nível 12.",
+        ok: !context.progresso.requerDespertar });
+    }
+    for (const { texto } of context.selecionado?.pendencias ?? []) {
+      if (texto && !context.requisitos.some(r => r.texto === texto)) context.requisitos.push({ texto, ok: false });
     }
     const html = descricaoEfetiva(actor, selecionado);
     context.selecionadoHtml = html ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(html, {
@@ -170,6 +189,31 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     const app = this.element;
     if ( !app || this.#montado ) return;
     this.#montado = true;
+    const atualizar = () => this.render({ atualizacaoRemota: true });
+    this.#atualizacaoAtor = Hooks.on("updateActor", (actor, changes, _options, userId) => {
+      if (actor !== this.#actor) return;
+      const flags = changes.flags?.["jujutsu-system"];
+      if (changes.system?.details?.level != null || changes["system.details.level"] != null
+        || flags?.caminhoEstilo !== undefined || changes["flags.jujutsu-system.caminhoEstilo"] !== undefined) return atualizar();
+      if (userId === game.user.id) return;
+      if (flags?.especializacoesConcedidas || flags?.especializacoes
+        || changes["flags.jujutsu-system.especializacoesConcedidas"] || changes["flags.jujutsu-system.especializacoes"]) {
+        return atualizar();
+      }
+    });
+    // A desativação do Voto altera um efeito do item, sem editar as flags do ator.
+    for (const acao of ["create", "update", "delete"]) for (const tipo of ["Item", "ActiveEffect"]) {
+      const evento = acao + tipo;
+      const id = Hooks.on(evento, doc => {
+        const item = tipo === "Item" ? doc : doc.parent;
+        if (item?.parent !== this.#actor) return;
+        const flags = item.flags?.["jujutsu-system"];
+        if (flags?.peculiaridade === "voto-vinculativo" || flags?.featureSection === "jj-peculiarities"
+          || ["medico-de-campo", "mestre-de-barreiras"].includes(item.system?.identifier)
+          || ["class", "race"].includes(item.type)) return atualizar();
+      });
+      if (id != null) this.#atualizacoesBeneficios.push([evento, id]);
+    }
     let drag = null;
     const wheel = event => {
       const viewport = event.target.closest(".jj2m-viewport");
@@ -447,8 +491,8 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
   }
 
   static async #onAprender(event, target) {
-    const nome = target.closest("[data-nome]")?.dataset.nome;
-    if ( !nome || !this.#actor.isOwner ) return;
+    const { nome, custo: custoEscolhido } = target.closest("[data-nome]")?.dataset ?? {};
+    if ( !nome || nome === "Energia Reversa" || !this.#actor.isOwner ) return;
     const no = this.#grafo?.porNome?.get(nome);
     if ( !no ) return;
     const av = avaliarNo(this.#actor, no);
@@ -468,6 +512,12 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     const grupos = escolhasRestritas(this.#actor);
     const slotRestrito = slotRestritoPara(this.#actor, no, grupos);
     const normal = escolhasDisponiveis(this.#actor, grupos) > 0;
+    const pagamento = custoEscolhido ?? slotRestrito?.id ?? (normal ? "normal" : "forcada");
+    const opcao = opcoesDeCompra(this.#actor, no, grupos).find(o => o.id === pagamento);
+    if (!opcao && (pagamento !== "forcada" || normal || slotRestrito)) {
+      ui.notifications.warn("O saldo mudou. Confira as escolhas disponíveis antes de confirmar.");
+      return this.render({ force: true });
+    }
     if ( !normal && !slotRestrito && !ehGM ) {
       ui.notifications.warn("Você não tem escolhas de especialização disponíveis!");
       return;
@@ -477,15 +527,17 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
         ...av.pendencias.map(p => p.texto), ...av.informativos
       ].map(t => foundry.utils.escapeHTML(t)).join("; ")}</p>`
       : "";
-    const custo = slotRestrito ? `Usa 1 escolha de ${foundry.utils.escapeHTML(slotRestrito.rotulo)}.`
-      : normal ? "Usa 1 escolha normal." : "Sem escolhas disponíveis.";
+    const custo = opcao ? `Usa 1 escolha ${foundry.utils.escapeHTML(opcao.rotulo)}.` : "Sem escolhas disponíveis.";
     const requisitos = requisitosEfetivos(this.#actor, no);
     const ok = await this.#confirmarManga("Aprender Especialização",
       `<p class="jj2t-md-titulo">Aprender <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>${pendentes
       }<p class="jj2t-md-sub">${requisitos.length ? `Requisitos: ${requisitos.map(t => foundry.utils.escapeHTML(t)).join(", ")}` : "Sem requisitos."}</p>
       <p class="jj2t-md-sub">${custo}</p>`);
     if ( !ok ) return;
-    if (!await aprender(this.#actor, nome)) return this.render({ force: true });
+    if (!await aprender(this.#actor, nome, pagamento)) {
+      ui.notifications.warn("Confira o saldo e os requisitos da habilidade. Nenhuma escolha foi gasta.");
+      return this.render({ force: true });
+    }
     ui.notifications.info(`Especialização aprendida: ${nome}`);
     this.#selecionado = nome;
     await this.render({ force: true });
@@ -497,18 +549,37 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
     await this.#confirmarEsquecer(nome);
   }
 
+  static async #onDespertarReversa() {
+    const actor = this.#actor;
+    if (this.#despertando || this.#categoria !== "Energia Reversa" || !podeDespertarReversa(actor)) return;
+    this.#despertando = true;
+    try {
+      const ok = await this.#confirmarManga("Despertar Energia Reversa",
+        `<p class="jj2t-md-titulo">Despertar a Energia Reversa de <strong>${foundry.utils.escapeHTML(actor.name)}</strong>?</p>`
+        + '<p class="jj2t-md-sub">O despertar é gratuito. O jogador poderá usar escolhas normais e extras nas habilidades deste caminho.</p>');
+      if (!ok) return;
+      if (await conceder(actor, "Energia Reversa")) {
+        ui.notifications.info(`${foundry.utils.escapeHTML(actor.name)} despertou a Energia Reversa.`);
+      } else if (podeDespertarReversa(actor)) ui.notifications.warn("Não foi possível registrar o despertar. Confira o compêndio Geral 2.0 e a permissão da ficha.");
+      await this.render({ force: true });
+    } finally {
+      this.#despertando = false;
+    }
+  }
+
   /** Concessão do Mestre: desbloqueia a habilidade sem gastar escolha. */
   static async #onConceder(event, target) {
     const nome = target.closest("[data-nome]")?.dataset.nome;
     if ( !nome || !game.user.isGM ) return;
+    if (nome === "Energia Reversa") return SkillTreeApp.#onDespertarReversa.call(this);
     const no = this.#grafo?.porNome?.get(nome);
     if ( !no ) return;
     const ok = await this.#confirmarManga("Conceder Especialização",
       `<p class="jj2t-md-titulo">Conceder <strong>${foundry.utils.escapeHTML(nome)}</strong> para ${foundry.utils.escapeHTML(this.#actor.name)}?</p>`
       + '<p class="jj2t-md-sub">A habilidade é desbloqueada no lugar do jogador e NÃO consome ponto de especialização.</p>');
     if ( !ok ) return;
-    await conceder(this.#actor, nome);
-    ui.notifications.info(`Especialização concedida: ${nome}`);
+    if (await conceder(this.#actor, nome)) ui.notifications.info(`Especialização concedida: ${nome}`);
+    else ui.notifications.warn("Não foi possível registrar a concessão. Confira a ficha e o compêndio Geral 2.0.");
     this.#selecionado = nome;
     await this.render({ force: true });
   }
@@ -517,8 +588,10 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
   static async #onRevogar(event, target) {
     const nome = target.closest("[data-nome]")?.dataset.nome;
     if ( !nome || !game.user.isGM ) return;
-    const motivo = impedimentoRemocao(this.#actor, nome, true);
+    await obterGrafo();
+    const { motivo, nomes, concessoes } = planejarDevolucao(this.#actor, nome, true);
     if (motivo) return ui.notifications.warn(motivo);
+    if (nomes.length > 1) return this.#confirmarVinculadas(nome, nomes, concessoes, true);
     const ok = await this.#confirmarManga("Revogar Concessão",
       `<p class="jj2t-md-titulo">Revogar a concessão de <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>`
       + '<p class="jj2t-md-sub">A habilidade sai da ficha. Escolhas regulares não são afetadas.</p>');
@@ -535,15 +608,36 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
    */
   async #confirmarEsquecer(nome) {
     if (!this.#actor.isOwner || !adquiridas(this.#actor).includes(nome)) return;
-    const motivo = impedimentoRemocao(this.#actor, nome);
+    await obterGrafo();
+    const { motivo, nomes, concessoes } = planejarDevolucao(this.#actor, nome);
     if (motivo) return ui.notifications.warn(motivo);
-    const ok = await this.#confirmarManga("Desfazer Escolha",
-      `<p class="jj2t-md-titulo">Desfazer a escolha de <strong>${foundry.utils.escapeHTML(nome)}</strong>?</p>`
-      + "<p class=\"jj2t-md-sub\">O saldo será recalculado conforme a origem da escolha e as habilidades restantes.</p>");
+    if (concessoes?.length) return this.#confirmarVinculadas(nome, nomes, concessoes, false);
+    const conjunto = nomes.length > 1;
+    const lista = nomes.map(n => foundry.utils.escapeHTML(n)).join(", ");
+    const pergunta = conjunto ? "Desfazer juntas as escolhas de" : "Desfazer a escolha de";
+    const aviso = conjunto
+      ? "Essas habilidades dependem da mesma escolha extra e só podem ser removidas juntas."
+      : "O saldo será recalculado conforme a origem da escolha e as habilidades restantes.";
+    const ok = await this.#confirmarManga(conjunto ? "Desfazer Escolhas Vinculadas" : "Desfazer Escolha",
+      `<p class="jj2t-md-titulo">${pergunta} <strong>${lista}</strong>?</p><p class="jj2t-md-sub">${aviso}</p>`);
     if ( !ok ) return;
-    if (!await esquecer(this.#actor, nome)) return this.render({ force: true });
-    ui.notifications.info(`Escolha desfeita: ${nome}`);
-    if ( this.#selecionado === nome ) this.#selecionado = null;
+    if (!await esquecer(this.#actor, nome, nomes)) return this.render({ force: true });
+    ui.notifications.info(`${conjunto ? "Escolhas desfeitas" : "Escolha desfeita"}: ${lista}`);
+    if (nomes.includes(this.#selecionado)) this.#selecionado = null;
+    await this.render({ force: true });
+  }
+
+  async #confirmarVinculadas(nome, nomes, concessoes, revogar) {
+    const listar = lista => lista.map(n => foundry.utils.escapeHTML(n)).join(", ");
+    const compras = nomes.filter(n => !concessoes.includes(n));
+    const ok = await this.#confirmarManga("Desfazer Escolhas Vinculadas",
+      `<p class="jj2t-md-titulo">Revogar a concessão de <strong>${listar(concessoes)}</strong>
+      e devolver a compra de <strong>${listar(compras)}</strong>?</p>
+      <p class="jj2t-md-sub">As habilidades dependem uma da outra. A ficha perderá ambas e o saldo será recalculado.</p>`);
+    if (!ok || !game.user.isGM) return;
+    const salvo = await (revogar ? revogarConcessao : esquecer)(this.#actor, nome, nomes);
+    if (salvo && nomes.includes(this.#selecionado)) this.#selecionado = null;
+    if (!salvo) ui.notifications.warn("A ficha mudou. Confira as escolhas antes de tentar novamente.");
     await this.render({ force: true });
   }
 
@@ -581,19 +675,26 @@ export default class SkillTreeApp extends ApplicationV2Mixin(foundry.application
 
   /* ── Lifecycle ─────────────────────────────────────────────────────────── */
 
-  async close(options = {}) {
+  #limparInteracoes() {
+    if (this.#atualizacaoAtor != null) Hooks.off("updateActor", this.#atualizacaoAtor);
+    this.#atualizacaoAtor = undefined;
+    for (const [evento, id] of this.#atualizacoesBeneficios) Hooks.off(evento, id);
+    this.#atualizacoesBeneficios = [];
     for ( const [alvo, ev, fn] of this.#listeners ) alvo.removeEventListener(ev, fn);
     this.#listeners = [];
     this.#montado = false;
+  }
+
+  async close(options = {}) {
+    this.#limparInteracoes();
     return super.close(options);
   }
 
   _onClose(options) {
+    this.#grafo = null;
     this.#stopMangaTheme?.();
     this.#stopMangaTheme = null;
-    for ( const [alvo, ev, fn] of this.#listeners ) alvo.removeEventListener(ev, fn);
-    this.#listeners = [];
-    this.#montado = false;
+    this.#limparInteracoes();
     super._onClose(options);
   }
 }

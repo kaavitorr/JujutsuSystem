@@ -1,6 +1,5 @@
 import RollConfigurationDialog from "../applications/dice/roll-configuration-dialog.mjs";
 import BasicDie from "./basic-die.mjs";
-import { combatBreakdown } from "./combat-breakdown.mjs";
 
 const { DiceTerm, NumericTerm, PoolTerm, RollTerm } = foundry.dice.terms;
 
@@ -301,10 +300,13 @@ export default class BasicRoll extends Roll {
   /* -------------------------------------------- */
 
   async _prepareChatRenderContext(options) {
-    const context = options.combatCard ? {
+    // Foundry also renders a provisional result before the compact chat card replaces it.
+    const compact = options.combatCard || options.message?.system?.constructor?.ROLL_TEMPLATE?.endsWith("/roll-compact.hbs");
+    const context = compact ? {
       label: options.combatLabel,
-      total: options.isPrivate ? "?" : this.total,
-      components: options.isPrivate ? [] : [combatBreakdown(this)]
+      total: options.isPrivate ? "?" : options.combatCard ? this.total : Math.round(this.total * 100) / 100,
+      rollIndex: options.rollIndex,
+      deferDetails: Number.isInteger(options.rollIndex)
     } : await super._prepareChatRenderContext(options);
     context.classes = "";
     context.icons = [];

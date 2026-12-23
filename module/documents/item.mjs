@@ -15,6 +15,8 @@ import ActivitiesTemplate from "../data/item/templates/activities.mjs";
 import PhysicalItemTemplate from "../data/item/templates/physical-item.mjs";
 import PropertyField from "../data/shared/property-field.mjs";
 import { consumirPAItem } from "../systems/acoes-combate.mjs";
+import { impedimentoEsgotamento } from "../applications/actor/jj/domain-exhaustion.mjs";
+import { offerDomainEvolution } from "../applications/actor/jj/domain-evolution-2.mjs";
 import { staticID } from "../utils.mjs";
 import Scaling from "./scaling.mjs";
 import Proficiency from "./actor/proficiency.mjs";
@@ -23,6 +25,9 @@ import Advancement from "./advancement/advancement.mjs";
 import SystemDocumentMixin from "./mixins/document.mjs";
 import Ruleset from "../systems/ruleset.mjs";
 import { canCreateNpcProfiles, serializeNpcProfileCreation } from "../systems/legacy2-npc-profiles.mjs";
+import { checkedBatchStep, createReversals, isReversal, isReversalBatch, reversalEditIssue,
+  reversalUseIssue, updateReversals } from "../systems/legacy2-spell-reversal.mjs";
+import { preserveReversalRequirements } from "../systems/feitico-associations.mjs";
 import { customizationLimitMessage, customizationCategory, isValidatedDefectBatch, prepareCustomizationImport,
   serializeDefectCreation } from "../applications/actor/jj/legacy2-customization.mjs"
 
@@ -45,6 +50,25 @@ export default class Item5e extends SystemDocumentMixin(Item) {
   /** Apply the Personalização limit to native duplication and deferred creation as well as sheet drops. */
   static async createDocuments(data, context={}) {
     const actor = context.parent;
+    // O despertar vem da árvore ou de um benefício. Importar o feat não é uma concessão.
+    if (actor?.type === "character" && Ruleset.isV2() && data.some(item => {
+      const flags = item.flags?.["jujutsu-system"];
+      return item.type === "feat" && flags?.especializacao?.categoria === "Energia Reversa"
+        && (flags.especializacao.chave ?? item.name) === "Energia Reversa"
+        && !context.jjDespertarReversa && !(context.isAdvancement
+          && (flags.especializacaoAdquirida || flags.especializacaoDeOrigem || flags.advancementOrigin));
+    })) {
+      const message = "O despertar da Energia Reversa é feito pelo Narrador na árvore de especialização ou por um benefício do personagem.";
+      if (context.dryRun) throw new Error(message);
+      ui.notifications.warn(message);
+      return [];
+    }
+    const persist = () => {
+      const create = () => super.createDocuments(data, context);
+      if (["character", "npc"].includes(actor?.type) && data.some(i => i.type === "spell" && isReversal(i))
+        && Ruleset.isV2()) return createReversals(actor, data, context, create);
+      return create();
+    };
     if (actor?.type === "npc" && data.some(item => ["taxonomy", "archetype"].includes(item.type))) {
       const create = () => {
         if (!canCreateNpcProfiles(actor, data)) {
@@ -53,19 +77,19 @@ export default class Item5e extends SystemDocumentMixin(Item) {
           ui.notifications.warn(message);
           return [];
         }
-        return super.createDocuments(data, context);
+        return persist();
       };
       return context.dryRun ? create() : serializeNpcProfileCreation(actor, create);
     }
     if ( actor?.type !== "character" || !data.some(item => ["jj-flaws", "jj-peculiarities"].includes(customizationCategory(item)))
-      || !Ruleset.isV2() ) return super.createDocuments(data, context);
+      || !Ruleset.isV2() ) return persist();
     if ( context.dryRun ) {
       const result = prepareCustomizationImport(actor, null, data);
       if ( !isValidatedDefectBatch(actor) && !result.ok ) {
         // Foundry ignores a dry run's returned array; rejection must abort the whole operation.
         throw new Error(customizationLimitMessage(result.category));
       }
-      return super.createDocuments(data, context);
+      return persist();
     }
     return serializeDefectCreation(actor, async () => {
       const result = prepareCustomizationImport(actor, null, data);
@@ -73,7 +97,7 @@ export default class Item5e extends SystemDocumentMixin(Item) {
         ui.notifications.warn(customizationLimitMessage(result.category));
         return [];
       }
-      return super.createDocuments(data, context);
+      return persist();
     });
   }
 
@@ -215,6 +239,11 @@ export default class Item5e extends SystemDocumentMixin(Item) {
    */
   get canUse() {
     return !this.inCompendium && !this.isHidden;
+  }
+
+  /** Spell shortcuts and native activity actions can run without an open character sheet. */
+  get reversalIssue() {
+    return (this.type === "spell" && reversalUseIssue(this.actor, this)) || impedimentoEsgotamento(this);
   }
 
   /* --------------------------------------------- */
@@ -790,6 +819,8 @@ export default class Item5e extends SystemDocumentMixin(Item) {
    *                                                                   activities and was posted directly to chat.
    */
   async use(config={}, dialog={}, message={}) {
+    const issue = this.reversalIssue;
+    if (issue) return void ui.notifications.warn(issue);
     let event = config.event;
     const activities = this.system.activities?.filter(a => a.canUse);
     if ( activities?.length ) {
@@ -808,7 +839,9 @@ export default class Item5e extends SystemDocumentMixin(Item) {
     // Ação antes de exibir o card (bloqueia sem PA suficientes).
     if ( this.actor ) {
       if ( !(await consumirPAItem(this)) ) return;
-      return this.displayCard(message);
+      const card = await this.displayCard(message);
+      if (card?.id && this.canUse && !this.system.activities?.size) await offerDomainEvolution(this);
+      return card;
     }
   }
 
@@ -1010,7 +1043,7 @@ export default class Item5e extends SystemDocumentMixin(Item) {
       : 0;
     await this.update({ [`system.activities.${activity.id}`]: { ...activity.toObject(), sort } });
     const created = this.system.activities.get(activity.id);
-    if ( renderSheet ) return created.sheet?.render({ force: true });
+    if ( renderSheet ) return created?.sheet?.render({ force: true });
   }
 
   /* -------------------------------------------- */
@@ -1249,6 +1282,21 @@ export default class Item5e extends SystemDocumentMixin(Item) {
     await this.system.preUpdateActivities?.(changed, options, user);
   }
 
+  /** Serialize spell edits with reversal creation to avoid simultaneous changes exceeding the budget. */
+  static async updateDocuments(updates=[], operation={}) {
+    return updateReversals(updates, operation, () => super.updateDocuments(updates, operation));
+  }
+
+  /** Check linked techniques as a batch, after Foundry resolves the individual changes. */
+  static async _preUpdateOperation(documents, operation, user) {
+    if (await super._preUpdateOperation(documents, operation, user) === false) return false;
+    const issue = reversalEditIssue(documents, operation);
+    if (issue) {
+      ui.notifications.warn(issue);
+      return false;
+    }
+  }
+
   /* -------------------------------------------- */
 
   /** @inheritDoc */
@@ -1259,6 +1307,24 @@ export default class Item5e extends SystemDocumentMixin(Item) {
   }
 
   /* -------------------------------------------- */
+
+  /** Revalidate the net budget if a deletion was filtered out during the dry run. */
+  static async deleteDocuments(ids=[], operation={}) {
+    if (!isReversalBatch(operation)) return super.deleteDocuments(ids, operation);
+    return checkedBatchStep(operation, () => super.deleteDocuments(ids, operation));
+  }
+
+  /** Keep the level gate on any techniques that survive a native manifestation deletion. */
+  static async _preDeleteOperation(documents, operation, user) {
+    if (await super._preDeleteOperation(documents, operation, user) === false) return false;
+    if (operation.dryRun && isReversalBatch(operation)) return;
+    try { await preserveReversalRequirements(documents, operation); }
+    catch (error) {
+      if (operation.dryRun) throw error;
+      ui.notifications.warn("Não foi possível preservar os requisitos das técnicas. A exclusão foi cancelada.");
+      return false;
+    }
+  }
 
   /** @inheritDoc */
   async _onDelete(options, userId) {
@@ -1340,6 +1406,24 @@ export default class Item5e extends SystemDocumentMixin(Item) {
 
   /* -------------------------------------------- */
   /*  Factory Methods                             */
+  /* -------------------------------------------- */
+
+  /** Do not submit a partial container when a hook vetoes one of the pending items. */
+  static async _preCreateOperation(documents, operation, user) {
+    if ( (await super._preCreateOperation(documents, operation, user)) === false ) return false;
+    const groups = operation.dnd5e?.transferGroups;
+    if ( !groups ) return;
+    delete operation.dnd5e.transferGroups;
+    const accepted = new Set(documents.map(item => item.id));
+    const incomplete = new Set(groups.filter(ids => ids.some(id => !accepted.has(id))).flat());
+    if ( !incomplete.size ) return;
+    for ( let i = documents.length - 1; i >= 0; i-- ) {
+      if ( incomplete.has(documents[i].id) ) documents.splice(i, 1);
+    }
+    ui.notifications.warn("Uma mochila foi recusada porque nem todo o conteúdo pôde ser transferido.");
+    if ( !documents.length ) return false;
+  }
+
   /* -------------------------------------------- */
 
   /**

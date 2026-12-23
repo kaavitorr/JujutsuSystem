@@ -1,0 +1,30 @@
+_id: jj2livfeat000014
+name: Enxurrada de Golpes
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/ataque-cadenciado.webp
+folder: jj2livfold000003
+sort: 200000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: enxurrada-de-golpes
+  activities: {}
+  description:
+    value: <p>Você aprendeu a combinar suas técnicas e feitiços em sequências de ataques. Ao utilizar essa característica, você pode escolher até 3 técnicas para formar um combo, estabelecendo uma ordem de ativação em cadeia, na qual cada técnica deve ser utilizada antes que a próxima possa ser ativada.</p><p>Sempre que utilizar uma técnica de dano que tenha outra técnica de dano como requisito, sendo afetada por essa característica, você pode reduzir seu custo de ativação em 1 Ponto de Ação [⬢]. Caso uma terceira técnica tenha as duas anteriores como requisito, seu custo de ativação é reduzido em 2 Pontos de Ação [⬢⬢]. Nenhuma técnica pode ter seu custo de ativação reduzido para menos de 1 Ponto de Ação.</p><p>Após utilizar o combo, os requisitos estabelecidos para a sequência são removidos, e você não pode utilizar essa característica novamente até concluir um descanso longo.</p>
+    chat: ''
+  requirements: ''
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos: []
+      ordem: 2
+_key: '!items!jj2livfeat000014'

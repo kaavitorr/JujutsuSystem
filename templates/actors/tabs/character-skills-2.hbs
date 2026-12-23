@@ -9,16 +9,16 @@
   <div class="jj2-skill-groups">
     {{#each jj2.skillGroups}}<div class="jj2-panel jj2-skill-group"><header class="jj2-skill-group-heading"><h3>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key=icon }}{{ label }}</h3><span>Bônus / Proficiência</span></header><ul>
       {{#each skills}}<li class="jj2-rank-row jj2-proficiency-row" data-key="{{ key }}">
-        <span class="jj2-proficiency-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key=ability }}</span>
+        <span class="jj2-proficiency-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key=ability mangaSkill=key }}</span>
         <div class="jj2-proficiency-info"><a class="{{ @root.rollableClass }}" data-action="roll" data-type="skill">{{ label }}</a><div><span>{{ rankLabel }}</span><span class="jj2-skill-ability">{{ abilityAbbr }}</span></div></div>
         <strong class="jj2-proficiency-bonus">{{ dnd5e-formatModifier total }}</strong>
         <div class="jj2-proficiency-progress">{{> "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs" ctx="skills" }}</div>
       </li>{{/each}}
     </ul></div>{{/each}}
   </div>
-  <div class="jj2-panel jj2-weapons-panel"><h2>Proficiência em Armas</h2><ul class="jj2-weapons">
+  <div class="jj2-panel jj2-weapons-panel"><h2>Proficiência em Armas e Feitiço</h2><ul class="jj2-weapons">
     {{#each jj2.armas}}<li class="jj2-rank-row jj2-proficiency-row" data-key="{{ key }}">
-      <span class="jj2-proficiency-icon">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="weapons" }}</span>
+      <span class="jj2-proficiency-icon">{{#if (eq key "spell")}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="energy" mangaSkill=key }}{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="weapons" mangaSkill=key }}{{/if}}</span>
       <div class="jj2-proficiency-info"><strong>{{ label }}</strong><div><span>{{ rankLabel }}</span></div></div>
       <strong class="jj2-proficiency-bonus">{{ dnd5e-formatModifier bonus }}</strong>
       <div class="jj2-proficiency-progress">{{> "systems/jujutsu-system/templates/actors/parts/jj2-ranks.hbs" ctx="armas" }}</div>

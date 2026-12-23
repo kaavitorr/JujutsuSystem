@@ -18,6 +18,55 @@ function fixture({ generated = 0, total = 100, base = 4 } = {}) {
   return { actor, writes };
 }
 
+const origins = JSON.parse(readFileSync(new URL("./fixtures/creation-combat-styles.json", import.meta.url))).docs;
+const enormous = origins.find(item => item.type === "race" && item.system.identifier === "energia-descomunal");
+const trait = origins.find(item => item.type === "feat" && item.system.identifier === "energia-descomunal-trait");
+
+test("Energia Descomunal adds half the current level once, alongside training and fixed bonuses", async () => {
+  version = "2.0";
+  const { actor } = fixture({ generated: 23, total: 271 });
+  actor.type = "character";
+  actor.items = [enormous, trait];
+  actor.itemTypes = { race: [enormous] };
+  actor.system.details.level = 9;
+  actor.flags = { "jujutsu-system": { refinamentoBonus: 3 } };
+  assert.equal(EnergySystem.refinementLimit(actor), 27); // 18 + 2 de treino + 3 fixos + 4 de origem
+  await EnergySystem.processTurnStartWithChoices(actor, { flatBonus: 0 });
+  assert.equal(actor.system.energy.generated, 27);
+  assert.equal(actor.system.energy.total, 267);
+  actor.system.details.level = 10;
+  assert.equal(EnergySystem.refinementLimit(actor), 30);
+  assert.equal(EnergySystem.refinementLimit(actor, 5), 60);
+  await EnergySystem.processTurnStart(actor);
+  assert.equal(actor.system.energy.generated, 30);
+  assert.equal(actor.system.energy.total, 264);
+  actor.items = [];
+  actor.itemTypes.race = [];
+  assert.equal(EnergySystem.refinementLimit(actor), 25);
+  await EnergySystem.processTurnEnd(actor);
+  assert.equal(actor.system.energy.generated, 30);
+});
+
+test("2.0 recognizes the origin on existing, renamed and imported actors without changing the 1.0 multiplier", async () => {
+  version = "2.0";
+  const { actor } = fixture({ base: 3 });
+  actor.type = "character";
+  for (const origin of [
+    { type: "race", name: "Anomalia - Energia Descomunal" },
+    { type: "race", system: { identifier: "energia-descomunal" } },
+    { type: "race", name: "Renomeada", _stats: { compendiumSource: enormous.uuid } }
+  ]) {
+    actor.items = [origin];
+    assert.equal(EnergySystem.refinementLimit(actor), 14); // 10 + 2 de treino + 2 de origem
+  }
+  actor.items = [{ type: "race", name: "Energia Colossal" }, trait];
+  assert.equal(EnergySystem.refinementLimit(actor), 12);
+  version = "1.0";
+  actor.items = [enormous, trait];
+  await EnergySystem.processTurnStartWithChoices(actor, { baseMultiplier: 3 });
+  assert.equal(actor.system.energy.generated, 17);
+});
+
 test("2.0 ignores old multipliers and accumulation/liberation choices but applies additional PA", async () => {
   version = "2.0";
   const { actor, writes } = fixture();
@@ -75,5 +124,11 @@ test("the real generation dialog hides old choices only in 2.0 and matches the c
     assert.equal(context.limite, v2 ? 12 : 17);
     assert.equal(context.hasAccumulation, !v2);
     assert.equal(context.hasLiberation, !v2);
+    if (v2) {
+      dialog.actor.type = "character";
+      dialog.actor.itemTypes = { race: [enormous] };
+      dialog.reserves = 5;
+      assert.equal((await dialog._prepareContext({})).limite, 28);
+    }
   }
 });

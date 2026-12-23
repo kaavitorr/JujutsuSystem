@@ -1,6 +1,6 @@
 import { filteredKeys, formatNumber, simplifyBonus } from "../../utils.mjs";
 import Dialog5e from "../api/dialog.mjs";
-import { activationChoices, activationContext, hasLegacy2Activation, stepActivationCounter } from "./legacy2-activation.mjs";
+import { activationChoices, activationContext, activationTemplate, hasLegacy2Activation, stepActivationCounter } from "./legacy2-activation.mjs";
 import { mountDamageTypeAutocomplete } from "./damage-type-autocomplete.mjs";
 import { mountLegacy2DocumentTheme } from "../shared/legacy2-document-theme.mjs";
 
@@ -357,12 +357,12 @@ export default class ActivityUsageDialog extends Dialog5e {
    */
   async _prepareCreationContext(context, options) {
     context.hasCreation = false;
-    if ( this.activity.target?.template?.type && this._shouldDisplay("create.measuredTemplate") ) {
+    if ( this.config.create !== false && activationTemplate(this.activity, context.jj2)?.type && this._shouldDisplay("create.measuredTemplate") ) {
       context.hasCreation = true;
       context.template = {
         field: new BooleanField({ label: _loc("DND5E.TARGET.Action.PlaceTemplate") }),
         name: "create.measuredTemplate",
-        value: this.config.create?.measuredTemplate
+        value: this.config.create?.measuredTemplate ?? this.activity.target?.prompt
       };
     }
     return context;

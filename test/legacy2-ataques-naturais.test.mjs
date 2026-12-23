@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { NPC_EQUIPMENT_PACK, profileEquipmentPlan } from "../module/systems/npc-equipment-catalog.mjs";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { extraEscalaDano } from "../module/systems/escala-dano.mjs";
 
@@ -93,6 +94,8 @@ test("o rolldata do ataque NPC traz escala e o dado extra", () => {
 test("o conteúdo mora no pack do usuário (Equipamentos PdN), não no system.json", () => {
   const system = JSON.parse(readFileSync(new URL("../system.json", import.meta.url), "utf8"));
   assert.equal(system.packs.some(p => p.name === "ataques-naturais"), false);
-  const macro = readFileSync(new URL("../packs/_source/importar-ataques-naturais-macro.txt", import.meta.url), "utf8");
-  assert.ok(macro.includes("jujutsu-compendium.equipamento-pdn"));
+  assert.equal(NPC_EQUIPMENT_PACK, "jujutsu-compendium.equipamento-pdn");
+  const perfil = profileEquipmentPlan({type:"taxonomy",name:"Felinos"}, itens);
+  assert.deepEqual(perfil.armas, ["Mordida", "Garras"].map(nome =>
+    `Compendium.${NPC_EQUIPMENT_PACK}.Item.${porNome[nome]._id}`));
 });

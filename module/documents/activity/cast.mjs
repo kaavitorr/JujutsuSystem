@@ -70,6 +70,8 @@ export default class CastActivity extends ActivityMixin(BaseCastActivityData) {
   /** @override */
   async use(usage={}, dialog={}, message={}) {
     if ( !this.item.isEmbedded || this.item.pack ) return;
+    const issue = this.item.reversalIssue;
+    if (issue) return void ui.notifications.warn(issue);
     if ( !this.item.isOwner ) {
       ui.notifications.error("DND5E.DocumentUseWarn", { localize: true });
       return;

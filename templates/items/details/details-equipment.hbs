@@ -22,12 +22,12 @@
       {{formField fields.armor.fields.value value=armor2.base step=1 label=(ifThen armor2.shield "Bônus de CR" "CR base") classes="label-top" rootId=partId}}
       {{#unless armor2.shield}}
       {{formField fields.armor.fields.ability value=armor2.ability options=armor2.choices valueAttr="value" labelAttr="label" label="Atributo somado" classes="label-top" rootId=partId}}
-      {{formField fields.armor.fields.dex value=armor2.limit label="Limite do atributo" placeholder="∞" classes="label-top" rootId=partId}}
+      {{formField fields.armor.fields.dex value=armor2.limit label=(ifThen armor2.natural "Limite (início do bônus)" "Limite do atributo") classes="label-top" rootId=partId}}
       {{formField fields.strength value=source.strength label="Força mínima" placeholder="—" classes="label-top" rootId=partId}}
       {{/unless}}
     </div>
     <p class="jj2-armor-formula">{{#if armor2.shield}}Escudo: +{{armor2.base}} CR{{else}}CR = {{armor2.formula}}{{/if}}</p>
-    {{#unless armor2.shield}}<p class="jj2-armor-hint">Ao equipar, esta fórmula substitui a defesa padrão. Soma o valor inteiro do atributo. Deixe o limite vazio para somar todo o atributo.</p>{{/unless}}
+    {{#unless armor2.shield}}<p class="jj2-armor-hint">Ao equipar, esta fórmula substitui a defesa padrão. {{#if armor2.natural}}Soma +1 de CR por ponto de atributo acima do limite.{{else}}Soma o atributo até o limite informado.{{/if}} Deixe o limite vazio para somar todo o atributo.</p>{{/unless}}
     {{else}}
     <div class="form-group split-group">
         <label>{{ localize "DND5E.Armor" }}</label>

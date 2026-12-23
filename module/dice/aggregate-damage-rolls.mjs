@@ -20,18 +20,30 @@ const TERM_RESULT_CLASSES = ["success", "failure", "rerolled", "exploded", "disc
  * @returns {DamageRoll[]}
  */
 export default function aggregateDamageRolls(rolls, { respectProperties }={}) {
-  const makeHash = (type, applyToTrauma, applyToWounds, properties=[]) =>
-    JSON.stringify([type, applyToTrauma, applyToWounds, ...(respectProperties ? Array.from(properties).sort() : [])]);
+  const makeHash = (type, applyToTrauma, applyToWounds, jj2ReversaoOfensiva, properties=[]) =>
+    JSON.stringify([type, applyToTrauma, applyToWounds, jj2ReversaoOfensiva, ...(respectProperties ? Array.from(properties).sort() : [])]);
 
   // Split rolls into new sets of terms based on damage type & properties
   const types = new Map();
+  let baseDamage;
   for ( const roll of rolls ) {
-    for ( const chunk of chunkTerms(roll.terms, roll.options.type) ) {
-      const applyToTrauma = roll.options.applyToTrauma === true && isSpiritDamageType(chunk.type);
-      const applyToWounds = roll.options.applyToWounds === true && isSpiritDamageType(chunk.type);
-      const key = makeHash(chunk.type, applyToTrauma, applyToWounds, roll.options.properties);
+    const jj2ReversaoOfensiva = roll.options.jj2ReversaoOfensiva === true;
+    const inherited = (roll.options.jj2InheritDamageType || jj2ReversaoOfensiva) ? baseDamage : null;
+    const destination = inherited ?? roll.options;
+    const chunks = chunkTerms(roll.terms, destination.type ?? roll.options.type);
+    // The dialog only knows the selected type. A die tagged 3d8[soul] takes
+    // precedence over that selection, even when a flat bonus comes first.
+    if (!baseDamage) {
+      const firstDie = chunks.find(chunk => chunk.terms.some(term => term.faces || term.dice?.length));
+      baseDamage = { type: (firstDie ?? chunks[0])?.type ?? roll.options.type,
+        applyToTrauma: roll.options.applyToTrauma, applyToWounds: roll.options.applyToWounds };
+    }
+    for ( const chunk of chunks ) {
+      const applyToTrauma = destination.applyToTrauma === true && isSpiritDamageType(chunk.type);
+      const applyToWounds = destination.applyToWounds === true && isSpiritDamageType(chunk.type);
+      const key = makeHash(chunk.type, applyToTrauma, applyToWounds, jj2ReversaoOfensiva, roll.options.properties);
       if ( !types.has(key) ) {
-        types.set(key, { type: chunk.type, applyToTrauma, applyToWounds, properties: new Set(), terms: [] });
+        types.set(key, { type: chunk.type, applyToTrauma, applyToWounds, jj2ReversaoOfensiva, properties: new Set(), terms: [] });
       }
       const data = types.get(key);
       data.terms.push(new OperatorTerm({ operator: chunk.negative ? "-" : "+" }), ...chunk.terms);
@@ -41,9 +53,10 @@ export default function aggregateDamageRolls(rolls, { respectProperties }={}) {
 
   // Create new damage rolls based on the aggregated terms
   const newRolls = [];
-  for ( const { terms, type, properties, applyToTrauma, applyToWounds } of types.values() ) {
+  for ( const { terms, type, properties, applyToTrauma, applyToWounds, jj2ReversaoOfensiva } of types.values() ) {
     newRolls.push(CONFIG.Dice.DamageRoll.fromTerms(terms, {
       type, properties: Array.from(properties),
+      ...(jj2ReversaoOfensiva ? { jj2ReversaoOfensiva: true } : {}),
       ...(applyToTrauma ? { applyToTrauma: true } : {}),
       ...(applyToWounds ? { applyToWounds: true } : {})
     }));

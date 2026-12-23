@@ -1,5 +1,4 @@
 import aggregateDamageRolls from "../../dice/aggregate-damage-rolls.mjs";
-import { combatBreakdown } from "../../dice/combat-breakdown.mjs";
 import { isSpiritDamageType } from "../../systems/legacy2-resistances.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import RollMessageData from "./roll-message-data.mjs";
@@ -81,60 +80,69 @@ export default class DamageMessageData extends RollMessageData {
 
   /* -------------------------------------------- */
 
-  /** @override */
-  async _prepareContext(options) {
-    const aggregate = CONFIG.DND5E.aggregateDamageDisplay;
-    const rolls = aggregate ? aggregateDamageRolls(this.parent.rolls) : this.parent.rolls;
-    const isPrivate = !this.parent.isContentVisible;
-    const activity = this.parent.getAssociatedActivity();
+  /** Grouping may change the displayed total because each damage type is clamped independently. */
+  _displayRolls() {
+    return CONFIG.DND5E.aggregateDamageDisplay ? aggregateDamageRolls(this.parent.rolls) : this.parent.rolls;
+  }
+
+  /** Read the already evaluated result only after the user requests its details. */
+  damagePresentation(combatCard) {
     const isV2 = Ruleset.isV2();
     const spiritDisabled = isV2 && Ruleset.spiritDisabled();
-    const context = {
-      isPrivate,
-      combatCard: options.combatCard,
-      formula: rolls.map(r => aggregate ? r.formula : ` + ${r.formula}`).join("").replace(/^ \+ /, ""),
-      parts: rolls.map(roll => {
-        const part = roll.aggregateTerms();
-        part.config = CONFIG.DND5E.damageTypes[part.type] ?? CONFIG.DND5E.healingTypes[part.type] ?? null;
-        part.label = (options.combatCard && part.config?.label) || part.config?.labelShort || part.config?.label || "";
-        if ( isV2 && isSpiritDamageType(part.type) ) {
-          if ( spiritDisabled && roll.options.applyToWounds === true ) {
-            part.label = game.i18n.format("JUJUTSU.Damage.WoundsDestination", { type: part.label });
-          } else if ( !spiritDisabled && roll.options.applyToTrauma === true ) {
-            part.label = game.i18n.format("JUJUTSU.Damage.TraumaDestination", { type: part.label });
-          }
+    const components = this._displayRolls().map(roll => {
+      const type = roll.options.type;
+      const config = CONFIG.DND5E.damageTypes[type] ?? CONFIG.DND5E.healingTypes[type];
+      let label = config?.label || config?.labelShort || roll.options.flavor || (this.isHealing ? "Cura" : "Dano");
+      if ( isV2 && isSpiritDamageType(type) ) {
+        if ( spiritDisabled && roll.options.applyToWounds === true ) {
+          label = game.i18n.format("JUJUTSU.Damage.WoundsDestination", { type: label });
+        } else if ( !spiritDisabled && roll.options.applyToTrauma === true ) {
+          label = game.i18n.format("JUJUTSU.Damage.TraumaDestination", { type: label });
         }
-        return part;
-      }),
-      rows: {
-        properties: {
-          entries: this._getDamageProperties(activity),
-          icon: "fa-solid fa-tag",
-          label: "DND5E.CHATMESSAGE.Row.Properties"
-        }
-      },
-      showTray: (game.user.isGM || dnd5e.settings.allowPlayerDamageTray) && !isPrivate,
-      total: rolls.reduce((total, roll) => total + Math.max(0, roll.total), 0)
-    };
+      }
+      if (roll.options.jj2ReversaoOfensiva) label = `Reversão Ofensiva · ${label}`;
+      return { roll, label, config, total: Math.max(0, roll.total) };
+    });
+    return { components, onSave: combatCard && this.onSave ? this._onSaveLabel() : null };
+  }
 
-    if ( options.combatCard && !isPrivate ) {
+  _onSaveLabel() {
+    return _loc(`DND5E.SAVE.FIELDS.damage.onSave.${this.onSave.capitalize()}`);
+  }
+
+  /** @override */
+  async _prepareContext(options) {
+    const isPrivate = !this.parent.isContentVisible;
+    const context = { isPrivate, combatCard: options.combatCard };
+    if ( isPrivate ) return context;
+    context.showTray = game.user.isGM || dnd5e.settings.allowPlayerDamageTray;
+    const rolls = this._displayRolls();
+    const bonus = this.parent.flags?.["jujutsu-system"]?.reversaoOfensiva
+      ? rolls.reduce((sum, roll) => sum + (roll.options.jj2ReversaoOfensiva ? Math.max(0, roll.total) : 0), 0) : 0;
+    context.total = rolls.reduce((total, roll) => total + Math.max(0, roll.total), 0) - bonus;
+    if (bonus) context.reversalBonus = bonus;
+    if ( options.combatCard ) {
       context.label = options.combatLabel ?? "Dano";
-      context.components = rolls.map((roll, index) => {
-        const part = context.parts[index];
-        return combatBreakdown(roll, part.label || roll.options.flavor || "Dano", part.total);
-      });
-      if (this.parent.rolls.some(roll => roll.isCritical)) context.classes = "critical";
+      context.rollIndex = "damage";
+      if ( this.parent.rolls.some(roll => roll.isCritical) ) context.classes = "critical";
+      return context;
     }
+
+    const activity = this.parent.getAssociatedActivity();
+    context.rows = {
+      properties: {
+        entries: this._getDamageProperties(activity),
+        icon: "fa-solid fa-tag",
+        label: "DND5E.CHATMESSAGE.Row.Properties"
+      }
+    };
     const item = this.parent.getAssociatedItem();
-    if ( !isPrivate && item && !options.combatCard ) context.header = {
+    if ( item ) context.header = {
       item,
       activity: this.activity,
       subtitle: [this.activity.name, activity?.damageFlavor].filterJoin(" • ")
     };
-    if ( !isPrivate && this.onSave ) {
-      context.onSave = _loc(`DND5E.SAVE.FIELDS.damage.onSave.${this.onSave.capitalize()}`);
-    }
-
+    if ( this.onSave ) context.onSave = this._onSaveLabel();
     return context;
   }
 }

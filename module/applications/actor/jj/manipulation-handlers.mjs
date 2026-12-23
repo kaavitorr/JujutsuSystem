@@ -110,16 +110,19 @@ export async function onIntensiveTraining(actor) {
   const currentMaxPA = actor.system.energy?.max ?? 0;
   const currentGeneratedBonus = it.generatedEnergy ?? 0;
 
-  const hasEnormousEnergy = actor.items.some(
+  const isV2 = Ruleset.isV2();
+  const hasEnormousEnergy = !isV2 && actor.items.some(
     i => i.type === "race" && (i.system?.identifier ?? i.name?.slugify()) === "energia-descomunal"
   );
-  const isV2 = Ruleset.isV2();
   const refinementLimit = refinementTrainingLimit(isV2);
-  const trainingPAGain = isV2 ? (Ruleset.estilo(actor)?.energiaBase ?? 10) : intensiveEnergyGain1(actor, hasEnormousEnergy);
+  const energyGain = (from, to) => isV2 ? Ruleset.trainingEnergyGain(actor, from, to)
+    : (to - from) * intensiveEnergyGain1(actor, hasEnormousEnergy);
+  const maxEnergyTrainings = it.maxEnergy ?? 0;
+  const trainingPAGain = energyGain(maxEnergyTrainings, maxEnergyTrainings + 1);
   // DialogV2 cleans string content and removes SVG; its native DIV form preserves these static icons.
   const content = document.createElement("div");
   content.innerHTML = intensiveTrainingDialogContent({ isV2, currentMaxPA, trainingPAGain,
-    maxEnergyTrainings: it.maxEnergy ?? 0, generatedTrainings: currentGeneratedBonus,
+    maxEnergyTrainings, generatedTrainings: currentGeneratedBonus,
     cursePoints, canTrainCursePoints: !isRestringido && !isV2 });
 
   const choice = await foundry.applications.api.DialogV2.wait(withMangaDialog(actor, {
@@ -156,8 +159,10 @@ export async function onIntensiveTraining(actor) {
 
   if ( choice === "maxEnergy" ) {
     const novoContador = (it2.maxEnergy ?? 0) + 1;
+    const gain = energyGain(novoContador - 1, novoContador);
+    const accumulated = energyGain(0, novoContador);
     updates["system.energy.intensiveTraining.maxEnergy"] = novoContador;
-    chatMsg = `<strong>${actorName}</strong> completou um Treinamento Intenso! <strong>${isV2 ? "Energia Máxima" : "PA Máximo"} +${trainingPAGain}</strong> (${novoContador} treino(s) = +${novoContador * trainingPAGain} de energia máxima por treino).`;
+    chatMsg = `<strong>${actorName}</strong> completou um Treinamento Intenso! <strong>${isV2 ? "Energia Máxima" : "PA Máximo"} +${gain}</strong> (${novoContador} treino(s), +${accumulated} no total).`;
   } else if ( choice === "generatedEnergy" ) {
     if ( (it2.generatedEnergy ?? 0) >= refinementLimit ) {
       ui.notifications.warn(`Limite de treinos de ${isV2 ? "Refinamento" : "PA Gerada"} atingido (${refinementLimit} vezes).`);
@@ -184,7 +189,7 @@ export async function onUndoIntensiveTraining(actor, field) {
   const FIELD_CONFIG = {
     maxEnergy: {
       label: Ruleset.isV2() ? "Energia Máxima" : "PA Máximo",
-      amount: 1,
+      amount: Ruleset.isV2() && it.maxEnergy > 0 ? Ruleset.trainingEnergyGain(actor, it.maxEnergy - 1, it.maxEnergy) : 1,
       undo: (it) => ({
         "system.energy.intensiveTraining.maxEnergy": Math.max(0, (it.maxEnergy ?? 0) - 1)
       })
@@ -224,7 +229,13 @@ export async function onUndoIntensiveTraining(actor, field) {
   }));
   if ( !confirm ) return;
 
-  await actor.update(config.undo(it));
+  const current = actor.system.energy?.intensiveTraining ?? {};
+  if ( (current[field] ?? 0) !== currentCount || (field === "maxEnergy" && Ruleset.isV2()
+    && Ruleset.trainingEnergyGain(actor, currentCount - 1, currentCount) !== config.amount) ) {
+    ui.notifications.warn("O treinamento mudou. Confira o valor atualizado antes de desfazer.");
+    return;
+  }
+  await actor.update(config.undo(current));
   ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `↩️ <strong>${actor.name}</strong> desfez um Treinamento de <strong>${config.label}</strong> (-${config.amount}).`

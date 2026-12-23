@@ -1,0 +1,32 @@
+_id: jj2livfeat000028
+name: Maestria do Aço
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/deus-da-lamina.webp
+folder: jj2livfold000004
+sort: 700000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: maestria-do-aco
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Fúria de Metal</em></p><p>Todas as suas perícias com armas recebem a mesma quantidade de Pontos de Perícia que a sua perícia de arma com o maior valor, com exceção de Natural e Desarmado. Por exemplo, se você for tiver 3 Pontos de Proficiência distribuídos em “Leve”, todas as outras também recebem proficiência equivalente a 3 pontos.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Fúria de Metal
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Fúria de Metal
+      ordem: 7
+_key: '!items!jj2livfeat000028'

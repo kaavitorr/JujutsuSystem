@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { NPC_ARMOR_REDIRECTS, npcEquipmentUuid } from "../module/systems/npc-equipment-catalog.mjs";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 
@@ -27,24 +28,25 @@ test("as 23 armaduras naturais da tabela existem, no tipo equipment", () => {
   }
 });
 
-test("cada armadura usa CR = base + valor inteiro do atributo e mantém desativado o efeito antigo com modificador", () => {
+test("cada armadura usa CR = base + excesso do atributo acima do limite e mantém desativado o efeito antigo", () => {
   const casos = [
-    ["Armadura Elemental", 10, "int"], ["Carapaça Pesada", 13, "str"], ["Couro Leve", 6, "dex"],
-    ["Escamas Pesadas", 14, "con"], ["Exoesqueleto", 12, "con"], ["Armadura Psíquica", 8, "wis"],
-    ["Pele Fina", 6, "dex"], ["Placas Cristalizadas", 12, "str"], ["Manto de Fios", 8, "dex"]
+    ["Armadura Elemental", 14, "int", 6], ["Carapaça Pesada", 16, "str", 6], ["Couro Leve", 10, "dex", 4],
+    ["Escamas Pesadas", 19, "con", 8], ["Exoesqueleto", 16, "con", 6], ["Armadura Psíquica", 14, "wis", 4],
+    ["Pele Fina", 10, "dex", 4], ["Placas Cristalizadas", 16, "str", 6], ["Manto de Fios", 14, "dex", 4]
   ];
-  for (const [nome, base, atributo] of casos) {
+  for (const [nome, base, atributo, limite] of casos) {
     const armadura = porNome[nome];
-    assert.deepEqual(armadura.flags["jujutsu-system"].cr, { base, atributo }, nome);
+    assert.deepEqual(armadura.flags["jujutsu-system"].cr, { base, atributo, limite }, nome);
     assert.equal(armadura.system.armor.value, base, nome);
     assert.equal(armadura.system.armor.ability, atributo, nome);
+    assert.equal(armadura.system.armor.dex, limite, nome);
     const efeitoCR = armadura.effects.find(e => e.changes.some(c => c.key === "system.attributes.ac.bonus"));
     assert.ok(efeitoCR, nome);
     assert.equal(efeitoCR.disabled, true, nome);
     const change = efeitoCR.changes.find(c => c.key === "system.attributes.ac.bonus");
     // ADD na ac.bonus — o caminho que o cálculo de CR de NPC já respeita (bonusCR).
     assert.equal(change.mode, 2, nome);
-    assert.equal(change.value, `${base} + @abilities.${atributo}.mod`, nome);
+    assert.equal(change.value, `${base} + max(0, @abilities.${atributo}.value - ${limite})`, nome);
   }
   // As 23 têm o efeito de CR.
   assert.equal(armaduras.filter(a => a.effects.some(e => e.changes.some(c => c.key === "system.attributes.ac.bonus"))).length, 23);
@@ -84,8 +86,7 @@ test("ids determinísticos e únicos em todo o compendium (183 itens)", () => {
   const ids = new Set(itens.map(i => i._id));
   assert.equal(ids.size, 183);
   for (const armadura of armaduras) assert.match(armadura._id, /^jjnar[0-9a-z]{11}$/, armadura._id);
-  // O macro cria a pasta de armaduras e usa keepId.
-  const macro = readFileSync(new URL("../packs/_source/importar-ataques-naturais-macro.txt", import.meta.url), "utf8");
-  assert.ok(macro.includes('"Armaduras Naturais"'));
-  assert.ok(macro.includes("keepId: true"));
+  const destinos = new Set(armaduras.map(a => npcEquipmentUuid(a._id)));
+  assert.ok(armaduras.every(a => a._pasta === "Armaduras Naturais"));
+  assert.deepEqual(new Set(Object.values(NPC_ARMOR_REDIRECTS)), destinos);
 });

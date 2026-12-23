@@ -1,5 +1,6 @@
 import aggregateDamageRolls from "../../dice/aggregate-damage-rolls.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
+import { damageForReversalTarget } from "../../systems/legacy2-spell-reversal.mjs";
 import DamageRoll from "../../dice/damage-roll.mjs";
 import { formatNumber } from "../../utils.mjs";
 import ChatTrayElement from "./chat-tray-element.mjs";
@@ -127,7 +128,7 @@ export default class DamageApplicationElement extends ChatTrayElement {
    * @returns {DamageCalc}
    */
   calculateDamage(actor, options) {
-    const damages = actor.calculateDamage(this.damages, options);
+    const damages = actor.calculateDamage(damageForReversalTarget(actor, this.damages), options);
     let { amount, temp, tempMax } = damages;
 
     let active = {
@@ -282,6 +283,7 @@ export default class DamageApplicationElement extends ChatTrayElement {
       type: roll.options.type,
       applyToTrauma: roll.options.applyToTrauma,
       applyToWounds: roll.options.applyToWounds,
+      jj2ReversaoOfensiva: roll.options.jj2ReversaoOfensiva,
       value: Math.max(0, roll.total)
     }));
 
@@ -628,7 +630,8 @@ export default class DamageApplicationElement extends ChatTrayElement {
       const token = fromUuidSync(target.value);
       if ( !token?.isOwner ) continue;
       const options = this.getMergedOptions(target.value);
-      await token?.actor?.applyDamage(this.damages, { ...options, isDelta: true, origin: this.chatMessage });
+      await token.actor?.applyDamage(damageForReversalTarget(token.actor, this.damages),
+        { ...options, isDelta: true, origin: this.chatMessage });
     }
     if ( game.settings.get("jujutsu-system", "autoCollapseChatTrays") !== "manual" ) {
       this.open = false;

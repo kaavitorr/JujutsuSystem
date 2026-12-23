@@ -18,6 +18,7 @@
  * @property {string} type      Shape type to use as the basis for the template.
  * @property {number} size      Primary dimension of the template, converted into unit used for scene.
  * @property {number} [width]   Width of the shape if relevant to shape type.
+ * @property {number} [angle]   Opening angle of a cone in degrees.
  * @property {number} [height]  Height of the shape if relevant to shape type.
  */
 

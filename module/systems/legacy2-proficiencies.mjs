@@ -1,4 +1,4 @@
-/** Shared weapon groups for both 2.0 presentation and roll calculations. */
+/** Shared combat proficiency groups for both 2.0 presentation and roll calculations. */
 import { savedSystemValue } from "./actor-source.mjs";
 import { npcProficiencyBonus } from "./legacy2-npc-profiles.mjs";
 
@@ -17,10 +17,20 @@ export const WEAPON_GROUPS = [
   { key: "simpleM", label: "Leve", aliases: [] },
   { key: "simpleR", label: "Projétil", aliases: ["martialR"] },
   { key: "improv", label: "Desarmado", aliases: [] },
-  { key: "natural", label: "Natural", aliases: [] }
+  { key: "natural", label: "Natural", aliases: [] },
+  { key: "spell", label: "Feitiço", aliases: [] }
 ];
 
 const rankOf = value => Math.floor(Math.min(4, Math.max(0, Number(value) || 0)));
+
+/** Feitiço começa Treinado gratuitamente; os demais grupos começam Destreinados. */
+export const minimumProficiencyRank = key => key === "spell" ? 1 : 0;
+
+/** Preço dos degraus comprados, sem cobrar o grau inicial gratuito. */
+export function proficiencyPointCost(key, value) {
+  const rank = Number(value);
+  return Number.isFinite(rank) ? Math.max(0, Math.floor(rank) - minimumProficiencyRank(key)) : 0;
+}
 
 /** NPCs start trained and advance after ND 5, 10 and 15, capped at Master. */
 export function npcWeaponProficiency(nd) {
@@ -32,8 +42,9 @@ export function npcWeaponProficiency(nd) {
 export function weaponGroupRank(ranks, category) {
   const group = WEAPON_GROUPS.find(g => g.key === category || g.aliases.includes(category));
   if ( !group ) return rankOf(ranks?.[category]);
-  if ( ranks?.[group.key] !== undefined && ranks?.[group.key] !== null ) return rankOf(ranks[group.key]);
-  return Math.max(0, ...group.aliases.map(key => rankOf(ranks?.[key])));
+  const minimum = minimumProficiencyRank(group.key);
+  if ( ranks?.[group.key] !== undefined && ranks?.[group.key] !== null ) return Math.max(minimum, rankOf(ranks[group.key]));
+  return Math.max(minimum, ...group.aliases.map(key => rankOf(ranks?.[key])));
 }
 
 /* ── Proficiência por Defeitos (regra 2.0) ────────────────────────────── */

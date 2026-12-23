@@ -99,6 +99,44 @@ for (const style of styles) for (const path of creationPathOptions(style).length
   });
 }
 
+for (const type of ["Estrategista", "Especialista"]) {
+  test(`creation and refunds preserve the Imaculado and ${type} slots, including earlier sheets`, async () => {
+    const tree = await import("../module/systems/especializacoes-2.mjs");
+    const style = styles.find(doc => doc.name === type);
+    const f = fixture(style, origins.find(origin => origin.name === "Imaculado"), creationPathOptions(style)[0]);
+    const plan = await prepareCreationCompletion(f.actor, f.draft, f.catalog, f.options);
+    const flags = Object.fromEntries(Object.entries(plan.actor).filter(([key]) => key.startsWith("flags.jujutsu-system."))
+      .map(([key, value]) => [key.split(".").at(-1), value]));
+    const actor = { ...f.actor, items: plan.create.map(doc => ({ ...doc, id: doc._id, getFlag: (s, k) => doc.flags?.[s]?.[k] })),
+      getFlag: (_, key) => flags[key], system: { legacy2: {}, details: { level: 1 } },
+      async update(changes) { for (const [key, value] of Object.entries(changes)) flags[key.split(".").at(-1)] = value; },
+      async deleteEmbeddedDocuments(_, ids) { this.items = this.items.filter(item => !ids.includes(item.id)); }
+    };
+    actor.itemTypes = { class: actor.items.filter(item => item.type === "class") };
+    const initial = structuredClone(flags.custosEspecializacoes);
+    const restricted = type === "Especialista" ? "manipulacao-feitico" : "medico-campo";
+    assert.equal(initial.filter(entry => entry.custo === "origem-canalizacao").length, 2);
+    assert.equal(initial.filter(entry => entry.custo === restricted).length, 1);
+    assert.equal(tree.escolhasDisponiveis(actor), 0);
+    // The previous creator left the receipt empty. Opening the old tree inferred regular payments.
+    delete flags.creation2.specializationPayments;
+    flags.custosEspecializacoes = type === "Estrategista" ? [] : initial.map(({ nome }) => ({ nome, custo: "normal" }));
+    await tree.sincronizarEspecializacoes(actor, graph);
+    assert.deepEqual(flags.custosEspecializacoes, initial);
+    assert.equal(flags.creation2.specializationPayments, true);
+    for (const { nome } of initial.slice().reverse()) {
+      assert(await tree.esquecer(actor, nome), nome);
+      assert.equal(tree.escolhasDisponiveis(actor), 0);
+    }
+    const groups = tree.escolhasRestritas(actor);
+    assert.equal(groups.find(group => group.id === "origem-canalizacao").disponiveis, 2);
+    assert.equal(groups.find(group => group.id === restricted).disponiveis, 1);
+    assert.equal(await tree.aprender(actor, "Passo Esguio"), false);
+    actor.system.details.level = 2;
+    assert.equal(tree.escolhasDisponiveis(actor), 2);
+  });
+}
+
 test("canceling a real size modal leaves all styles empty and each can complete on retry", async () => {
   for (const style of styles) {
     const f = fixture(style, origins.find(origin => origin.name === "Maldição"), creationPathOptions(style)[0]);

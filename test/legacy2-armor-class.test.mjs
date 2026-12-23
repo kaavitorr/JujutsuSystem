@@ -123,13 +123,31 @@ test("unequipping armor restores the default formula even when the armor was wor
   prepare(actor); assert.equal(actor.system.attributes.ac.value, Ruleset.resistanceClass(actor));
 });
 
-test("the chosen attribute's optional limit applies to its whole value and magical base is counted once", () => {
+test("ordinary armor keeps the attribute cap and magical base is counted once", () => {
   for (const type of ["character", "npc"]) {
-    const actor = fixture(type), item = armor(actor, { base: 8, ability: "str", limit: 3 });
+    const actor = fixture(type), item = armor(actor, { base: 8, ability: "str", limit: 3, type: "medium" });
     item.system.armor.value = 10; // Prepared magical base: +2.
     prepare(actor); assert.equal(actor.system.attributes.ac.value, 13);
     item.system.armor.dex = 0;
     prepare(actor); assert.equal(actor.system.attributes.ac.value, 10);
+  }
+});
+
+test("natural armor adds only the points above its limit", () => {
+  for (const type of ["character", "npc"]) {
+    const actor = fixture(type), item = armor(actor, { base: 12, ability: "str", limit: 4 });
+    for (const [score, expected] of [[2,12],[4,12],[5,13],[8,16],[12,20]]) {
+      actor.system.abilities.str.value = score;
+      prepare(actor);
+      assert.equal(actor.system.attributes.ac.value, expected);
+      assert.match(actor.system.attributes.ac.formula, /max\(0, @abilities.str.value - 4\)/);
+    }
+    item.system.armor.value = 14;
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.value, 22);
+    item.system.armor.dex = 0;
+    prepare(actor);
+    assert.equal(actor.system.attributes.ac.value, 26);
   }
 });
 

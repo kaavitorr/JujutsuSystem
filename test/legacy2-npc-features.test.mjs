@@ -75,3 +75,33 @@ test("encyclopedia rolls use the current full principal attribute and the ND dam
     assert.deepEqual(rules.npcFeatureRollData(actor, "dex"), { npcPrincipal: 8, npcDamageDice: expected });
   }
 });
+
+test("the live feature hooks grant and adjust shield exactly once, including manual removal", async () => {
+  const callbacks = {}; rules.registerNpcFeatureHooks({ on(name, fn) { callbacks[name] = fn; } });
+  const { actor } = fixture();
+  actor.items = [];
+  actor.flags = {};
+  actor.system.legacy2.nd = 5;
+  actor.system.armorPoints = { value: 0, max: 0 };
+  let writes = 0;
+  actor.update = async patch => {
+    writes++;
+    actor.system.armorPoints = { value: patch["system.armorPoints.value"], max: patch["system.armorPoints.max"] };
+    actor.flags["jujutsu-system"] = { corpoResistenteShield: patch["flags.jujutsu-system.corpoResistenteShield"] };
+  };
+  const body = { name: "Corpo Resistente", type: "feat", parent: actor };
+  actor.items.push(body);
+  await Promise.all([callbacks.createItem(body, {}, "gm"), callbacks.createItem(body, {}, "gm")]);
+  assert.deepEqual(actor.system.armorPoints, { value: 10, max: 10 });
+  assert.equal(writes, 1);
+  actor.system.armorPoints.value = 4;
+  await callbacks.updateActor(actor, { "system.armorPoints.value": 4 }, {}, "gm");
+  assert.equal(writes, 1);
+  actor.system.legacy2.nd = 8;
+  await callbacks.updateActor(actor, { "system.legacy2.nd": 8 }, {}, "gm");
+  assert.deepEqual(actor.system.armorPoints, { value: 10, max: 16 });
+  actor.items = [];
+  await callbacks.deleteItem(body, {}, "gm");
+  assert.deepEqual(actor.system.armorPoints, { value: 0, max: 0 });
+  assert.equal(writes, 3);
+});

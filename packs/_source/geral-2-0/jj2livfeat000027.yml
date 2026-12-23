@@ -1,0 +1,32 @@
+_id: jj2livfeat000027
+name: Fúria de Metal
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/lamina-partida.webp
+folder: jj2livfold000004
+sort: 600000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: furia-de-metal
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Defletir</em></p><p>Toda vez que você realizar uma jogada de ataque corpo-a-corpo ou a distância contra uma criatura ou uma Técnica de 5 ou menos dados de dano, você pode se mover 3 metros para uma direção qualquer. Se você parar no alcance de outra criatura, você pode usar a mesma rolagem para realizar um ataque contra ela usando as mesmas ações.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Defletir
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Defletir
+      ordem: 6
+_key: '!items!jj2livfeat000027'

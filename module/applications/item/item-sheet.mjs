@@ -382,7 +382,8 @@ export default class ItemSheet5e extends PrimarySheetMixin(DocumentSheet5e) {
       if ( Array.from(types).some(isSpiritDamageType) ) {
         context.baseDirectDamageField = Ruleset.spiritDisabled() ? "wounds" : "trauma";
       }
-      context.jj2Grupos = Object.fromEntries(WEAPON_GROUPS.map(g => [g.key, g.label]));
+      // Feitiço is a technique proficiency, not a physical weapon group.
+      context.jj2Grupos = Object.fromEntries(WEAPON_GROUPS.filter(g => g.key !== "spell").map(g => [g.key, g.label]));
     }
     // 2.0: custo de ativação vira número de ações (Pontos de Ação)
     context.jj2Acoes = Ruleset.isV2();

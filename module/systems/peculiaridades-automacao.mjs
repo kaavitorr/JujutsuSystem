@@ -35,6 +35,7 @@
  */
 
 import { applyGameCondition } from "../applications/actor/jj/conditions.mjs";
+import { damageForReversalTarget } from "./legacy2-spell-reversal.mjs";
 import { temPeculiaridade, imunidadeCondicao } from "./peculiaridades-data.mjs";
 import { registerPeculiarityEffectHooks } from "./peculiaridades-effects.mjs";
 export { PECULIARIDADES, temPeculiaridade, imunidadeCondicao } from "./peculiaridades-data.mjs";
@@ -275,14 +276,22 @@ Hooks.on("dnd5e.postUseActivity", async (activity, usageConfig, results) => {
 
 /* ── 21 Corpo Frágil ──────────────────────────────────────────────────────── */
 
-// Reflexo de aplicação: evita recursão quando o dano extra reaplica applyDamage.
+/** O Fulgor não guarda os Rolls originais. Conserve a restrição até conhecer o alvo. */
+export function peculiarityDamageDice(rolls) {
+  return rolls.flatMap(roll => (roll.dice ?? []).map(die => ({
+    faces: die.faces, number: die.number,
+    ...(roll.options?.jj2ReversaoOfensiva ? { jj2ReversaoOfensiva: true } : {})
+  })));
+}
+
 export async function preparePeculiarityDamage(actor, damages, options = {}) {
   if (!temPeculiaridade(actor, "corpo-fragil") || !Array.isArray(damages)
     || !damages.some(damage => damage.value > 0)) return damages;
   const origem = options.origin ?? options.originatingMessage;
   const snapshot = origem?.flags?.["jujutsu-system"]?.peculiarityDamageSource;
   const rolls = origem?.rolls ?? [];
-  const dados = (snapshot?.dice ?? rolls.flatMap(roll => roll.dice ?? [])).filter(die => die.faces > 0 && die.faces !== 20);
+  const dados = damageForReversalTarget(actor, snapshot?.dice ?? peculiarityDamageDice(rolls))
+    .filter(die => die.faces > 0 && die.faces !== 20);
   if ( !dados.length ) return damages;
   // Comum (arma): +1 dado · Técnica (spell/feat): +1/3 dos dados totais (teto p/ cima).
   const tipoItem = snapshot?.itemType ?? origem?.item?.type ?? origem?.getAssociatedItem?.()?.type;
@@ -293,8 +302,8 @@ export async function preparePeculiarityDamage(actor, damages, options = {}) {
   const faces = dados[0].faces ?? 6;
   const baseDamage = damages.find(damage => damage.value > 0);
   const baseRoll = rolls.find(roll => roll.options?.type)?.options;
-  const tipo = snapshot?.type ?? baseRoll?.type ?? baseDamage?.type ?? "bludgeoning";
-  const destination = snapshot ?? baseRoll ?? baseDamage;
+  const destination = snapshot ?? (baseDamage.type ? baseDamage : baseRoll);
+  const tipo = destination?.type ?? "bludgeoning";
   const extra = await new Roll(`${quantidade}d${faces}`).evaluate();
   await extra.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `Corpo Frágil — dano adicional (${quantidade}d${faces})` });
   return [...damages, { value: Math.max(0, extra.total), type: tipo, properties: new Set(),

@@ -89,6 +89,24 @@ test("the Restringido proficiency panel disables every positive Feitiçaria rank
   const row=context.proficiencyPanels.find(panel=>panel.category==="skills").rows.find(row=>row.key==="arc");
   assert(row.dots.filter(dot=>dot.value>0).every(dot=>dot.disabled));assert.equal(row.dots[0].disabled,false);
 });
+test("the creator displays Feitiço together with weapon proficiencies using the shared budget",async()=>{
+  const app=new Creation(actor("spell-rank"));
+  const style={uuid:"Item.specialist",name:"Especialista",system:{identifier:"especialista"},flags:{"jujutsu-system":{legacy2:{proficiencias:{armas:3}}}}};
+  app.catalog={styles:[style],species:[],graph:{porNome:new Map(),categorias:[]},customization:Object.fromEntries(Object.keys(app.draft.customization).map(key=>[key,[]]))};
+  app.draft.style=style.uuid;
+  app.draft.proficiencies.armas.spell=2;
+  const panel=(await app._prepareContext({})).proficiencyPanels.find(panel=>panel.category==="armas");
+  const spell=panel.rows.find(row=>row.key==="spell");
+  assert.equal(panel.label,"Armas e Feitiço");
+  assert.equal(panel.spent,1);
+  assert.equal(panel.remaining,2);
+  assert.equal(spell.label,"Feitiço");
+  assert.equal(spell.icon,"energy");
+  assert.equal(spell.rank,2);
+  assert.equal(spell.dots.find(dot=>dot.value===3).disabled,false);
+  assert.equal(spell.dots.find(dot=>dot.value===4).disabled,false);
+  assert(!spell.dots.some(dot=>dot.value===0));
+});
 test("Imaculado disables the Restringido card and its action refuses the incompatible choice",async()=>{
   const app=new Creation(actor("blocked-combination"));
   const restricted={uuid:"Item.restricted",name:"Restringido",system:{identifier:"restringido"},flags:{"jujutsu-system":{legacy2:{espIniciais:1}}}};

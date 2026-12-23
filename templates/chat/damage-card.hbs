@@ -7,6 +7,7 @@
     {{> "dnd5e.card-header" }}
 
     {{!-- Supplements --}}
+    {{#if reversalBonus}}<p class="supplement">Reversão Ofensiva <strong>+{{reversalBonus}}</strong> contra espíritos amaldiçoados.</p>{{/if}}
     {{#if onSave}}
     <p class="supplement"><strong>{{ localize "DND5E.SAVE.OnSave" }}</strong> {{ onSave }}</p>
     {{/if}}
@@ -24,7 +25,7 @@
         </span>
     </button>
     {{#unless isPrivate}}
-    <div class="roll-breakdown" popover>{{> "dnd5e.damage-breakdown" }}</div>
+    <div class="roll-breakdown" popover data-jj2-roll-detail="damage"></div>
     {{/unless}}
 </section>
 

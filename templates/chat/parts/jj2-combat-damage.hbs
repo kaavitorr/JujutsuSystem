@@ -1,5 +1,6 @@
 <div class="jj2-combat-damage">
     {{> "dnd5e.jj2-combat-roll" }}
+    {{#if reversalBonus}}<p class="supplement">Reversão Ofensiva <strong>+{{reversalBonus}}</strong> contra espíritos amaldiçoados.</p>{{/if}}
     {{#if showTray}}
     <damage-application class="dnd5e2"></damage-application>
     {{/if}}

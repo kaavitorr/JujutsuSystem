@@ -14,4 +14,6 @@
     </span>
     {{/if}}
 </button>
-<div class="roll-breakdown" popover>{{{ tooltip }}}</div>
+{{#unless isPrivate}}
+<div class="roll-breakdown" popover {{#if deferDetails}}data-jj2-roll-detail="{{ rollIndex }}"{{/if}}>{{{ tooltip }}}</div>
+{{/unless}}

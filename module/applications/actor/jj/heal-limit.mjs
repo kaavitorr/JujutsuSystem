@@ -84,10 +84,7 @@ export function resetHealLimitsByTechnique(activity) {
   }
 }
 
-// ── preUseActivity (caminho padrão / tipos sem card customizado, ex.: transform):
-//    veta a Cura com limite esgotado e dispara o reset-por-técnica. Para os tipos
-//    com card customizado, isto é coberto pelos próprios cards (ver chamadas a
-//    resetHealLimitsByTechnique em chat-card/extra-cards/reducao-dano). ──────────
+// A validação pode impedir o uso, mas só a confirmação libera outras curas.
 Hooks.on("dnd5e.preUseActivity", (activity) => {
   if (activity?.type === "reduction") return; // Custom flow resets only after confirmation.
   if ( activity?.type === "heal" ) {
@@ -97,7 +94,9 @@ Hooks.on("dnd5e.preUseActivity", (activity) => {
       return false;
     }
   }
-  resetHealLimitsByTechnique(activity);
+});
+Hooks.on("dnd5e.postUseActivity", activity => {
+  if (activity?.type !== "reduction") resetHealLimitsByTechnique(activity);
 });
 
 /* -------------------------------------------- */

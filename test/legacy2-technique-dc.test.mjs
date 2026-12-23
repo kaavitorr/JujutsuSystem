@@ -27,14 +27,14 @@ test("the player's technique DC uses the selected principal and Constitution sco
   actor.system.legacy2.principalEscolhido = "wis";actor.system.abilities.wis.value = 11;
   actor.system.abilities.con.value = 4;
   const data = buildLegacy2Context(actor, config, Ruleset).techniqueDC;
-  assert.equal(data.value, 17.5);assert.equal(data.ability, "wis");
-  assert.equal(data.tooltip, "10 + (wis (11) + con (4)) / 2 = 17.5");
+  assert.equal(data.value, 17);assert.equal(data.ability, "wis");
+  assert.equal(data.tooltip, "10 + ⌊(wis (11) + con (4)) ÷ 2⌋ = 17");
 });
 test("the NPC's technique DC uses its archetype principal and refreshes after profile/attribute changes", () => {
   const actor = fixture("npc");actor.system.abilities.dex.value = 8;
   const archetype = { type: "archetype", id: "arch", name: "Ágil", system: { pesos: { str: 1, dex: 5, con: 2, int: 2, wis: 1, cha: 1 } } };
   actor.items.push(archetype);
-  assert.equal(buildNpc2Context(actor, config, Ruleset).techniqueDC?.value, 15.5);
+  assert.equal(buildNpc2Context(actor, config, Ruleset).techniqueDC?.value, 15);
   archetype.system.pesos = { str: 1, dex: 1, con: 2, int: 1, wis: 2, cha: 5 };actor.system.abilities.cha.value = 9;
   const data = buildNpc2Context(actor, config, Ruleset).techniqueDC;
   assert.equal(data.value, 16);assert.equal(data.ability, "cha");
@@ -50,18 +50,22 @@ function save(actor, calculation, formula = "", bonus = "") {
   return Object.assign(new Save(), { actor, ability: "con", labels: {},
     save: { dc: { calculation, formula, bonus } }, getRollData: () => ({}), prepareDamageLabel() {} });
 }
-test("automatic save activities use the same fractional technique DC as the sheet, with bonuses", () => {
+test("automatic saves use the rounded-down technique DC on both sheets, including bonuses", () => {
   for (const type of ["character", "npc"]) {
     const actor = fixture(type);
     if (type === "npc")actor.items.push({ type: "archetype", system: { pesos: { int: 12 } } });
     actor.system.abilities.con.value = 4;
     const automatic = save(actor, "spellcasting", "", "2");automatic.prepareFinalData();
-    assert.equal(automatic.save.dc.value, 17.5);
-    const noFormula = save(actor, "");noFormula.prepareFinalData();assert.equal(noFormula.save.dc.value, 15.5);
+    assert.equal(automatic.save.dc.value, 17);
+    assert.equal(automatic.labels.save, "17");
+    const noFormula = save(actor, "");noFormula.prepareFinalData();assert.equal(noFormula.save.dc.value, 15);
+    const fractionalBonus = save(actor, "initial", "", "1.25");fractionalBonus.prepareFinalData();
+    assert.equal(fractionalBonus.save.dc.value, 16);
   }
 });
 test("explicit custom DCs and the native 1.0 calculation remain available", () => {
   const custom = save(fixture(), "", "27", "2");custom.prepareFinalData();assert.equal(custom.save.dc.value, 29);
+  const explicit = save(fixture(), "", "17.5");explicit.prepareFinalData();assert.equal(explicit.save.dc.value, 17.5);
   const vehicle = save(fixture("vehicle"), "spellcasting");vehicle.prepareFinalData();assert.equal(vehicle.save.dc.value, 99);
   version = "1.0";
   try { const native = save(fixture(), "spellcasting");native.prepareFinalData();assert.equal(native.save.dc.value, 99); }
@@ -74,7 +78,7 @@ test("the actor's prepared spell DC agrees with the technique metric", () => {
     Ruleset, (...args) => helper.techniqueDifficulty?.(...args), CONFIG);
   const actor = fixture();actor.system.parent = actor;
   actor.system.abilities.con.value = 4;
-  prepare.call(actor.system);assert.equal(actor.system.attributes.spell.dc, 15.5);
+  prepare.call(actor.system);assert.equal(actor.system.attributes.spell.dc, 15);
 });
 
 test("class spellcasting cards use the same technique DC in 2.0", () => {
@@ -88,7 +92,7 @@ test("class spellcasting cards use the same technique DC in 2.0", () => {
   actor.system.abilities.con.value = 4;
   const item = { parent: { actor }, spellcasting: { ability: "wis", preparation: {} } };
   prepare.call(item, {});
-  assert.equal(item.spellcasting.save, 15.5);
+  assert.equal(item.spellcasting.save, 15);
   version = "1.0";
   try { prepare.call(item, {}); assert.equal(item.spellcasting.save, 99); }
   finally { version = "2.0"; }
@@ -118,7 +122,7 @@ test("summons configured to match saving throws use the summoner's automatic DC"
     const { actorUpdates } = await prepare.call(activity, summon, {}, {});
     return actorUpdates.items[0].effects[0].system.changes[0].value;
   };
-  assert.equal(await getDC(), 15.5);
+  assert.equal(await getDC(), 15);
   activity.flat = { save: 21 };
   assert.equal(await getDC(), 21);
   delete activity.flat;

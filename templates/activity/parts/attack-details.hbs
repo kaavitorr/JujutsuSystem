@@ -7,7 +7,7 @@
         <label for="{{@root.partId}}-proficiencyGroup">Proficiência do ataque</label>
         <div class="form-fields">
             <select id="{{@root.partId}}-proficiencyGroup" name="attack.proficiencyGroup">
-                {{selectOptions @root.proficiencyGroups selected=@root.source.attack.proficiencyGroup blank="Sem grupo (+0)"}}
+                {{selectOptions @root.proficiencyGroups selected=@root.source.attack.proficiencyGroup blank=@root.proficiencyBlank}}
             </select>
         </div>
         <p class="hint">Aplica o bônus ou a penalidade do grupo ao acerto. Para jogadores, Acerto Fixo ignora a proficiência.</p>

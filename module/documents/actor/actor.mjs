@@ -1,3 +1,4 @@
+import { prepareReverseLimits } from "../../systems/legacy2-reverse-limits.mjs";
 import Ruleset from "../../systems/ruleset.mjs";
 import { applyLegacy2TestRoll } from "../../applications/dice/legacy2-test-roll.mjs";
 import { replacesNativeConditionRoll } from "../../systems/legacy2-condition-rolls.mjs";
@@ -29,10 +30,12 @@ import SelectChoices from "./select-choices.mjs";
 import * as Trait from "./trait.mjs";
 import ConditionData from "../../data/active-effect/condition.mjs";
 import { performValidatedCustomizationBatch } from "../../applications/actor/jj/legacy2-customization.mjs";
+import { performReversalBatch } from "../../systems/legacy2-spell-reversal.mjs";
 import { preparePeculiarityDamage, preparePeculiarityRest } from "../../systems/peculiaridades-automacao.mjs";
 import { prepareLegacy2ResourceBases, legacy2ShortRestRecovery, legacy2LongRestWounds } from "../../systems/legacy2-resources.mjs";
 import { resetSizePreparation, preventSizePushRoll } from "../../systems/legacy2-size.mjs";
 import { handSealsRestUpdates } from "../../systems/legacy2-hand-seals.mjs";
+import { domainRestUpdates } from "../../systems/legacy2-domain.mjs";
 import { syncImportedHandSeals } from "../../systems/legacy2-hand-seal-hooks.mjs";
 import { syncPotentialPoints } from "../../systems/legacy2-potential-points.mjs";
 
@@ -435,6 +438,7 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
     }
 
     if (phase === "initial") prepareLegacy2ResourceBases(this.system, this, Ruleset);
+    if (phase === "initial" && this.system.legacy2?.reverseEnergy) prepareReverseLimits(this);
     super.applyActiveEffects(phase);
 
     // Ensure conditions are evaluated for all effects even if they don't have changes
@@ -2515,7 +2519,7 @@ export default class Actor5e extends SystemDocumentMixin(Actor) {
       result.deltas.hitPoints = dhp2;
       result.dhp = dhp2;
       // Selos de Mão (2.0): recupera todos os usos em descanso curto ou longo
-      Object.assign(result.updateData, handSealsRestUpdates(this));
+      Object.assign(result.updateData, handSealsRestUpdates(this), domainRestUpdates(this, result));
     }
 
     result.dhp = result.deltas.hitPoints;
@@ -4038,11 +4042,12 @@ async _preUpdate(changed, options, user) {
       action: "update", documentName: "Item", updates: updates.item, parent: this,
       ...options, ...updateOptions
     });
+    const commit = () => performReversalBatch(this, operations, () => foundry.documents.modifyBatch(operations));
     if ( this.type === "character" && Ruleset.isV2()
       && operations.some(operation => operation.documentName === "Item" && operation.parent === this) ) {
-      return performValidatedCustomizationBatch(this, operations, () => foundry.documents.modifyBatch(operations));
+      return performValidatedCustomizationBatch(this, operations, commit);
     }
-    return foundry.documents.modifyBatch(operations);
+    return commit();
   }
 }
 

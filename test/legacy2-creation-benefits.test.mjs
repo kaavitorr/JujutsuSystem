@@ -60,9 +60,12 @@ test("Mestre das Armas adds two weapon points and requires both in the same type
   const f=fixture(fighter,origin("Feitiço Inato"),"mestre-armas");
   Object.assign(f.draft.proficiencies.armas,{martialM:1,simpleM:1,simpleR:1});
   assert(validateCreation(f.draft,f.catalog).some(error=>error.message.includes("Maestria")));
-  Object.assign(f.draft.proficiencies.armas,{martialM:2,simpleM:1,simpleR:0});
+  Object.assign(f.draft.proficiencies.armas,{martialM:1,simpleM:0,simpleR:0,spell:3});
+  assert(validateCreation(f.draft,f.catalog).some(error=>error.message.includes("Maestria")));
+  Object.assign(f.draft.proficiencies.armas,{martialM:2,simpleM:0,simpleR:0,spell:2});
   assert.deepEqual(validateCreation(f.draft,f.catalog),[]);
   let id=0;const plan=await prepareCreationCompletion(f.actor,f.draft,f.catalog,{resolve,idFactory:()=>`creation${++id}`});
+  assert.equal(plan.actor["system.legacy2.armas"].spell,2);
   const actor={system:{details:{level:1},legacy2:{pontos:{gastos:plan.actor["system.legacy2.pontos.gastos"]}}},
     itemTypes:{class:[{getFlag:()=>fighter.flags["jujutsu-system"].legacy2}]},
     getFlag:(_scope,key)=>key==="caminhoEstilo"?plan.actor["flags.jujutsu-system.caminhoEstilo"]:undefined};
@@ -73,6 +76,9 @@ test("Restringido cannot allocate or finish with initial Feitiçaria proficiency
   const restricted=style("Restringido"),f=fixture(restricted,origin("Feitiço Inato"));
   f.draft.proficiencies.skills.ath=2;
   assert.equal(allocateCreationRank(f.draft,restricted,"skills","arc",1),false);
+  // A restrição de Feitiçaria não impõe por si só uma nova restrição de aquisição ao grupo Feitiço.
+  const draft=creationDraft(f.actor);
+  assert(allocateCreationRank(draft,restricted,"armas","spell",1));
   Object.assign(f.draft.proficiencies.skills,{ath:0,arc:3});
   assert(validateCreation(f.draft,f.catalog).some(error=>error.message.includes("Feitiçaria")));
 });

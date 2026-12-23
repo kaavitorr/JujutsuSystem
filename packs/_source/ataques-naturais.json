@@ -14532,16 +14532,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Intelecto, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano igual ao atributo de Int à criatura atacante.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Intelecto - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano igual ao atributo de Int à criatura atacante.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 14,
           "ability": "int",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -14557,14 +14557,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.int.mod"
+              "value": "14 + max(0, @abilities.int.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "int"
+                "base": 14,
+                "atributo": "int",
+                "limite": 6
               }
             }
           }
@@ -14574,8 +14575,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "int"
+            "base": 14,
+            "atributo": "int",
+            "limite": 6
           },
           "efeito": "Causa dano igual ao atributo de Int à criatura atacante.",
           "thorns": {
@@ -14590,7 +14592,8 @@
             "descriptionHashesBefore": [
               "78166135"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14609,16 +14612,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 8 + Força, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 12 + máx(0, Força - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 8,
+          "value": 12,
           "ability": "str",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -14634,14 +14637,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "8 + @abilities.str.mod"
+              "value": "12 + max(0, @abilities.str.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 8,
-                "atributo": "str"
+                "base": 12,
+                "atributo": "str",
+                "limite": 4
               }
             }
           }
@@ -14651,8 +14655,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 8,
-            "atributo": "str"
+            "base": 12,
+            "atributo": "str",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -14661,7 +14666,8 @@
             "descriptionHashesBefore": [
               "6a9650a1"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14680,16 +14686,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 13 + Força, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + máx(0, Força - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 13,
+          "value": 16,
           "ability": "str",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -14705,14 +14711,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "13 + @abilities.str.mod"
+              "value": "16 + max(0, @abilities.str.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 13,
-                "atributo": "str"
+                "base": 16,
+                "atributo": "str",
+                "limite": 6
               }
             }
           }
@@ -14722,8 +14729,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 13,
-            "atributo": "str"
+            "base": 16,
+            "atributo": "str",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -14732,7 +14740,8 @@
             "descriptionHashesBefore": [
               "1c72a77"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14751,16 +14760,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 6 + Agilidade, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + máx(0, Agilidade - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 6,
+          "value": 10,
           "ability": "dex",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -14776,14 +14785,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "6 + @abilities.dex.mod"
+              "value": "10 + max(0, @abilities.dex.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 6,
-                "atributo": "dex"
+                "base": 10,
+                "atributo": "dex",
+                "limite": 4
               }
             }
           }
@@ -14793,8 +14803,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 6,
-            "atributo": "dex"
+            "base": 10,
+            "atributo": "dex",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -14803,7 +14814,8 @@
             "descriptionHashesBefore": [
               "81eb129e"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14822,16 +14834,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Agilidade, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Agilidade - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 14,
           "ability": "dex",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -14847,14 +14859,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.dex.mod"
+              "value": "14 + max(0, @abilities.dex.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "dex"
+                "base": 14,
+                "atributo": "dex",
+                "limite": 6
               }
             }
           }
@@ -14864,8 +14877,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "dex"
+            "base": 14,
+            "atributo": "dex",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -14874,7 +14888,8 @@
             "descriptionHashesBefore": [
               "4100eded"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14893,16 +14908,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Constituição - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 14,
           "ability": "con",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -14918,14 +14933,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.con.mod"
+              "value": "14 + max(0, @abilities.con.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "con"
+                "base": 14,
+                "atributo": "con",
+                "limite": 4
               }
             }
           }
@@ -14935,8 +14951,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "con"
+            "base": 14,
+            "atributo": "con",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -14945,7 +14962,8 @@
             "descriptionHashesBefore": [
               "e0e57846"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -14964,16 +14982,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 19 + máx(0, Constituição - 8), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 14,
+          "value": 19,
           "ability": "con",
-          "dex": null
+          "dex": 8
         }
       },
       "effects": [
@@ -14989,14 +15007,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "14 + @abilities.con.mod"
+              "value": "19 + max(0, @abilities.con.value - 8)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 14,
-                "atributo": "con"
+                "base": 19,
+                "atributo": "con",
+                "limite": 8
               }
             }
           }
@@ -15006,8 +15025,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 14,
-            "atributo": "con"
+            "base": 19,
+            "atributo": "con",
+            "limite": 8
           },
           "equipmentPdn": {
             "version": 1,
@@ -15016,7 +15036,8 @@
             "descriptionHashesBefore": [
               "56083862"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15035,16 +15056,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 12 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + máx(0, Constituição - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 12,
+          "value": 16,
           "ability": "con",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15060,14 +15081,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "12 + @abilities.con.mod"
+              "value": "16 + max(0, @abilities.con.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 12,
-                "atributo": "con"
+                "base": 16,
+                "atributo": "con",
+                "limite": 6
               }
             }
           }
@@ -15077,8 +15099,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 12,
-            "atributo": "con"
+            "base": 16,
+            "atributo": "con",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -15087,7 +15110,8 @@
             "descriptionHashesBefore": [
               "dd90c75c"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15106,16 +15130,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 20 + máx(0, Constituição - 8), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 16,
+          "value": 20,
           "ability": "con",
-          "dex": null
+          "dex": 8
         }
       },
       "effects": [
@@ -15131,14 +15155,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "16 + @abilities.con.mod"
+              "value": "20 + max(0, @abilities.con.value - 8)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 16,
-                "atributo": "con"
+                "base": 20,
+                "atributo": "con",
+                "limite": 8
               }
             }
           }
@@ -15148,8 +15173,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 16,
-            "atributo": "con"
+            "base": 20,
+            "atributo": "con",
+            "limite": 8
           },
           "equipmentPdn": {
             "version": 1,
@@ -15158,7 +15184,8 @@
             "descriptionHashesBefore": [
               "11f54da8"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15177,16 +15204,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 18 + máx(0, Constituição - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 14,
+          "value": 18,
           "ability": "con",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15202,14 +15229,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "14 + @abilities.con.mod"
+              "value": "18 + max(0, @abilities.con.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 14,
-                "atributo": "con"
+                "base": 18,
+                "atributo": "con",
+                "limite": 6
               }
             }
           }
@@ -15219,8 +15247,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 14,
-            "atributo": "con"
+            "base": 18,
+            "atributo": "con",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -15229,7 +15258,8 @@
             "descriptionHashesBefore": [
               "56083862"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15248,16 +15278,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 6 + Agilidade, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + máx(0, Agilidade - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 6,
+          "value": 10,
           "ability": "dex",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -15273,14 +15303,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "6 + @abilities.dex.mod"
+              "value": "10 + max(0, @abilities.dex.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 6,
-                "atributo": "dex"
+                "base": 10,
+                "atributo": "dex",
+                "limite": 4
               }
             }
           }
@@ -15290,8 +15321,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 6,
-            "atributo": "dex"
+            "base": 10,
+            "atributo": "dex",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -15300,7 +15332,8 @@
             "descriptionHashesBefore": [
               "81eb129e"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15319,16 +15352,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Agilidade, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 13 + máx(0, Agilidade - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 13,
           "ability": "dex",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15344,14 +15377,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.dex.mod"
+              "value": "13 + max(0, @abilities.dex.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "dex"
+                "base": 13,
+                "atributo": "dex",
+                "limite": 6
               }
             }
           }
@@ -15361,8 +15395,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "dex"
+            "base": 13,
+            "atributo": "dex",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -15371,7 +15406,8 @@
             "descriptionHashesBefore": [
               "4100eded"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15390,16 +15426,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 12 + Força, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Força - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 12,
+          "value": 14,
           "ability": "str",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15415,14 +15451,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "12 + @abilities.str.mod"
+              "value": "14 + max(0, @abilities.str.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 12,
-                "atributo": "str"
+                "base": 14,
+                "atributo": "str",
+                "limite": 6
               }
             }
           }
@@ -15432,8 +15469,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 12,
-            "atributo": "str"
+            "base": 14,
+            "atributo": "str",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -15442,7 +15480,8 @@
             "descriptionHashesBefore": [
               "c0b4b5a6"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15461,16 +15500,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + Força, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 18 + máx(0, Força - 8), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 16,
+          "value": 18,
           "ability": "str",
-          "dex": null
+          "dex": 8
         }
       },
       "effects": [
@@ -15486,14 +15525,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "16 + @abilities.str.mod"
+              "value": "18 + max(0, @abilities.str.value - 8)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 16,
-                "atributo": "str"
+                "base": 18,
+                "atributo": "str",
+                "limite": 8
               }
             }
           }
@@ -15503,8 +15543,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 16,
-            "atributo": "str"
+            "base": 18,
+            "atributo": "str",
+            "limite": 8
           },
           "equipmentPdn": {
             "version": 1,
@@ -15513,7 +15554,8 @@
             "descriptionHashesBefore": [
               "b319de22"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15532,16 +15574,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 8 + Sabedoria, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Sabedoria - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 8,
+          "value": 14,
           "ability": "wis",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -15557,14 +15599,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "8 + @abilities.wis.mod"
+              "value": "14 + max(0, @abilities.wis.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 8,
-                "atributo": "wis"
+                "base": 14,
+                "atributo": "wis",
+                "limite": 4
               }
             }
           }
@@ -15574,8 +15617,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 8,
-            "atributo": "wis"
+            "base": 14,
+            "atributo": "wis",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -15584,7 +15628,8 @@
             "descriptionHashesBefore": [
               "9f822d40"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15603,16 +15648,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 8 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano Ácido à criatura atacante igual à sua Resistência a dano Ácido.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + máx(0, Constituição - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano Ácido à criatura atacante igual à sua Resistência a dano Ácido.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 8,
+          "value": 10,
           "ability": "con",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -15628,14 +15673,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "8 + @abilities.con.mod"
+              "value": "10 + max(0, @abilities.con.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 8,
-                "atributo": "con"
+                "base": 10,
+                "atributo": "con",
+                "limite": 4
               }
             }
           }
@@ -15645,8 +15691,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 8,
-            "atributo": "con"
+            "base": 10,
+            "atributo": "con",
+            "limite": 4
           },
           "efeito": "Causa dano Ácido à criatura atacante igual à sua Resistência a dano Ácido.",
           "thorns": {
@@ -15661,7 +15708,8 @@
             "descriptionHashesBefore": [
               "37c326d9"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15680,16 +15728,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 12 + Força, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano Perfurante igual ao atributo de For à criatura atacante.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + máx(0, Força - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Causa dano Perfurante igual ao atributo de For à criatura atacante.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 12,
+          "value": 16,
           "ability": "str",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15705,14 +15753,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "12 + @abilities.str.mod"
+              "value": "16 + max(0, @abilities.str.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 12,
-                "atributo": "str"
+                "base": 16,
+                "atributo": "str",
+                "limite": 6
               }
             }
           }
@@ -15722,8 +15771,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 12,
-            "atributo": "str"
+            "base": 16,
+            "atributo": "str",
+            "limite": 6
           },
           "efeito": "Causa dano Perfurante igual ao atributo de For à criatura atacante.",
           "thorns": {
@@ -15739,7 +15789,8 @@
             "descriptionHashesBefore": [
               "6f044cb7"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15758,16 +15809,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> A criatura recebe +3 de resistência a dano Contundente.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 12 + máx(0, Constituição - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> A criatura recebe +3 de resistência a dano Contundente.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 12,
           "ability": "con",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -15783,14 +15834,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.con.mod"
+              "value": "12 + max(0, @abilities.con.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "con"
+                "base": 12,
+                "atributo": "con",
+                "limite": 6
               }
             }
           }
@@ -15824,8 +15876,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "con"
+            "base": 12,
+            "atributo": "con",
+            "limite": 6
           },
           "efeito": "A criatura recebe +3 de resistência a dano Contundente.",
           "thorns": null,
@@ -15836,7 +15889,8 @@
             "descriptionHashesBefore": [
               "ce289f64"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15855,16 +15909,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 8 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 11 + máx(0, Constituição - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 8,
+          "value": 11,
           "ability": "con",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -15880,14 +15934,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "8 + @abilities.con.mod"
+              "value": "11 + max(0, @abilities.con.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 8,
-                "atributo": "con"
+                "base": 11,
+                "atributo": "con",
+                "limite": 4
               }
             }
           }
@@ -15897,8 +15952,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 8,
-            "atributo": "con"
+            "base": 11,
+            "atributo": "con",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -15907,7 +15963,8 @@
             "descriptionHashesBefore": [
               "6f9a6d91"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -15926,16 +15983,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Recebe imunidade a dano Perfurante e Vulnerabilidade 10 a dano Contundente.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 13 + máx(0, Constituição - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p><p><strong>Efeito:</strong> Recebe imunidade a dano Perfurante e Vulnerabilidade 10 a dano Contundente.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 13,
           "ability": "con",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -15951,14 +16008,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.con.mod"
+              "value": "13 + max(0, @abilities.con.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "con"
+                "base": 13,
+                "atributo": "con",
+                "limite": 4
               }
             }
           }
@@ -16015,8 +16073,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "con"
+            "base": 13,
+            "atributo": "con",
+            "limite": 4
           },
           "efeito": "Recebe imunidade a dano Perfurante e Vulnerabilidade 10 a dano Contundente.",
           "thorns": null,
@@ -16027,7 +16086,8 @@
             "descriptionHashesBefore": [
               "b2da45ba"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -16046,16 +16106,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + máx(0, Constituição - 6), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 16,
           "ability": "con",
-          "dex": null
+          "dex": 6
         }
       },
       "effects": [
@@ -16071,14 +16131,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.con.mod"
+              "value": "16 + max(0, @abilities.con.value - 6)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "con"
+                "base": 16,
+                "atributo": "con",
+                "limite": 6
               }
             }
           }
@@ -16088,8 +16149,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "con"
+            "base": 16,
+            "atributo": "con",
+            "limite": 6
           },
           "equipmentPdn": {
             "version": 1,
@@ -16098,7 +16160,8 @@
             "descriptionHashesBefore": [
               "e0e57846"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -16117,16 +16180,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 10 + Constituição, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 16 + máx(0, Constituição - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 10,
+          "value": 16,
           "ability": "con",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -16142,14 +16205,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "10 + @abilities.con.mod"
+              "value": "16 + max(0, @abilities.con.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 10,
-                "atributo": "con"
+                "base": 16,
+                "atributo": "con",
+                "limite": 4
               }
             }
           }
@@ -16159,8 +16223,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 10,
-            "atributo": "con"
+            "base": 16,
+            "atributo": "con",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -16169,7 +16234,8 @@
             "descriptionHashesBefore": [
               "e0e57846"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,
@@ -16188,16 +16254,16 @@
         "rarity": "",
         "identified": true,
         "description": {
-          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 8 + Agilidade, usando o valor inteiro do atributo.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
+          "value": "<p>Armadura natural. <strong>Classe de Resistência:</strong> 14 + máx(0, Agilidade - 4), somando apenas os pontos do atributo acima do limite.</p><p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>",
           "chat": ""
         },
         "quantity": 1,
         "weight": 0,
         "equipped": false,
         "armor": {
-          "value": 8,
+          "value": 14,
           "ability": "dex",
-          "dex": null
+          "dex": 4
         }
       },
       "effects": [
@@ -16213,14 +16279,15 @@
             {
               "key": "system.attributes.ac.bonus",
               "mode": 2,
-              "value": "8 + @abilities.dex.mod"
+              "value": "14 + max(0, @abilities.dex.value - 4)"
             }
           ],
           "flags": {
             "jujutsu-system": {
               "armaduraNaturalCR": {
-                "base": 8,
-                "atributo": "dex"
+                "base": 14,
+                "atributo": "dex",
+                "limite": 4
               }
             }
           }
@@ -16230,8 +16297,9 @@
         "jujutsu-system": {
           "armaduraNatural": true,
           "cr": {
-            "base": 8,
-            "atributo": "dex"
+            "base": 14,
+            "atributo": "dex",
+            "limite": 4
           },
           "equipmentPdn": {
             "version": 1,
@@ -16240,7 +16308,8 @@
             "descriptionHashesBefore": [
               "8d28cd70"
             ]
-          }
+          },
+          "naturalArmorBalanceVersion": 1
         }
       },
       "folder": null,

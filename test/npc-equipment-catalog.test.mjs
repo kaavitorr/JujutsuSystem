@@ -13,14 +13,15 @@ test("natural weapon costs use actions exactly once while optional energy expend
   assert.deepEqual(api.normalizeNpcEquipment(after),after);assert.equal(before.system.activities.attack.activation.value,undefined);
  }
 });
-test("equipped natural armor uses its selected whole attribute; only real resistance effects transfer",()=>{
+test("equipped natural armor uses the rebalanced threshold; only real resistance effects transfer",()=>{
  const item={_id:"jjnar00000000020",name:"Ossada",type:"equipment",flags:{"jujutsu-system":{armaduraNatural:true,cr:{base:10,atributo:"con"}}},
   system:{type:{value:"natural"},armor:{value:10,ability:"con",dex:null},description:{value:"somada ao cálculo"},activities:{}},effects:[
    {_id:"ac",transfer:false,disabled:false,flags:{"jujutsu-system":{armaduraNaturalCR:{base:10,atributo:"con"}}},system:{changes:[{key:"system.attributes.ac.bonus",value:"10 + @abilities.con.mod"}]}},
    {_id:"immune",transfer:false,disabled:false,system:{changes:[{key:"system.legacy2.resistances.piercing.immune",type:"override",value:true}]}},
    {_id:"vulnerable",transfer:false,disabled:false,system:{changes:[{key:"system.legacy2.resistances.bludgeoning.value",type:"add",value:-10}]}}]};
  const after=api.normalizeNpcEquipment(item);assert.equal(after.effects[0].disabled,true);assert.equal(after.effects[1].transfer,true);assert.equal(after.effects[2].transfer,true);
- assert.deepEqual(after.system.armor,item.system.armor);assert.match(after.system.description.value,/substitui/);assert.ok(!after.system.description.value.includes(".mod"));
+ assert.deepEqual(after.system.armor,{value:13,ability:"con",dex:4});assert.match(after.system.description.value,/substitui/);assert.ok(!after.system.description.value.includes(".mod"));
+ assert.deepEqual(api.normalizeNpcEquipment(after),after);
 });
 test("profile equipment redirects preserve archetype priority and produce real natural weapons",()=>{
  assert.equal(typeof api.profileEquipmentPlan,"function");

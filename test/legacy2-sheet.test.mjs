@@ -112,6 +112,15 @@ test("the refinement counter includes Tremores and intensive training exactly on
   assert.equal(sheet.buildLegacy2Context(a, config, Ruleset).refinement, 17);
 });
 
+test("the 2.0 sheet includes Energia Descomunal in the refinement limit without changing the current balance", () => {
+  const a = actor();
+  a.type = "character";
+  a.itemTypes.race = [{ type: "race", system: { identifier: "energia-descomunal" } }];
+  const context = sheet.buildLegacy2Context(a, config, Ruleset);
+  assert.equal(context.refinement, 12);
+  assert.equal(context.energyAvailable, 6);
+});
+
 test("saving current HP repeatedly with Destino Entrelaçado never turns its +2 species bonus into a permanent base", () => {
   const a = actor();
   a.type = "character";
@@ -238,8 +247,18 @@ test("scalar style attributes render and zero proficiency remains selectable", (
 test("weapon groups retain legacy keys so selecting proficiency affects existing weapon rolls", () => {
   assert.equal(typeof sheet.buildLegacy2Context, "function");
   const weapons = sheet.buildLegacy2Context(actor(), config, Ruleset).armas;
-  assert.deepEqual(weapons.map(weapon => weapon.label), ["Pesada", "Leve", "Projétil", "Desarmado", "Natural"]);
-  assert.deepEqual(weapons.map(weapon => weapon.key), ["martialM", "simpleM", "simpleR", "improv", "natural"]);
+  assert.deepEqual(weapons.map(weapon => weapon.label), ["Pesada", "Leve", "Projétil", "Desarmado", "Natural", "Feitiço"]);
+  assert.deepEqual(weapons.map(weapon => weapon.key), ["martialM", "simpleM", "simpleR", "improv", "natural", "spell"]);
+});
+test("Feitiço displays its individual proficiency rank alongside weapon ranks", () => {
+  const a = actor({ legacy2: { armas: { simpleM: 2, spell: 3 } } });
+  const proficiencies = sheet.buildLegacy2Context(a, config, Ruleset).armas;
+  const spell = proficiencies.find(group => group.key === "spell");
+  assert.equal(spell.rank, 3);
+  assert.equal(spell.rankLabel, Ruleset.rankLabel(3));
+  assert.equal(spell.bonus, Ruleset.rankBonus(3));
+  assert.equal(proficiencies.find(group => group.key === "simpleM").rank, 2);
+  assert.equal(sheet.buildLegacy2Context(actor(), config, Ruleset).armas.find(group => group.key === "spell").rank, 1);
 });
 test("invalid or overfull resource data cannot draw bars beyond their bounds", () => {
   assert.equal(typeof sheet.buildLegacy2Context, "function");

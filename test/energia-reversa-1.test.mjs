@@ -81,11 +81,12 @@ test("an old Kokusen cannot be redeemed in another combat, nor a rest opportunit
     assert.equal(await er.recuperarEnergiaReversa(actor, 1), false);
   }
 });
-test("the existing 2.0 formula and unrestricted conversion remain unchanged", async () => {
+test("2.0 heals using Constitution and cannot redeem 1.0 conversion credits", async () => {
   const { actor } = fixture(); version = "2.0";
   assert.equal(await er.usarEnergiaReversa(actor, 1), true);
   assert.equal(actor.system.attributes.hp.value, 14);
-  assert.equal(await er.recuperarEnergiaReversa(actor, 1), true);
+  actor.flags["jujutsu-system"].reversaRecuperacao = { tipo: "fulgor", combatId: "combat", restante: 10 };
+  assert.equal(await er.recuperarEnergiaReversa(actor, 1), false);
 });
 
 const classic = () => import("../module/applications/actor/jj/energia-reversa-1.mjs");

@@ -1,3 +1,5 @@
+import { withActorWriteLock } from "../../../systems/legacy2-actor-write-lock.mjs";
+
 /** Actor-backed resources. Native activities remain responsible for all consumption. */
 const safeId = id => typeof id === "string" && /^[a-zA-Z0-9_-]+$/.test(id)
   && !["__proto__", "constructor", "prototype", "reverseEnergy"].includes(id);
@@ -24,7 +26,12 @@ export function extraResourceCards(actor) {
     const max = integer(data.max);
     const value = Math.min(integer(data.value), max);
     const activity = resourceActivity(actor, data.activity);
-    return { ...card, value, max, ...(card.id === "reverseEnergy" ? { maxPerRound: integer(data.maxPerRound ?? 3) } : {}),
+    const source = actor._source?.system?.legacy2?.reverseEnergy ?? data;
+    return { ...card, value, max, ...(card.id === "reverseEnergy" ? {
+      maxPerRound: integer(data.maxPerRound ?? 3),
+      autoMax: !source.manualMax && (source.max ?? 30) === 30,
+      autoMaxPerRound: !source.manualMaxPerRound && (source.maxPerRound ?? 3) === 3
+    } : {}),
       pct: max ? 100 * value / max : 0, path: `${card.base}.value`,
       activity: data.activity ?? "", activityLabel: activity ? `${activity.item.name} · ${activity.name}` : "Nenhuma atividade vinculada",
       canUse: !!activity?.canUse };
@@ -59,7 +66,12 @@ export function resourceConsumptionTargets(activity, card, cost) {
   return others;
 }
 
-export async function saveExtraResource(sheet, id, data, { create = false } = {}) {
+export async function saveExtraResource(sheet, id, data, options = {}) {
+  if ( !sheet.isEditable ) return false;
+  return withActorWriteLock(sheet.actor, "cura", () => saveResourceChanges(sheet, id, data, options));
+}
+
+async function saveResourceChanges(sheet, id, data, { create = false, snapshot } = {}) {
   if ( !sheet.isEditable ) return false;
   const actor = sheet.actor;
   const card = extraResourceById(actor, id) ?? (create && safeId(id) ? {
@@ -74,19 +86,43 @@ export async function saveExtraResource(sheet, id, data, { create = false } = {}
   const maxPerRound = hasRoundMax ? Number(data.maxPerRound) : null;
   if (hasRoundMax && (data.maxPerRound === null || String(data.maxPerRound).trim() === ""
     || !Number.isInteger(maxPerRound) || maxPerRound < 0)) return false;
-  const activity = data.activity ? resourceActivity(actor, data.activity) : null;
-  if ( data.activity && !activity ) return false;
+  const original = snapshot ?? card;
+  const changes = {};
+  // Somente campos editados saem do diálogo. O saldo e os efeitos podem mudar enquanto ele fica aberto.
+  if (create || value !== original.value) changes.value = value;
+  if (id !== "reverseEnergy" && (create || label !== original.label)) changes.label = label;
+  if (create || max !== original.max) changes.max = max;
+  if (hasRoundMax && maxPerRound !== original.maxPerRound) changes.maxPerRound = maxPerRound;
+  if (id === "reverseEnergy") {
+    for (const [key, auto, manual, base] of [
+      ["max", "autoMax", "manualMax", 30], ["maxPerRound", "autoMaxPerRound", "manualMaxPerRound", 3]
+    ]) {
+      if (data[auto] === true && !original[auto]) {
+        changes[key] = base;
+        changes[manual] = false;
+      } else if (key in changes || (data[auto] === false && original[auto])) {
+        changes[key] ??= original[key];
+        changes[manual] = true;
+      }
+      if (manual in changes && original[auto] !== card[auto]) return false;
+    }
+  }
+  const uuid = data.activity ?? "";
+  if (create || uuid !== original.activity) changes.activity = uuid;
+  if (!create && Object.keys(changes).some(key => card[key] !== original[key])) return false;
+  if (changes.manualMax !== false && (changes.value ?? card.value) > (changes.max ?? card.max)) return false;
+  const activity = uuid ? resourceActivity(actor, uuid) : null;
+  if (uuid && !activity) return false;
   const cost = data.cost === "" || data.cost == null ? null : Number(data.cost);
   if ( cost !== null && (!Number.isInteger(cost) || cost < 0) ) return false;
-  if ( activity && cost !== null ) await activity.item.updateActivity(activity.id, {
-    "consumption.targets": resourceConsumptionTargets(activity, card, cost)
-  });
-  // Leaving the displayed maximum unchanged must not bake an Active Effect into source data.
-  await actor.update({ [card.base]: { ...(id !== "reverseEnergy" ? { label } : {}), value,
-    ...(create || max !== card.max ? { max } : {}),
-    ...(hasRoundMax && maxPerRound !== card.maxPerRound ? { maxPerRound } : {}),
-    activity: activity?.uuid ?? "" } });
-  return true;
+  if ( activity && cost !== null ) {
+    const saved = await activity.item.updateActivity(activity.id, {
+      "consumption.targets": resourceConsumptionTargets(activity, card, cost)
+    });
+    if (!saved) return false;
+  }
+  if (!Object.keys(changes).length) return true;
+  return !!(await actor.update({ [card.base]: changes }));
 }
 
 export async function useExtraResource(sheet, id, event) {

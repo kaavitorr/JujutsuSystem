@@ -25,6 +25,24 @@ const { default: CharacterSheet } = await import(`data:text/javascript;base64,${
 const actor = items => ({ limited: false, items, system: { details: { level: 4 }, masteryLevel: 3, attributes: { prof: 2 } }, getFlag: (scope, key) => key === "feiticoName" ? "Ilimitado" : undefined });
 const spell = (id, flag, level = 1) => ({ id, name: id, img: "icons/test.webp", type: "spell", system: { level }, getFlag: (scope, key) => key.split(".").slice(1).reduce((v, part) => v?.[part], flag) });
 
+test("rendering the player and NPC tabs never ends a domain, only a confirmed owner action does", async () => {
+  version = "2.0";
+  const Sheet = FeiticoSheetMixin(class { async _onRender() {} });
+  for (const type of ["character","npc"]) {
+    const sheet = new Sheet();
+    let domain = { ativo:true };
+    sheet.actor = { type, isOwner:true, getFlag: (_,k) => k === "dominio2" ? domain : undefined,
+      update: async patch => {domain = patch["flags.jujutsu-system.dominio2"];} };
+    sheet.element = {querySelectorAll:()=>[]};
+    const click = () => sheet._onClickAction({}, {dataset:{action:"feitico-end-domain"}});
+    await sheet._onRender({}, {});
+    await click();
+    assert.equal(domain.ativo, true);
+    sheet.isEditable = true;
+    await click();
+    assert.equal(domain.ativo, false);
+  }
+});
 test("2.0 exposes the native Feitiço tab and keeps it selected with its own template", () => {
   version = "2.0";
   const sheet = new CharacterSheet(actor([]));

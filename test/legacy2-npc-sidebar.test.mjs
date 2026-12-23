@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { configureNpc2Parts } from "../module/applications/actor/jj/legacy2-npc-sheet.mjs";
 import Ruleset from "../module/systems/ruleset.mjs";
-import { energyConsumptionPlan, withoutEnergyConsumption } from "../module/applications/activity/legacy2-activation.mjs";
+import { energyConsumptionPlan, energyPayer, withoutEnergyConsumption } from "../module/applications/activity/legacy2-activation.mjs";
 
 const hooks = new Map();
 globalThis.Hooks = { on: (name, handler) => hooks.set(name, handler), call: (name, ...args) => hooks.get(name)?.(...args) };
@@ -79,15 +79,16 @@ test("cancel, invalid weapon and missing weapons never spend resources or invoke
 
 // Execute the native consumption method with only Foundry's persistence boundary replaced.
 const mixin = readFileSync(new URL("../module/documents/activity/mixin.mjs", import.meta.url), "utf8");
+const { withResourceLock, addPayerUpdates, planCustomResource, trackReverseConsumption } = await import("../module/systems/activity-resource-cost.mjs");
 const consumeBody = mixin.match(/async consume\(usageConfig, messageConfig\) \{([\s\S]*?)\n    \}/)[1];
-const Attack = new Function("Ruleset", "energyConsumptionPlan", "withoutEnergyConsumption", `return class {
+const Attack = new Function("Ruleset", "energyConsumptionPlan", "withoutEnergyConsumption", "energyPayer", "withResourceLock", "addPayerUpdates", "planCustomResource", "trackReverseConsumption", `return class {
   async consume(usageConfig, messageConfig) {${consumeBody}}
   async _prepareUsageUpdates() { return { actor: {}, item: [] }; }
   async #applyUsageUpdates(updates) {
     if (Object.keys(updates.actor).length) await this.actor.update(updates.actor);
     return {};
   }
-}`)(Ruleset, energyConsumptionPlan, withoutEnergyConsumption);
+}`)(Ruleset, energyConsumptionPlan, withoutEnergyConsumption, energyPayer, withResourceLock, addPayerUpdates, planCustomResource, trackReverseConsumption);
 foundry.utils.isEmpty = data => !Object.keys(data).length;
 
 function attackFixture(type) {

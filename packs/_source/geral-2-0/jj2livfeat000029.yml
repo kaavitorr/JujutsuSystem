@@ -1,0 +1,33 @@
+_id: jj2livfeat000029
+name: Aceleração Bélica
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/explosao-de-velocidade.webp
+folder: jj2livfold000004
+sort: 800000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: aceleracao-belica
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Maestria do Aço, 20 Habilidades de Especialização</em></p><p>Toda vez que você causar crítico com uma técnica usando sua Ferramenta Amaldiçoada na proficiência “Mestre”, você recebe a condição “Acelerado” até o fim do seu turno seguinte.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Maestria do Aço, 20 Habilidades de Especialização
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Maestria do Aço
+        - 20 Habilidades de Especialização
+      ordem: 8
+_key: '!items!jj2livfeat000029'

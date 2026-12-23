@@ -149,7 +149,8 @@ test("the generator preserves authored and disabled effects in an isolated fixtu
   const directory=await fs.mkdtemp(path.join(tmpdir(),"jj-pec-generator-"));
   try {
     await fs.mkdir(path.join(directory,"packs/_source/_geral-1-0"),{recursive:true});
-    await fs.symlink(fileURLToPath(new URL("../node_modules",import.meta.url)),path.join(directory,"node_modules"),"junction");
+    // The isolated generator only needs js-yaml. A junction requires extra permissions on Windows.
+    await fs.cp(new URL("../node_modules/js-yaml",import.meta.url),path.join(directory,"node_modules/js-yaml"),{recursive:true});
     const effect=oldEffect("Sede De Sangue Imposta",[["system.abilities.cha.value",1]],true);
     await fs.writeFile(path.join(directory,"packs/_source/defeitos-paste.json"),JSON.stringify({defeitos:[],peculiaridades:[{nome:"Sede De Sangue Imposta",texto:"Texto novo."}]}));
     await fs.writeFile(path.join(directory,"packs/_source/personalizacao-2-0.json"),JSON.stringify({defeitos:[],peculiaridades:[feat("Sede De Sangue Imposta",[effect])],modificadores:[],penalidadesVariantes:[]}));

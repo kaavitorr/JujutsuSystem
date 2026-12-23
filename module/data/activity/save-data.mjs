@@ -115,13 +115,15 @@ export default class BaseSaveActivityData extends BaseActivityData {
     let ability;
     const automatic = ["initial", "spellcasting"].includes(this.save.dc.calculation)
       || (!this.save.dc.calculation && !this.save.dc.formula?.trim());
-    if (Ruleset.isV2() && ["character", "npc"].includes(this.actor?.type) && automatic)
-      this.save.dc.value = techniqueDifficulty(this.actor, Ruleset).value;
-    else if ( this.save.dc.calculation ) ability = this.ability;
-    else this.save.dc.value = simplifyBonus(this.save.dc.formula, rollData);
-    this.save.dc.value ??= this.actor?.system.abilities?.[ability]?.dc
-      ?? 8 + (this.actor?.system.attributes?.prof ?? 0);
-    this.save.dc.value += bonus;
+    if (Ruleset.isV2() && ["character", "npc"].includes(this.actor?.type) && automatic) {
+      this.save.dc.value = Math.floor(techniqueDifficulty(this.actor, Ruleset).value + bonus);
+    } else {
+      if ( this.save.dc.calculation ) ability = this.ability;
+      else this.save.dc.value = simplifyBonus(this.save.dc.formula, rollData);
+      this.save.dc.value ??= this.actor?.system.abilities?.[ability]?.dc
+        ?? 8 + (this.actor?.system.attributes?.prof ?? 0);
+      this.save.dc.value += bonus;
+    }
 
     if ( this.save.dc.value ) this.labels.save = _loc("DND5E.SaveDC", {
       dc: this.save.dc.value,

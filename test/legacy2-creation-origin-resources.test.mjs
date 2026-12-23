@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { creationOriginResourceUpdates } from "../module/applications/actor/creation/creation-origin-resources-2.mjs";
-import { prepareLegacy2ResourceBases, legacy2ResourceChange } from "../module/systems/legacy2-resources.mjs";
+import { prepareLegacy2ResourceBases, prepareLegacy2ResourceBonuses, legacy2ResourceChange } from "../module/systems/legacy2-resources.mjs";
 
 const snapshot = JSON.parse(readFileSync(new URL("./fixtures/creation-combat-styles.json", import.meta.url)));
 const source = (name, type) => structuredClone(snapshot.docs.find(doc => doc.name === name && doc.type === type));
@@ -234,6 +234,20 @@ function prepareOriginResourceActor(actor) {
     }
   }
 }
+
+test("maximum-energy training uses Gojo and Energia Descomunal grants once per purchase", () => {
+  globalThis.game = { settings: { get: (_scope, key) => key === "rulesetVersion" ? "2.0" : {} } };
+  for (const [name, base] of [["Linhagem - Gojo", 17], ["Anomalia - Energia Descomunal", 25]]) {
+    const actor = originResourceActor(originAndGrants(name), 5);
+    actor.system.energy.intensiveTraining.maxEnergy = 2;
+    prepareOriginResourceActor(actor);
+    prepareLegacy2ResourceBonuses(actor.system, actor, Ruleset);
+    assert.equal(Ruleset.maxEnergy(actor), 7 * base);
+    assert.equal(Ruleset.trainingEnergyGain(actor, 2, 3), base);
+    assert.equal(Ruleset.trainingEnergyGain(actor, 0, 2), 2 * base);
+    assert.equal(actor.system.energy.trainingBonus, 2 * base);
+  }
+});
 
 test("the checked-in creation catalog contains exactly the twelve individually specified origins", () => {
   assert.deepEqual(snapshot.docs.filter(item => item.type === "race").map(item => item.name).sort(),

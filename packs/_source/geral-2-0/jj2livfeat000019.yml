@@ -1,0 +1,31 @@
+_id: jj2livfeat000019
+name: Esquiva Milimétrica
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/evasao-de-contra-ataque.webp
+folder: jj2livfold000003
+sort: 700000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: esquiva-milimetrica
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Agilidade 6 ou Superior</em></p><p>Uma vez por turno, quando uma criatura causar um acerto crítico ao te atacar, você pode gastar 1 Ponto de Ação [⬢] e 8 PA como Reação para desviar da maior parte do dano, transformando em dano comum e desferir uma jogada de ataque (Comum) corpo-a-corpo contra a cabeça do alvo.</p><p>Em caso de acerto, ele deve realizar uma Salvaguarda de Vontade para não receber a condição “Exposto” até o início do próximo turno dele.</p><p>Essa característica não afeta um Fulgor Negro.</p>
+    chat: ''
+  requirements: 6 Pontos de Agilidade
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos:
+        - 6 Pontos de Agilidade
+      ordem: 7
+_key: '!items!jj2livfeat000019'

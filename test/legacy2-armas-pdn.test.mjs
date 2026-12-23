@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { normalizeNpcEquipment, npcEquipmentUuid } from "../module/systems/npc-equipment-catalog.mjs";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 
@@ -85,11 +86,10 @@ test("as 4 desarmadas marcam o dano presumido (a tabela não trouxe o dado)", ()
   }
 });
 
-test("o macro de armas aponta para o Equipamentos PdN com as 4 pastas e keepId", () => {
-  const macro = readFileSync(new URL("../packs/_source/importar-armas-macro.txt", import.meta.url), "utf8");
-  assert.ok(macro.includes("jujutsu-compendium.equipamento-pdn"));
-  for (const pasta of ["Armas Pesadas", "Armas de Projétil", "Armas Leves", "Armas Desarmadas"])
-    assert.ok(macro.includes(`"${pasta}"`), pasta);
-  assert.ok(macro.includes("keepId: true"));
-  assert.ok(macro.includes("locked: false"));
+test("o catálogo preserva os IDs e as pastas das armas no Equipamentos PdN", () => {
+  for (const original of armas) {
+    const item = normalizeNpcEquipment(original);
+    assert.equal(item._pasta, original._pasta);
+    assert.equal(npcEquipmentUuid(item._id), `Compendium.jujutsu-compendium.equipamento-pdn.Item.${original._id}`);
+  }
 });

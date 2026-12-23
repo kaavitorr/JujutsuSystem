@@ -161,12 +161,19 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
           (t.target === "energy.generated" || t.target === "energy.total")
         );
         if ( hasPa ) return;
-        await activity.update({
+        const updated = await activity.update({
           "consumption.targets": [
             ...existing,
             { type: "attribute", target, value: val, scaling: { mode: "", formula: "" } }
           ]
         });
+        // Foundry may veto an edit without throwing, e.g. when the shared reversal limit is exceeded.
+        const saved = item.system.activities.get(activityId);
+        const cost = saved && _getExistingPaCost(saved);
+        if ( !updated || Number(cost?.amount) !== val || cost.pool !== select.value ) {
+          input.value = cost?.amount ?? "";
+          return;
+        }
         ui.notifications.info(`Custo de ${val} PA (${select.value === "total" ? "Total" : "Gerada"}) salvo em "${activity.name}".`);
       }
 
@@ -181,7 +188,15 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
           return;
         }
         const res = (item.actor?.getFlag?.("jujutsu-system", "customResources") ?? []).find(r => r.id === id);
-        await activity.update({ "flags.jujutsu-system.resourceCost": { id, name: res?.name ?? "", amount: amt } });
+        if (!res) return;
+        const updated = await activity.update({ "flags.jujutsu-system.resourceCost": { id, name: res.name, amount: amt } });
+        const saved = item.system.activities.get(activityId)?.flags?.["jujutsu-system"]?.resourceCost;
+        if (!updated || saved?.id !== id || Number(saved.amount) !== amt) {
+          resSelect.value = saved?.id ?? "";
+          resAmount.value = saved?.amount ?? "";
+          showResourceName();
+          return;
+        }
         ui.notifications.info(`Recurso "${res?.name ?? id}" (${amt}) configurado em "${activity.name}".`);
       }
 
@@ -202,7 +217,8 @@ import { paintLegacy2DocumentIcons } from "../../shared/legacy2-document-theme.m
             !(t.type === "attribute" &&
               (t.target === "energy.generated" || t.target === "energy.total"))
           );
-          await activity.update({ "consumption.targets": filtered });
+          const updated = await activity.update({ "consumption.targets": filtered });
+          if ( !updated ) return;
           ui.notifications.info(`Custo de PA removido de "${activity.name}".`);
         });
       }

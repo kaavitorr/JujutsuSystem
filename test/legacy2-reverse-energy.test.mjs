@@ -15,7 +15,7 @@ function fixture() {
   const writes = [], actor = { name: "<Espírito>", isOwner: true, type: "character", itemTypes: { class: [] },
     system: { energy: { generated: 10, total: 100 }, legacy2: { reverseEnergy: { value: 27, max: 30 } },
       abilities: { con: { value: 4 } }, attributes: { hp: { value: 10, max: 30 } } },
-    flags: { "jujutsu-system": { especializacoes: ["Energia Reversa"], energiaReversaRodada: { combatId: "combat-a", rodada: 2, pontos: 3 } } },
+    flags: { "jujutsu-system": { especializacoes: ["Energia Reversa", "Regeneração de Feridas"], energiaReversaRodada: { combatId: "combat-a", rodada: 2, pontos: 3 } } },
     getFlag(scope, key) { return this.flags[scope]?.[key]; },
     async update(updates) {
       writes.push(updates);
@@ -28,6 +28,117 @@ function fixture() {
   return { actor, writes };
 }
 
+// In 2.0 every conversion is a one-time response to a rest or a valid Black Flash.
+async function offer(actor, choose, { rest = false, acertou = true } = {}) {
+  const original = game.combat, apps = foundry.applications;
+  if (rest) game.combat = null;
+  foundry.applications = { api: { DialogV2: { wait: choose } } };
+  try {
+    if (rest) return await hooks.get("dnd5e.restCompleted")(actor, { longRest: true });
+    return await hooks.get("jujutsu.fulgorNegro")(actor, { acertou });
+  } finally { game.combat = original; foundry.applications = apps; }
+}
+const rest = (actor, amount) => offer(actor, async () => amount, { rest: true });
+
+test("conversion cannot be banked, used in combat freely or activated by a missed or simulated Fulgor", async () => {
+  const { actor, writes } = fixture();
+  actor.system.legacy2.reverseEnergy.value = 0;
+  assert.equal(await reversa.recuperarEnergiaReversa(actor, 20), false);
+  await offer(actor, assert.fail);
+  actor.flags["jujutsu-system"].especializacoes.push("Regeneração por Fulgor");
+  await offer(actor, assert.fail, { acertou: false });
+  await hooks.get("jujutsu.fulgorNegro")(actor, { manual: true });
+  assert.equal(writes.length, 0);
+  assert.equal(await offer(actor, async () => 11), false);
+  assert.equal(await offer(actor, async () => 8), true);
+  assert.equal(await reversa.recuperarEnergiaReversa(actor, 2), false);
+  assert.equal(await offer(actor, async () => 10), true);
+  assert.equal(actor.system.energy.total, 46);
+  assert.equal(actor.system.legacy2.reverseEnergy.value, 18);
+  assert.equal(writes.length, 2);
+});
+
+test("stale opportunities expire on turn change or losing the skill; short rests give none", async () => {
+  const { actor, writes } = fixture();
+  actor.flags["jujutsu-system"].especializacoes.push("Regeneração por Fulgor");
+  await hooks.get("dnd5e.restCompleted")(actor, { longRest: false });
+  assert.equal(await offer(actor, async () => { game.combat.round++; return 2; }), false);
+  game.combat.round--;
+  assert.equal(await offer(actor, async () => { actor.flags["jujutsu-system"].especializacoes.pop(); return 2; }), false);
+  assert.equal(writes.length, 0);
+});
+
+test("each hit gets its own prompt and an unknown hit requires explicit confirmation", async () => {
+  const { actor, writes } = fixture();
+  actor.flags["jujutsu-system"].especializacoes.push("Regeneração por Fulgor");
+  actor.system.legacy2.reverseEnergy.value = 0;
+  const previous = foundry.applications, dialogs = [];
+  foundry.applications = { api: { DialogV2: { wait: async dialog => {
+    dialogs.push(dialog);
+    if (dialogs.length === 1) await new Promise(resolve => setImmediate(resolve));
+    return 10;
+  } } } };
+  try {
+    const hit = hooks.get("jujutsu.fulgorNegro");
+    const pending = Promise.all([hit(actor), hit(actor, { acertou: true })]);
+    assert.equal(dialogs.length, 1);
+    assert.deepEqual(await pending, [true, true]);
+    assert.equal(dialogs[0].buttons.find(b => b.default).action, "cancel");
+    assert.equal(dialogs[1].buttons.find(b => b.default).action, "recover");
+    assert.equal(writes.length, 2);
+    assert.equal(actor.system.legacy2.reverseEnergy.value, 20);
+    assert.equal(actor.system.energy.total, 40);
+  } finally { foundry.applications = previous; }
+});
+
+test("a real 2.0 hit triggers the specialization without the old unlock, never the legacy Zone effect", async t => {
+  const { actor } = fixture();
+  const previous = { Roll: globalThis.Roll, hooks: globalThis.Hooks, apps: foundry.applications, user: game.user };
+  const local = new Map(), hits = [];
+  globalThis.Hooks = { on(name, fn) { local.set(name, fn); }, callAll(name, ...args) {
+    assert.equal(name, "jujutsu.fulgorNegro");
+    hits.push(hooks.get(name)(...args));
+  } };
+  t.after(() => {
+    globalThis.Roll = previous.Roll;
+    globalThis.Hooks = previous.hooks;
+    foundry.applications = previous.apps;
+    game.user = previous.user;
+  });
+  const { checkFulgorNegro } = await import("../module/applications/actor/jj/fulgor-negro.mjs");
+  actor.id = "caster";
+  const flags = actor.flags["jujutsu-system"];
+  flags.especializacoes.push("Regeneração por Fulgor");
+  flags.fulgorPrimaria = 18;
+  flags.fulgorSecundaria = 13;
+  actor.setFlag = actor.createEmbeddedDocuments = assert.fail;
+  let rolled = 0;
+  globalThis.Roll = class {
+    async evaluate() { this.dice = [{ results: [{ result: ++rolled === 1 ? 12 : 13 }] }]; return this; }
+    async toMessage() {}
+  };
+  game.user = { isGM: false };
+  foundry.applications = { api: { DialogV2: { wait: async () => 1 } } };
+  const hit = (face, options = {}) => checkFulgorNegro(actor, face, { audience: { blind: true }, acertou: true, ...options });
+  assert.equal(await hit(20, { manual: true }), false);
+  assert.equal(await hit(20, { acertou: false }), false);
+  assert.equal(await hit(17), false);
+  assert.equal(await hit(18), false);
+  assert.equal(await hit(18), true);
+  assert.equal(await hit(18), true);
+  assert.equal(rolled, 2);
+  assert.deepEqual(await Promise.all(hits), [true, true]);
+  assert.equal(actor.system.legacy2.reverseEnergy.value, 29);
+  await local.get("deleteCombat")({ combatants: [{ actor }] });
+  assert.equal(await hit(18), true);
+  await Promise.all(hits);
+  assert.equal(rolled, 3);
+  assert.equal(actor.system.legacy2.reverseEnergy.value, 30);
+  assert.equal(actor.system.energy.total, 91);
+  assert.equal(flags.fulgorPrimaria, 18);
+  assert.equal(flags.fulgorSecundaria, 13);
+});
+
 test("2.0 requires awakening even with stored PER, then unlocks at 12 except for Restringido", async () => {
   const { actor, writes } = fixture();
   actor.flags["jujutsu-system"].especializacoes = [];
@@ -38,7 +149,7 @@ test("2.0 requires awakening even with stored PER, then unlocks at 12 except for
   assert.equal(await reversa.usarEnergiaReversa(actor, 1), false);
   assert.equal(writes.length, 0);
   actor.system.details.level = 12;
-  assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), true);
+  assert.equal(await rest(actor, 1), true);
   actor.itemTypes.class = [{ system: { identifier: "restringido" } }];
   assert.equal(reversa.energiaReversaDisponivel(actor), false);
 });
@@ -47,7 +158,8 @@ test("recovering three PER debits nine total PA without spending refinement, act
   assert.equal(typeof reversa.recuperarEnergiaReversa, "function");
   const { actor, writes } = fixture();
   const before = messages.length;
-  assert.equal(await reversa.recuperarEnergiaReversa(actor, 3), true);
+  actor.flags["jujutsu-system"].especializacoes.push("Regeneração por Fulgor");
+  assert.equal(await offer(actor, async () => 3), true);
   assert.deepEqual(writes, [{ "system.energy.total": 91, "system.legacy2.reverseEnergy.value": 30 }]);
   assert.equal(actor.system.energy.generated, 10);
   assert.deepEqual(actor.flags["jujutsu-system"].energiaReversaRodada, { combatId: "combat-a", rodada: 2, pontos: 3 });
@@ -60,13 +172,13 @@ test("recovery rejects insufficient PA, overfilling, malformed quantities and un
   assert.equal(typeof reversa.recuperarEnergiaReversa, "function");
   for (const quantity of [0, -1, 1.5, "", NaN, Infinity, 4]) {
     const { actor, writes } = fixture();
-    assert.equal(await reversa.recuperarEnergiaReversa(actor, quantity), false);
+    assert.equal(await rest(actor, quantity), false);
     assert.equal(writes.length, 0);
   }
   for (const change of [actor => { actor.system.energy.total = 2; },
     actor => { actor.system.legacy2.reverseEnergy.value = 30; }, actor => { actor.isOwner = false; }]) {
     const { actor, writes } = fixture(); change(actor);
-    assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), false);
+    assert.equal(await rest(actor, 1), false);
     assert.equal(writes.length, 0);
   }
   const { actor, writes } = fixture(), original = game.settings.get;
@@ -76,20 +188,29 @@ test("recovery rejects insufficient PA, overfilling, malformed quantities and un
   assert.equal(writes.length, 0);
 });
 
-test("card recovery availability respects total PA, effective capacity and the difference between recovery and use", () => {
+test("card recovery availability respects total PA, effective capacity and the difference between recovery and use", async () => {
   const { actor } = fixture();
-  const context = reversa.contextoEnergiaReversa(actor);
-  assert.equal(context.recuperavel, 3);
-  assert.equal(context.custoRecuperacao, 3);
-  assert.equal(context.podeRecuperar, true);
-  assert.equal(context.restanteRodada, 0);
-  actor.system.energy.total = 5;
-  assert.equal(reversa.contextoEnergiaReversa(actor).recuperavel, 1);
-  actor.system.energy.total = 2;
-  assert.equal(reversa.contextoEnergiaReversa(actor).podeRecuperar, false);
+  assert.equal(reversa.contextoEnergiaReversa(actor).recuperavel, 0);
+  actor.flags["jujutsu-system"].especializacoes.push("Regeneração por Fulgor");
+  let offered = false;
+  await offer(actor, async () => {
+    offered = true;
+    const context = reversa.contextoEnergiaReversa(actor);
+    assert.equal(context.recuperavel, 3);
+    assert.equal(context.custoRecuperacao, 3);
+    assert.equal(context.podeRecuperar, true);
+    assert.equal(context.restanteRodada, 0);
+    actor.system.energy.total = 5;
+    assert.equal(reversa.contextoEnergiaReversa(actor).recuperavel, 1);
+    actor.system.energy.total = 2;
+    assert.equal(reversa.contextoEnergiaReversa(actor).podeRecuperar, false);
+    return null;
+  });
+  assert.equal(offered, true);
   actor.system.energy.total = 120;
   actor.system.legacy2.reverseEnergy.max = 60;
-  assert.equal(reversa.contextoEnergiaReversa(actor).recuperavel, 33);
+  assert.equal(await rest(actor, 33), true);
+  assert.equal(actor.system.legacy2.reverseEnergy.value, 60);
 });
 
 test("two concurrent recovery clicks cannot debit the same balance twice", async () => {
@@ -97,7 +218,8 @@ test("two concurrent recovery clicks cannot debit the same balance twice", async
   const { actor, writes } = fixture(), update = actor.update.bind(actor);
   let release;
   actor.update = async changes => { await new Promise(resolve => { release = resolve; }); return update(changes); };
-  const first = reversa.recuperarEnergiaReversa(actor, 2);
+  const first = rest(actor, 2);
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(await reversa.recuperarEnergiaReversa(actor, 2), false);
   release();
   assert.equal(await first, true);
@@ -115,27 +237,33 @@ test("recovery cannot convert a Restringido's stamina into cursed energy", async
   assert.equal(writes.length, 0);
 });
 
-test("canceling recovery spends nothing and acceptance rechecks changes made while the dialog was open", async () => {
+test("canceling recovery spends nothing and acceptance rechecks changes made while the dialog was open", async t => {
   const { actor, writes } = fixture();
-  foundry.applications = { api: { DialogV2: { wait: async () => null } } };
-  assert.equal(await reversa.escolherRecuperacaoReversa(actor), false);
+  const warn = ui.notifications.warn;
+  t.after(() => { ui.notifications.warn = warn; });
+  ui.notifications.warn = assert.fail;
+  assert.equal(await rest(actor, null), false);
+  assert.equal(await rest(actor, "cancel"), false);
+  ui.notifications.warn = warn;
   assert.equal(writes.length, 0);
-  foundry.applications.api.DialogV2.wait = async () => { actor.system.energy.total = 2; return 3; };
-  assert.equal(await reversa.escolherRecuperacaoReversa(actor), false);
+  assert.equal(await offer(actor, async () => { actor.system.energy.total = 2; return 3; }, { rest: true }), false);
   assert.equal(writes.length, 0);
   actor.system.energy.total = 100;
-  foundry.applications.api.DialogV2.wait = async () => 3;
-  assert.equal(await reversa.escolherRecuperacaoReversa(actor), true);
+  assert.equal(await rest(actor, 3), true);
   assert.deepEqual(writes, [{ "system.energy.total": 91, "system.legacy2.reverseEnergy.value": 30 }]);
 });
 
 test("a failed actor update cannot leave recovery locked or post a successful conversion", async () => {
   const { actor } = fixture(), update = actor.update.bind(actor), before = messages.length;
   actor.update = async () => { throw new Error("update failed"); };
-  await assert.rejects(reversa.recuperarEnergiaReversa(actor, 1), /update failed/);
+  await assert.rejects(rest(actor, 1), /update failed/);
+  actor.update = async () => undefined;
+  assert.equal(await rest(actor, 1), false);
+  actor.update = async () => false;
+  assert.equal(await rest(actor, 1), false);
   assert.equal(messages.length, before);
   actor.update = update;
-  assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), true);
+  assert.equal(await rest(actor, 1), true);
   assert.equal(actor.system.energy.total, 97);
   assert.equal(actor.system.energy.generated, 10);
 });
@@ -270,14 +398,13 @@ test("conversion works with zero refinement but cannot spend refinement when the
   const { actor, writes } = fixture();
   actor.system.energy.generated = 0;
   actor.system.energy.total = 3;
-  assert.equal(reversa.contextoEnergiaReversa(actor).podeRecuperar, true);
-  assert.equal(await reversa.recuperarEnergiaReversa(actor, 1), true);
+  assert.equal(await rest(actor, 1), true);
   assert.deepEqual(writes, [{ "system.energy.total": 0, "system.legacy2.reverseEnergy.value": 28 }]);
   assert.equal(actor.system.energy.generated, 0);
   const insufficient = fixture();
   insufficient.actor.system.energy.generated = 100;
   insufficient.actor.system.energy.total = 2;
-  assert.equal(await reversa.recuperarEnergiaReversa(insufficient.actor, 1), false);
+  assert.equal(await rest(insufficient.actor, 1), false);
   assert.equal(insufficient.writes.length, 0);
 });
 
@@ -421,6 +548,7 @@ test("concurrent start events share one awaited reset and a failed write allows 
   actor.update = async changes => { await new Promise(resolve => { release = resolve; }); return update(changes); };
   const first = reversa.resetarUsoReversaNoTurno(actor, combat, combatant);
   const second = reversa.resetarUsoReversaNoTurno(actor, combat, combatant);
+  await new Promise(resolve => setImmediate(resolve));
   release();
   assert.deepEqual(await Promise.all([first, second]), [true, false]);
   assert.equal(writes.length, 1);

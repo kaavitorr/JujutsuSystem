@@ -22,11 +22,20 @@ function catalogTextPatch(item) {
   const vessel = vesselCatalogPatch(item);
   if (vessel) return vessel;
   const identifier = item.system?.identifier;
-  if (identifier !== "expansao-especial" && identifier !== "energia-reversa-visao-geral") return null;
+  if (!["expansao-especial", "energia-reversa-visao-geral", "dominio-incompleto", "reversao-de-feitico",
+    "energia-reversa"].includes(identifier)) return null;
   const text = item.system?.description?.value;
   if (typeof text !== "string" || item.type !== "feat") return null;
   let updated = text;
-  if (identifier === "expansao-especial") {
+  if (identifier === "energia-reversa") {
+    updated = text.replace("Pontos de Vida e de Feridas igual ao seu valor de atributo de Constituição por rodada",
+      "Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada");
+  } else if (identifier === "reversao-de-feitico") {
+    updated = text.replace("compartilham o custo total de 20 PA", "compartilham o custo total de 25 PA");
+  } else if (identifier === "dominio-incompleto") {
+    updated = text.replace("A partir do 5º nível de personagem, você pode tentar expandir seu domínio incompleto",
+      "A partir do 6º nível de personagem, você pode tentar expandir seu domínio incompleto");
+  } else if (identifier === "expansao-especial") {
     updated = text.replace("A cada 5 habilidades de especialização que você adquirir, você recebe uma escolha livre dentro de uma habilidade de domínio, podendo também usar suas escolhas normais para adquirir uma.",
       "A cada 6 habilidades de especialização que adquirir, você recebe uma escolha extra de Expansão de Domínio. Você também pode usar suas escolhas normais para aprender habilidades desse caminho.");
   } else if (identifier === "energia-reversa-visao-geral") {

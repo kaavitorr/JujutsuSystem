@@ -4,14 +4,26 @@
  */
 import { showBlackFlashPopup } from "./popup.mjs";
 import { cursedPrimaryMargin1, cursedBenefitRules1 } from "../../../systems/seres-amaldicoados-1.mjs";
+import { reversaDespertada, tem } from "../../../systems/especializacoes-2.mjs";
 
+// Tokens desvinculados podem herdar flags da ficha-base. Guardar o UUID inteiro
+// distingue esses tokens sem separar os que realmente usam a mesma ficha.
+const NS = "jujutsu-system";
+const chaveFulgor = id => `fulgorCombate-${id}`;
+const fulgorTemporario = new WeakMap();
 
-/**
- * Verifica se um resultado de d20 ativa o Fulgor Negro.
- * Chamado diretamente pelo _handleAttackRoll do card customizado.
- */
-// Map em memória: actorId → true/false (fulgor ativado neste combate)
-const fulgorAtivadoCombate = new Map();
+function jaAtivouNoCombate(actor, id) {
+  if (!id) return false;
+  if (!actor.uuid) return fulgorTemporario.get(actor) === id;
+  return actor.getFlag?.(NS, chaveFulgor(id)) === actor.uuid;
+}
+
+async function registrarPrimeiroFulgor(actor, id) {
+  if (!id || game.combat?.id !== id || !game.combat.started || actor.isOwner === false) return;
+  if (!actor.uuid) return fulgorTemporario.set(actor, id);
+  if (actor.setFlag) return actor.setFlag(NS, chaveFulgor(id), actor.uuid);
+  return actor.update({ [`flags.${NS}.${chaveFulgor(id)}`]: actor.uuid });
+}
 
 export function getFulgorPrimaria(actor) {
   return cursedPrimaryMargin1(actor, actor?.getFlag?.("jujutsu-system", "fulgorPrimaria") ?? 20);
@@ -56,18 +68,24 @@ export async function testarKokusen(actor) {
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: "⚡ Black Flash (Kokusen) — teste manual"
   });
-  return checkFulgorNegro(actor, resultado);
+  return checkFulgorNegro(actor, resultado, { manual: true });
 }
 
-export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } = {}) {
+export async function checkFulgorNegro(actor, d20Result, { audience, rollMode, acertou, manual = false } = {}) {
   if ( !actor || !d20Result ) return false;
-  if ( !actor.system.manipulation?.abilities?.fulgorNegro?.unlocked ) return false;
+  const desbloqueado = actor.system.manipulation?.abilities?.fulgorNegro?.unlocked;
+  // A árvore 2.0 não concede o desbloqueio de Manipulação da 1.0. A especialização
+  // precisa poder receber o evento de acerto sem conceder o teste manual ou o +5 da Zona.
+  if (!desbloqueado && (manual || acertou === false
+    || globalThis.game?.settings?.get?.("jujutsu-system", "rulesetVersion") !== "2.0"
+    || !tem(actor, "Regeneração por Fulgor") || !reversaDespertada(actor))) return false;
   const primaria   = getFulgorPrimaria(actor);
   const secundaria = getFulgorSecundaria(actor);
-  const jaAtivou   = fulgorAtivadoCombate.get(actor.id) ?? false;
+  const combateId = globalThis.game?.combat?.started ? game.combat.id : null;
+  const jaAtivou = jaAtivouNoCombate(actor, combateId);
 
   // Verificar se possui a subclasse Mestre do Fulgor
-  const mestredoFulgor = actor.itemTypes.subclass?.some(s =>
+  const mestredoFulgor = actor.itemTypes?.subclass?.some(s =>
     (s.identifier ?? s.system?.identifier) === "mestre-do-fulgor"
   ) ?? false;
 
@@ -80,7 +98,7 @@ export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } 
         speaker: ChatMessage.getSpeaker({ actor }),
         content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria})`
       });
-      Hooks.callAll("jujutsu.fulgorNegro", actor);
+      Hooks.callAll("jujutsu.fulgorNegro", actor, { acertou, manual });
       return true;
     }
     return false;
@@ -91,16 +109,18 @@ export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } 
 
   // Mestre do Fulgor: ativa direto sem secundário
   if ( mestredoFulgor ) {
-    fulgorAtivadoCombate.set(actor.id, true);
+    await registrarPrimeiroFulgor(actor, combateId);
     if (!audience?.blind || game.user.isGM) showBlackFlashPopup();
-    await actor.setFlag("jujutsu-system", "fulgorZona", true);
-    await applyFulgorZonaEffect(actor, true);
+    if (desbloqueado) {
+      await actor.setFlag("jujutsu-system", "fulgorZona", true);
+      await applyFulgorZonaEffect(actor, true);
+    }
     ChatMessage.create({
       ...audience,
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria})<br><em>Mestre do Fulgor — sem dado secundário. A partir de agora, todo resultado ≥ ${primaria} ativa o Fulgor.</em>`
     });
-    Hooks.callAll("jujutsu.fulgorNegro", actor);
+    Hooks.callAll("jujutsu.fulgorNegro", actor, { acertou, manual });
     return true;
   }
 
@@ -108,9 +128,9 @@ export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } 
   const resultSecundario = rollSecundario.dice[0].results[0].result;
 
   const certeiro = hasFulgorCerteiro(actor);
-  const acertou = resultSecundario >= secundaria;
+  const ativou = resultSecundario >= secundaria;
   const certeiroNota = certeiro ? ` <em>(Fulgor Certeiro: ${secundaria}–20)</em>` : "";
-  const veredito = acertou
+  const veredito = ativou
     ? `<strong style="color:#2e8b57;">✓ ${resultSecundario} ≥ ${secundaria} — ATIVOU!</strong>`
     : `<strong style="color:#b22222;">✗ ${resultSecundario} &lt; ${secundaria} — não ativou.</strong>`;
 
@@ -120,22 +140,24 @@ export async function checkFulgorNegro(actor, d20Result, { audience, rollMode } 
     flavor: `🎯 Dado Secundário do Fulgor — precisa <strong>≥ ${secundaria}</strong>${certeiroNota}<br>${veredito}`
   }, rollMode ? { rollMode } : {});
 
-  if ( !acertou ) return false;
+  if ( !ativou ) return false;
 
   // Primeiro Fulgor ativado!
-  fulgorAtivadoCombate.set(actor.id, true);
+  await registrarPrimeiroFulgor(actor, combateId);
   if (!audience?.blind || game.user.isGM) showBlackFlashPopup();
 
   // Ativar a Zona automaticamente
-  await actor.setFlag("jujutsu-system", "fulgorZona", true);
-  await applyFulgorZonaEffect(actor, true);
+  if (desbloqueado) {
+    await actor.setFlag("jujutsu-system", "fulgorZona", true);
+    await applyFulgorZonaEffect(actor, true);
+  }
 
   ChatMessage.create({
     ...audience,
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `<strong>⚡ FULGOR NEGRO!</strong> ${actor.name} ativou o Fulgor Negro! (${d20Result} ≥ ${primaria}, secundário ${resultSecundario} ≥ ${secundaria})<br><em>A partir de agora, todo resultado ≥ ${primaria} ativa o Fulgor até o fim do encontro.</em>`
   });
-  Hooks.callAll("jujutsu.fulgorNegro", actor);
+  Hooks.callAll("jujutsu.fulgorNegro", actor, { acertou, manual });
   return true;
 }
 
@@ -215,12 +237,19 @@ export function setupFulgorNegro(element, actor) {
 }
 
 async function resetFulgorZona(combat) {
+  const id = combat.id ?? game.combat?.id;
+  const gm = game.users?.activeGM;
   for ( const combatant of combat.combatants ) {
     const actor = combatant.actor;
     if ( !actor ) continue;
+    if (fulgorTemporario.get(actor) === id) fulgorTemporario.delete(actor);
+    if (actor.isOwner === false || (gm && gm.id !== game.user?.id)) continue;
+    if (actor.uuid && jaAtivouNoCombate(actor, id)) {
+      if (actor.unsetFlag) await actor.unsetFlag(NS, chaveFulgor(id));
+      else await actor.update({ [`flags.${NS}.-=${chaveFulgor(id)}`]: null });
+    }
+    if (game.combat?.started && id !== game.combat.id && jaAtivouNoCombate(actor, game.combat.id)) continue;
     if ( !actor.system.manipulation?.abilities?.fulgorNegro?.unlocked ) continue;
-    // Limpar estado em memória
-    fulgorAtivadoCombate.delete(actor.id);
     // Desativar a zona também
     const zonaAtiva = actor.getFlag("jujutsu-system", "fulgorZona") ?? false;
     if ( zonaAtiva ) {

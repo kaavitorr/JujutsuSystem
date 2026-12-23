@@ -1,0 +1,32 @@
+_id: jj2livfeat000024
+name: Defletir
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/defesa-desesperada.webp
+folder: jj2livfold000004
+sort: 300000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: defletir
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Desviar Ataque</em></p><p>Você pode gastar 2 Pontos de Ação [⬢⬢] como Reação, para fazer uma jogada de acerto. Até o início do seu próximo turno, todo ataque a distância ou técnicas de ataque a distância com 4 dados de dano principal ou menor e que tenha um resultado final da rolagem menor que o resultado na sua rolagem de acerto, você deflete, negando o dano.</p><p>Se o ataque usar projéteis físicos e o erro seria um crítico contra sua Classe de Resistência, você pode enviar o ataque de volta a criatura inimiga fazendo uma nova rolagem de acerto.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Desviar Ataque
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Desviar Ataque
+      ordem: 3
+_key: '!items!jj2livfeat000024'

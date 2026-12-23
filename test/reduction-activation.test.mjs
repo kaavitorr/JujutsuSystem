@@ -30,6 +30,9 @@ test("a reduction technique pays activation, scale and actions once alongside it
 test("canceling or lacking actions or energy never prepares a free technique reduction", async () => {
   const previous = choice; choice = null;
   const a = fixture();await activateDamageReduction(a.activity, { consume: true });assert.deepEqual(a.writes, []);
+  choice = "cancel";
+  await activateDamageReduction(a.activity, {consume:true});
+  assert.deepEqual(a.writes, []);
   choice = previous;
   for (const [energy, actions] of [[3,6], [10,1]]) {
     const a = fixture(energy, actions);await activateDamageReduction(a.activity, { consume: true });assert.deepEqual(a.writes, []);

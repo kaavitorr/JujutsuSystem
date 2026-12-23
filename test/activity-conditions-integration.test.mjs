@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import Ruleset from "../module/systems/ruleset.mjs";
 import { preventSizePushRoll } from "../module/systems/legacy2-size.mjs";
 import { rollConditionSave, activityConditionsSnapshot } from "../module/systems/activity-conditions.mjs";
-import { isCombatChatCard } from "../module/applications/actor/jj/combat-chat-card.mjs";
 
 let alternative = false;
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
+const { isCombatChatCard } = await import("../module/applications/actor/jj/combat-chat-card.mjs");
 Hooks.onError = (source, error) => { throw error; };
 globalThis.CONST = { ACTIVE_EFFECT_MODES: { ADD: 2, OVERRIDE: 5 } };
 globalThis.game = { settings: { get: (scope, key) => key === "regraSalvaguarda" ? alternative : "2.0" }, user: {} };

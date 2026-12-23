@@ -12,6 +12,11 @@
     {{ formField fields.school value=source.school choices=CONFIG.spellSchools labelAttr="label" blank=""
                  localize=true rootId=partId }}
 
+    {{#if isV2}}
+    {{ formField fields.domainExpansion value=source.domainExpansion label="Expansão de Domínio"
+                 hint="Em técnicas com nome próprio, selecione a forma usada para tentar evoluir em combate." rootId=partId }}
+    {{/if}}
+
     {{!-- Spell Components --}}
     {{ formField fields.properties options=properties.options label="DND5E.SpellComponents" localize=true
                  input=inputs.createMultiCheckboxInput stacked=true classes="checkbox-grid checkbox-grid-3" }}

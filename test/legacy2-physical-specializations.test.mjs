@@ -61,6 +61,35 @@ function fixture({ version = "2.0", gm = true } = {}) {
   return { world, pack, docs, writes, creates, locks };
 }
 
+test("Domínio Incompleto uses level six in the description as well as the requirement", async () => {
+  const f = fixture();
+  const item = { type: "feat", system: { identifier: "dominio-incompleto", description: {
+    value: "<p>A partir do 5º nível de personagem, você pode tentar expandir seu domínio incompleto.</p>Custom"
+  } }, async update(patch) { apply(this, patch); } };
+  f.docs.push(item);
+  await updatePhysicalSpecializations();
+  assert.equal(item.system.description.value,
+    "<p>A partir do 6º nível de personagem, você pode tentar expandir seu domínio incompleto.</p>Custom");
+});
+
+test("reverse energy descriptions include spirit and share the book's 25 PA, preserving custom text", async () => {
+  const f = fixture();
+  const entries = [
+    ["reversao-de-feitico", "compartilham o custo total de 20 PA", "compartilham o custo total de 25 PA"],
+    ["energia-reversa", "Pontos de Vida e de Feridas igual ao seu valor de atributo de Constituição por rodada",
+      "Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada"]
+  ];
+  for (const [identifier, old, expected] of entries) {
+    const doc = { type: "feat", system: { identifier, description: { value: `<p>${old}.</p>Custom` } },
+      async update(patch) { apply(this, patch); } };
+    f.docs.push(doc);
+    const owned = { ...doc, system: structuredClone(doc.system) };
+    f.world.items.push(owned);
+    await updatePhysicalSpecializations();
+    for (const item of [doc, owned]) assert.equal(item.system.description.value, `<p>${expected}.</p>Custom`);
+  }
+});
+
 test("the six-skill rule updates only the old paragraphs in the pack and owned copies, once", async () => {
   const f = fixture();
   const entries = [

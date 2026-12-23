@@ -1,0 +1,32 @@
+_id: jj2livfeat000025
+name: Sempre Preparado
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/leitura-perfeita.webp
+folder: jj2livfold000004
+sort: 400000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: sempre-preparado
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Defletir</em></p><p>Você sempre possui uma vantagem contra criaturas abaixo de você na iniciativa. Caso uma criatura tiver uma característica similar à do “Emboscada”, você a nega sobre si mesmo.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Defletir
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Defletir
+      ordem: 4
+_key: '!items!jj2livfeat000025'

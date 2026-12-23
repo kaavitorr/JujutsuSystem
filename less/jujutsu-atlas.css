@@ -1,0 +1,546 @@
+dialog.jj-atlas {
+  --atlas-bg: #171a20;
+  --atlas-border: #505260;
+  --atlas-panel: #20232a;
+  --atlas-field: #13151a;
+  --atlas-paper: #f4ede5;
+  --atlas-muted: #b8b1aa;
+  --atlas-ink: #231b20;
+  --atlas-accent: #e8a5a3;
+  --atlas-map: #263944;
+  --atlas-radius: 0;
+  --atlas-font: "Signika", "Segoe UI", system-ui, sans-serif;
+  --atlas-display: "Roboto Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(1480px, calc(100dvw - 36px));
+  max-width: none;
+  height: min(900px, calc(100dvh - 36px));
+  max-height: none;
+  padding: 0;
+  margin: auto;
+  color: var(--atlas-paper);
+  background: var(--atlas-bg);
+  border: 1px solid var(--atlas-border);
+  border-top: 3px solid var(--atlas-accent);
+  border-radius: var(--atlas-radius);
+  box-shadow: 0 28px 100px #000b, 6px 6px #0d1015;
+  font: 400 15px/1.4 var(--atlas-font);
+  overflow: hidden;
+  color-scheme: dark;
+}
+
+dialog.jj-atlas[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.jj-atlas::backdrop { background: #11131be0; backdrop-filter: blur(3px); }
+
+.jj-atlas :where(div, p, ul, li, header, aside, article, nav, section, h1, h2, input, button) {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.jj-atlas button {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font: inherit;
+  color: var(--atlas-paper);
+  background: var(--atlas-bg);
+  border: 1px solid var(--atlas-border);
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.jj-atlas button:hover {
+  color: var(--atlas-paper);
+  background: #302831;
+  border-color: var(--atlas-accent);
+  box-shadow: none;
+}
+
+.jj-atlas :is(button, input, a):focus-visible,
+.jj-atlas .jja-viewport:focus-visible {
+  outline: 2px solid var(--atlas-accent);
+  outline-offset: -2px;
+}
+
+.jj-atlas button:disabled { opacity: .45; cursor: default; }
+
+.jj-atlas .jja-header {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 38px);
+  padding: 13px 16px;
+  background:
+    linear-gradient(125deg, #5a333c66 0 25%, transparent 25%),
+    repeating-linear-gradient(135deg, #ffffff08 0 1px, transparent 1px 5px) 100% 0/140px 100% no-repeat,
+    var(--atlas-bg);
+  border-bottom: 1px solid var(--atlas-border);
+}
+
+.jj-atlas .jja-brand { min-width: 0; display: grid; gap: 2px; align-content: center; }
+.jj-atlas .jja-brand > span { color: var(--atlas-accent); font: 750 .71rem/1.2 var(--atlas-font); letter-spacing: .15em; }
+.jj-atlas .jja-title {
+  min-width: 0;
+  border: 0;
+  color: var(--atlas-paper);
+  font: 850 italic clamp(20px, 2.5vw, 34px)/1.05 var(--atlas-display);
+  letter-spacing: -.04em;
+  background: none;
+  text-transform: uppercase;
+}
+
+.jj-atlas .jja-trail {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: 700 .82rem/1.2 var(--atlas-font);
+}
+
+.jj-atlas .jja-trail :is(button, span) { line-height: 1.2; }
+.jj-atlas .jja-trail button { gap: 8px; padding: 6px 9px; background: #252128; text-align: start; }
+.jj-atlas .jja-trail button::after { content: "›"; color: var(--atlas-accent); }
+.jj-atlas .jja-crumb-current { color: var(--atlas-paper); padding: 6px 9px; border-left: 2px solid var(--atlas-accent); }
+
+.jj-atlas .jja-icon { width: 37px; min-height: 36px; font: 700 21px/1 var(--atlas-display); }
+.jj-atlas .jja-close { align-self: center; font-size: 25px; }
+
+.jj-atlas .jja-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, .29fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.jj-atlas .jja-viewport {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  background:
+    repeating-linear-gradient(135deg, #e1eaec06 0 1px, transparent 1px 12px),
+    var(--atlas-map);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.jj-atlas .jja-viewport.jja-panning { cursor: grabbing; }
+.jj-atlas .jja-terrain { position: absolute; left: 0; top: 0; transform-origin: top left; pointer-events: none; transition: none; }
+.jj-atlas .jja-tile { position: absolute; display: block; max-width: none; border: 0; border-radius: 0; user-select: none; }
+.jj-atlas .jja-pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
+.jj-atlas .jja-pin {
+  position: absolute;
+  pointer-events: auto;
+  /* Os botões do Foundry têm uma transição global que atrasa o movimento. */
+  transition: none;
+  transform-origin: 0 0;
+  transform: scale(var(--pin-scale, 1));
+  display: block;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #f4d8be;
+}
+
+.jj-atlas .jja-pin::after {
+  content: "";
+  position: absolute;
+  inset: -13px -15px -11px -13px;
+}
+
+.jj-atlas .jja-pin:is(:hover, :focus-visible, .jja-selected) { z-index: 2; border: 0; background: none; color: #ffefcf; }
+.jj-atlas .jja-pin-symbol {
+  display: block;
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  left: -6px;
+  top: -6px;
+  background: currentColor;
+  border: 2px solid #372d2b;
+  box-shadow: 0 0 0 1px #f8e9d685, 0 1px 6px #0008;
+  transform: rotate(45deg);
+}
+
+.jj-atlas .jja-pin[data-kind="city"] { color: #fbe4be; }
+.jj-atlas .jja-pin[data-kind="school"] { color: #ffe0ad; }
+.jj-atlas .jja-pin[data-kind="school"] .jja-pin-symbol { width: 17px; height: 17px; left: -9px; top: -9px; }
+.jj-atlas .jja-pin[data-kind="landmark"] { color: #f1a2a3; }
+.jj-atlas .jja-pin[data-kind="location"] .jja-pin-symbol { border-radius: 50%; }
+
+.jj-atlas .jja-pin-label {
+  position: absolute;
+  display: block;
+  left: 12px;
+  top: -12px;
+  max-width: 170px;
+  width: max-content;
+  padding: 3px 6px;
+  background: #201d20ef;
+  color: var(--atlas-paper);
+  border-block-end: 1px solid #faf0de6b;
+  font: 750 13px/1.15 var(--atlas-display);
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 2px 6px #0005;
+}
+
+.jj-atlas .jja-pin.jja-hide-label:not(:hover, :focus-visible) .jja-pin-label { display: none; }
+.jj-atlas .jja-pin:is(:hover, :focus-visible, .jja-selected) .jja-pin-label {
+  color: var(--atlas-ink);
+  background: var(--atlas-accent);
+}
+.jj-atlas .jja-pin:focus-visible .jja-pin-symbol { outline: 3px solid #fff; outline-offset: 1px; }
+
+.jj-atlas .jja-compass {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  width: 41px;
+  aspect-ratio: 1;
+  text-align: center;
+  color: var(--atlas-paper);
+  background: #16191dcf;
+  border: 1px solid #f4ede57d;
+  font: 900 12px/1 var(--atlas-display);
+  pointer-events: none;
+}
+
+.jj-atlas .jja-compass b { color: var(--atlas-accent); font-size: 13px; }
+.jj-atlas .jja-controls {
+  position: absolute;
+  z-index: 3;
+  left: 15px;
+  bottom: 14px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: #191b20ef;
+  box-shadow: 0 3px 12px #0007;
+}
+
+.jj-atlas .jja-controls :is(button, output) { min-height: 37px; }
+.jj-atlas .jja-controls :is(button, output) + button { border-left: 0; }
+.jj-atlas .jja-zoom {
+  display: grid;
+  place-content: center;
+  border-block: 1px solid var(--atlas-border);
+  min-width: 53px;
+  padding: 0 6px;
+  color: var(--atlas-paper);
+  font: 800 13px/1 var(--atlas-display);
+}
+
+.jj-atlas .jja-help {
+  position: absolute;
+  right: 12px;
+  bottom: 13px;
+  padding: 3px 6px;
+  color: var(--atlas-paper);
+  background: #181b20c9;
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.jj-atlas .jja-sidebar {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background:
+    radial-gradient(#dcbed112 .52px, transparent .8px) 0 0/4px 4px,
+    var(--atlas-panel);
+  border-left: 1px solid var(--atlas-border);
+}
+
+.jj-atlas .jja-discovery-top {
+  padding: 14px;
+  border-bottom: 1px solid var(--atlas-border);
+  box-shadow: 0 2px #0004;
+}
+
+.jj-atlas .jja-search { display: block; margin-bottom: 5px; color: var(--atlas-paper); font-weight: 700; }
+.jj-atlas .jja-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 6px 9px;
+  color: var(--atlas-paper);
+  background: var(--atlas-field);
+  border: 1px solid var(--atlas-border);
+  border-radius: 0;
+  font: inherit;
+}
+.jj-atlas .jja-search-input::placeholder { color: var(--atlas-muted); opacity: 1; }
+
+.jj-atlas .jja-discovery { overflow: auto; scrollbar-color: #8d747b transparent; scrollbar-width: thin; padding: 14px; }
+.jj-atlas .jja-panel-title {
+  margin: 0 0 12px;
+  padding: 7px 9px 7px 11px;
+  color: var(--atlas-paper);
+  border: 0;
+  border-left: 3px solid var(--atlas-accent);
+  background: linear-gradient(115deg, #50363e 0 70%, #372a35 70%);
+  font: 800 italic clamp(17px, 1.65vw, 24px)/1.15 var(--atlas-display);
+  overflow-wrap: anywhere;
+}
+
+.jj-atlas .jja-results { display: grid; gap: 5px; list-style: none; padding: 0; }
+.jj-atlas .jja-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min-content;
+  align-items: stretch;
+  width: 100%;
+  min-height: 48px;
+  background: #25252c;
+  text-align: start;
+  padding: 6px 9px;
+}
+.jj-atlas .jja-result-text { display: grid; align-content: center; gap: 2px; overflow-wrap: anywhere; }
+.jj-atlas .jja-result-text strong { font: 750 15px/1.12 var(--atlas-font); }
+.jj-atlas .jja-result-text small { color: var(--atlas-muted); font-size: 12px; }
+.jj-atlas .jja-result-arrow { align-self: center; padding-left: 10px; color: var(--atlas-accent); }
+
+.jj-atlas .jja-detail { display: grid; justify-items: stretch; gap: 10px; }
+.jj-atlas .jja-detail .jja-panel-title { margin-bottom: 0; }
+.jj-atlas .jja-kind { font: 800 .72rem/1.25 var(--atlas-font); color: var(--atlas-accent); letter-spacing: .07em; text-transform: uppercase; }
+.jj-atlas .jja-return { justify-self: start; min-height: 31px; padding: 2px 7px; }
+.jj-atlas .jja-summary { font-weight: 700; }
+.jj-atlas .jja-scenes { display: grid; gap: 7px; margin-top: 6px; }
+.jj-atlas .jja-scene-row { display: flex; min-width: 0; }
+.jj-atlas .jja-scene {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  text-align: left;
+  padding-right: 10px;
+  font-weight: 700;
+  background: #15161c;
+}
+.jj-atlas .jja-scene img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border: none; border-radius: 0; }
+.jj-atlas .jja-preview { flex: 0 0 52px; font-size: 13px; color: var(--atlas-accent); }
+.jj-atlas .jja-scene-row:only-of-type .jja-scene { grid-template-columns: 1fr; padding: 0 0 10px; }
+.jj-atlas .jja-scene-row:only-of-type .jja-scene span { padding-left: 10px; }
+.jj-atlas .jja-add-place, .jj-atlas .jja-destination, .jj-atlas .jja-edit-actions button,
+.jj-atlas .jja-cancel-place, .jj-atlas .jja-remove {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.jj-atlas .jja-add-place { margin-top: 8px; width: 100%; color: var(--atlas-accent); }
+.jj-atlas .jja-edit-actions { display: flex; gap: 6px; }
+.jj-atlas .jja-edit-actions button { flex: 1; }
+.jj-atlas .jja-primary, .jj-atlas .jja-destination { background: #50363e; border-color: var(--atlas-accent); }
+.jj-atlas .jja-remove { color: var(--atlas-accent); }
+.jj-atlas .jja-pin.jja-custom-pin { color: #8fe0df; }
+.jj-atlas .jja-placing { cursor: crosshair; }
+.jj-atlas .jja-placing .jja-pin { pointer-events: none; }
+.jj-atlas .jja-placement:not([hidden]) {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 70px);
+  z-index: 6;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  font-weight: 700;
+  background: var(--atlas-bg);
+  border-left: 3px solid var(--atlas-accent);
+}
+.jj-atlas .jja-editor {
+  padding: 18px;
+  margin: auto;
+  color: var(--atlas-paper);
+  background: var(--atlas-panel);
+  border: 1px solid var(--atlas-border);
+  border-top: 3px solid var(--atlas-accent);
+  width: min(420px, 94dvw);
+  max-height: 94dvh;
+  overflow-y: auto;
+  font: 15px/1.4 var(--atlas-font);
+}
+.jj-atlas .jja-editor::backdrop { background: #090a10b5; }
+.jj-atlas .jja-editor form { display: grid; gap: 11px; grid-template-columns: minmax(0,1fr); }
+.jj-atlas .jja-editor label { display: grid; gap: 4px; font-weight: 700; min-width: 0; }
+.jj-atlas .jja-editor :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px;
+  border: 1px solid var(--atlas-border);
+  background: var(--atlas-field);
+  color: var(--atlas-paper);
+  font: 15px/1.4 var(--atlas-font);
+}
+.jj-atlas .jja-editor textarea { min-height: 90px; resize: vertical; }
+.jj-atlas .jja-editor small { color: var(--atlas-muted); }
+.jj-atlas .jja-stage {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0c0b0f;
+  overflow: hidden;
+}
+.jj-atlas .jja-stage-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: none;
+  cursor: pointer;
+}
+.jj-atlas .jja-stage-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.jj-atlas .jja-clean .jja-stage-bar { display: none; }
+.jj-atlas .jja-stage-title {
+  margin-right: auto;
+  color: var(--atlas-paper);
+  font: italic 800 18px/1.1 var(--atlas-display);
+  border-left: 3px solid var(--atlas-accent);
+  padding: 9px 14px;
+  background: #171a20ed;
+}
+.jj-atlas .jja-stage-share { min-height: 36px; padding: 0 12px; font-weight: 700; }
+@media (max-width: 530px) {
+  .jj-atlas .jja-stage-title { flex-basis: 100%; }
+}
+.jj-atlas :is(.jja-description, .jja-empty) { color: var(--atlas-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.jj-atlas .jja-places { display: none; }
+
+@media (max-width: 760px) {
+  dialog.jj-atlas { width: calc(100dvw - 12px); height: calc(100dvh - 12px); }
+  .jj-atlas .jja-header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 7px;
+    padding: 8px;
+  }
+  .jj-atlas .jja-trail { grid-column: 1 / -1; grid-row: 2; gap: 4px; font-size: .75rem; }
+  .jj-atlas .jja-trail :is(button, span) { padding: 3px 6px; }
+  .jj-atlas .jja-places {
+    display: inline-flex;
+    min-height: 36px;
+    gap: 6px;
+    padding: 2px 9px;
+    color: var(--atlas-ink);
+    background: var(--atlas-accent);
+    border-color: var(--atlas-accent);
+    font-weight: 800;
+  }
+  .jj-atlas .jja-main { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .jj-atlas .jja-sidebar {
+    display: none;
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    z-index: 5;
+    height: min(430px, 62%);
+    border: 1px solid var(--atlas-border);
+    border-top: 2px solid var(--atlas-accent);
+    box-shadow: 0 -5px 20px #0007;
+  }
+  .jj-atlas.jja-panel-open .jja-sidebar { display: grid; }
+  .jj-atlas .jja-panel-title { font-size: 19px; }
+  .jj-atlas .jja-discovery-top, .jj-atlas .jja-discovery { padding: 9px; }
+  .jj-atlas .jja-help { display: none; }
+  .jj-atlas .jja-compass { right: 8px; top: 8px; width: 33px; }
+  .jj-atlas .jja-controls { left: 8px; bottom: 8px; }
+}
+
+
+.jj-atlas .jja-map-summary { color: var(--atlas-muted); margin: 0 0 10px; }
+.jj-atlas .jja-attribution:not([hidden]) {
+  pointer-events: none;
+  text-align: right;
+  color: var(--atlas-paper);
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 38px;
+  max-width: calc(100% - 24px);
+  padding: 4px 6px;
+  border-block-start: 1px solid #f4ede55c;
+  background: #181b20e3;
+  font: 500 11px/1.25 var(--atlas-font);
+}
+
+@media (max-width: 760px) {
+  .jj-atlas .jja-attribution:not([hidden]) { right: 8px; bottom: 52px; }
+}
+
+#ui-top > #jj-navigation-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 8px;
+  margin-top: 6px;
+  contain: inline-size;
+  width: min(452px, 96vw);
+  pointer-events: none;
+}
+#ui-top > #jj-navigation-hud:empty { display: none; }
+
+#jj-navigation-hud > #jujutsu-world-atlas-shortcut {
+  /* O #ui-middle do Foundry deixa os cliques passarem para a cena. */
+  pointer-events: auto;
+  cursor: pointer;
+  margin: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid #9ca9a1;
+  border-radius: 3px;
+  background: #19272b;
+  color: #f5e7c7;
+  font-size: 20px;
+}
+
+#jj-navigation-hud > #jujutsu-world-atlas-shortcut:is(:hover, :focus-visible) {
+  border-color: #f5e7c7;
+  background: #294646;
+  color: #fff6df;
+}

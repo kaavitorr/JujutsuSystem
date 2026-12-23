@@ -160,7 +160,10 @@ export class ConsumptionTargetData extends foundry.abstract.DataModel {
         activity: this.activity.name, attribute, item: this.item.name
       })
     );
-    let current = foundry.utils.getProperty(this.actor, keyPath);
+    let current = updates.actor[keyPath] ?? foundry.utils.getProperty(this.actor, keyPath);
+    if (this.target === "legacy2.reverseEnergy.value") {
+      current = Math.min(current, this.actor.system.legacy2?.reverseEnergy?.max ?? 30);
+    }
 
     let warningMessage;
     if ( (cost > 0) && !current ) warningMessage = "DND5E.CONSUMPTION.Warning.None";
@@ -426,7 +429,10 @@ export class ConsumptionTargetData extends foundry.abstract.DataModel {
    */
   static consumptionLabelsAttribute(config, { consumed }={}) {
     const { cost, simplifiedCost, increaseKey } = this._resolveHintCost(config);
-    const current = foundry.utils.getProperty(this.actor.system, this.target);
+    let current = foundry.utils.getProperty(this.actor.system, this.target);
+    if (this.target === "legacy2.reverseEnergy.value") {
+      current = Math.min(current, this.actor.system.legacy2?.reverseEnergy?.max ?? 30);
+    }
     return {
       label: _loc(`DND5E.CONSUMPTION.Type.Attribute.Prompt${increaseKey}`),
       hint: _loc(

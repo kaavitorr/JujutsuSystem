@@ -17,6 +17,7 @@ import { custoEfetivoEmAcoes } from "../../../systems/acoes-combate.mjs";
 import { energyConsumptionPlan, energyPayer } from "../../activity/legacy2-activation.mjs";
 import { potentialPool } from "../../../systems/legacy2-potential-points.mjs";
 
+import { addPayerUpdates, planCustomResource, trackReverseConsumption, withResourceLock } from "../../../systems/activity-resource-cost.mjs";
 import { activateUpkeep } from "./constant-cost.mjs";
 import { resetHealLimitsByTechnique } from "./heal-limit.mjs";
 
@@ -95,7 +96,7 @@ export async function activateDamageReduction(activity, usage = { consume: true 
     close: () => null
   }));
 
-  if ( !escolha ) return;
+  if ( !escolha || escolha === "cancel" ) return;
 
   // Modo persistente depende do início do próximo turno → exige combate ativo
   if ( escolha.persistente && !game.combat?.started ) {
@@ -129,31 +130,47 @@ export async function activateDamageReduction(activity, usage = { consume: true 
     return;
   }
 
-  const updates = { [`flags.jujutsu-system.${FLAG}`]: { valor, persistente: escolha.persistente } };
-  const itemUpdates = [];
-  if (Ruleset.isV2()) {
-    const config = { ...usage, legacy2: { ...usage.legacy2, scale: incrementos, potencial: escolha.potencial } };
-    const actionCost = custoEfetivoEmAcoes(activity, config, actor);
-    const actions = Number(actor.system.legacy2?.actions?.value) || 0;
-    if (actions < actionCost) { ui.notifications.warn(`Pontos de Ação insuficientes: ${actionCost} necessários.`); return; }
-    let plan;
-    try { plan = energyConsumptionPlan(activity, config); }
-    catch (error) { ui.notifications.warn(error.message); return; }
-    if (actionCost) updates["system.legacy2.actions.value"] = actions - actionCost;
-    const beforePotential = custoEfetivoEmAcoes(activity, { ...config, legacy2: { ...config.legacy2, potencial: 0 } }, actor);
-    const spent = beforePotential - actionCost;
-    if (spent > 0) {
-      const pool = potentialPool(actor);
-      itemUpdates.push({ _id: pool.item.id ?? pool.item._id, "system.uses.spent": pool.spent + spent });
+  const payer = energyPayer(actor);
+  const paid = await withResourceLock(activity, payer, async () => {
+    const updates = { [`flags.jujutsu-system.${FLAG}`]: { valor, persistente: escolha.persistente } };
+    const itemUpdates = [];
+    const batch = { actor: updates, item: itemUpdates };
+    if (Ruleset.isV2()) {
+      const config = { ...usage, legacy2: { ...usage.legacy2, scale: incrementos, potencial: escolha.potencial } };
+      const actionCost = custoEfetivoEmAcoes(activity, config, actor);
+      const actions = Number(actor.system.legacy2?.actions?.value) || 0;
+      if (actions < actionCost) { ui.notifications.warn(`Pontos de Ação insuficientes: ${actionCost} necessários.`); return; }
+      try {
+        const plan = energyConsumptionPlan(activity, config);
+        Object.assign(plan.updates, planCustomResource(plan.payer, activity));
+        addPayerUpdates(batch, actor, plan);
+        const resources = config.consume === true ? true : config.consume?.resources;
+        for (const [i, target] of (activity.consumption?.targets ?? []).entries()) {
+          if (target.target !== "legacy2.reverseEnergy.value" || !(resources === true || resources?.includes?.(i))) continue;
+          await target.consume(config, { ...batch, rolls: [] });
+        }
+        trackReverseConsumption(actor, updates);
+      }
+      catch (error) { ui.notifications.warn(error.message); return; }
+      if (actionCost) updates["system.legacy2.actions.value"] = actions - actionCost;
+      const beforePotential = custoEfetivoEmAcoes(activity, { ...config, legacy2: { ...config.legacy2, potencial: 0 } }, actor);
+      const spent = beforePotential - actionCost;
+      if (spent > 0) {
+        const pool = potentialPool(actor);
+        itemUpdates.push({ _id: pool.item.id ?? pool.item._id, "system.uses.spent": pool.spent + spent });
+      }
+    } else {
+      try { addPayerUpdates(batch, actor, { payer, updates: planCustomResource(payer, activity) }); }
+      catch (error) { ui.notifications.warn(error.message); return; }
+      const escala = await applyScaleChoice({ actor, activity, incrementos, activationPaid: false });
+      if (escala.activationOk === false) { ui.notifications.warn("PA insuficiente para ativar a Redução de Dano."); return; }
     }
-    if (plan.payer === actor) Object.assign(updates, plan.updates);
-    else if (Object.keys(plan.updates).length) await plan.payer.update(plan.updates, { isEnergySystem: true });
-  } else {
-    const escala = await applyScaleChoice({ actor, activity, incrementos, activationPaid: false });
-    if (escala.activationOk === false) { ui.notifications.warn("PA insuficiente para ativar a Redução de Dano."); return; }
-  }
-  if (itemUpdates.length) await actor.performBulkUpdate({ actor: updates, item: itemUpdates }, { isEnergySystem: true });
-  else await actor.update(updates, { isEnergySystem: true });
+    const result = itemUpdates.length || batch.operations?.length
+      ? await actor.performBulkUpdate(batch, { isEnergySystem: true })
+      : await actor.update(updates, { isEnergySystem: true });
+    return result !== false;
+  });
+  if (!paid) return;
   await activateUpkeep(activity);
   resetHealLimitsByTechnique(activity);
   if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true);

@@ -1,5 +1,5 @@
 /** Presentation data for the 2.0 sheet. No Foundry globals or document mutations. */
-import { WEAPON_GROUPS, weaponGroupRank, npcWeaponProficiency, grantedProficiencySteps } from "../../../systems/legacy2-proficiencies.mjs";
+import { WEAPON_GROUPS, weaponGroupRank, npcWeaponProficiency, grantedProficiencySteps, minimumProficiencyRank, proficiencyPointCost } from "../../../systems/legacy2-proficiencies.mjs";
 import { savedSystemValue } from "../../../systems/actor-source.mjs";
 import { imuneReducaoPA } from "../../../systems/peculiaridades-data.mjs";
 import { EnergySystem } from "../../../systems/energy.mjs";
@@ -120,18 +120,20 @@ export function prepareRankUpdate(actor, category, key, rank, ruleset, abilities
   const l2 = Object.fromEntries(categories.map(ctx => [ctx,
     savedSystemValue(actor, `legacy2.${ctx}`, actor.system.legacy2?.[ctx] ?? {})]));
   // Dots show the combined rank; effects and NPC growth must never become individually spent steps.
-  rank = Math.max(0, rank - grantedProficiencySteps(actor, category, key));
+  const minimum = category === "armas" ? minimumProficiencyRank(key) : 0;
+  rank = Math.max(minimum, rank - grantedProficiencySteps(actor, category, key));
   const group = { ...l2[category], [key]: rank };
   const aliases = category === "armas" ? WEAPON_GROUPS.find(g => g.key === key).aliases : [];
-  if ( rankOf(l2[category]?.[key]) === rank && !aliases.some(alias => alias in (l2[category] ?? {})) ) return null;
+  if ( Math.max(minimum, rankOf(l2[category]?.[key])) === rank && !aliases.some(alias => alias in (l2[category] ?? {})) ) return null;
   const update = { [`system.legacy2.${category}`]: group };
   for ( const alias of aliases ) {
     delete group[alias];
     update[`system.legacy2.armas.-=${alias}`] = null;
   }
-  const sum = values => Object.values(values ?? {}).reduce((total, value) => total + rankOf(value), 0);
-  const spent = categories.reduce((total, ctx) => total + sum(ctx === category ? group : l2[ctx]), 0);
-  const previous = categories.reduce((total, ctx) => total + sum(l2[ctx]), 0);
+  const sum = (ctx, values) => Object.entries(values ?? {}).reduce((total, [rankKey, value]) =>
+    total + (ctx === "armas" ? proficiencyPointCost(rankKey, rankOf(value)) : rankOf(value)), 0);
+  const spent = categories.reduce((total, ctx) => total + sum(ctx, ctx === category ? group : l2[ctx]), 0);
+  const previous = categories.reduce((total, ctx) => total + sum(ctx, l2[ctx]), 0);
   // NPC ranks remain freely configurable, as with their former numeric rank fields.
   if ( actor.type !== "npc" && spent - previous > ruleset.trainingPointsAvailable(actor) ) return { insufficient: true };
   update["system.legacy2.pontos.gastos"] = spent;
@@ -204,6 +206,7 @@ function buildLegacy2ContextData(actor, config, ruleset) {
   const isRestringido = ruleset.isRestringido?.(actor) ?? false;
   const refinement = isRestringido ? ruleset.staminaMax(actor) : EnergySystem.refinementLimit(actor, 0, ruleset);
   const energyAvailable = Math.max(0, Number(system.energy?.generated) || 0);
+  const energyTrainings = Math.max(0, Number(system.energy?.intensiveTraining?.maxEnergy) || 0);
   const movement = system.attributes.movement ?? {};
   const movementValues = Object.entries(movement.speeds ?? {}).filter(([key]) => !config.movementTypes?.[key]?.hidden)
     .map(([, value]) => Math.max(0, Number(value) || 0));
@@ -215,7 +218,7 @@ function buildLegacy2ContextData(actor, config, ruleset) {
   const deslocamentoVoo = Math.max(0, Number(movement.speeds?.fly) || 0);
   return {
     techniqueDC: { ...techniqueDC,
-      tooltip: `10 + (${techniquePrincipalLabel} (${techniqueDC.attribute}) + ${techniqueConstitutionLabel} (${techniqueDC.constitution})) / 2`
+      tooltip: `10 + ⌊(${techniquePrincipalLabel} (${techniqueDC.attribute}) + ${techniqueConstitutionLabel} (${techniqueDC.constitution})) ÷ 2⌋`
         + ` = ${techniqueDC.value}` },
     size: sizeContext(actor),
     creationPending: actor.type === "character" && actor.isOwner && !(actor.items?.size ?? actor.items?.length ?? 0)
@@ -226,15 +229,15 @@ function buildLegacy2ContextData(actor, config, ruleset) {
     extraResources: extraResourceCards(actor),
     resistances: resistanceCards(actor),
     intensiveTraining: {
-      maxEnergy: Math.max(0, Number(system.energy?.intensiveTraining?.maxEnergy) || 0),
+      maxEnergy: energyTrainings,
       generatedEnergy: Math.max(0, Number(system.energy?.intensiveTraining?.generatedEnergy) || 0),
-      energyBonus: Math.max(0, Number(system.energy?.intensiveTraining?.maxEnergy) || 0) * (style?.energiaBase ?? 10)
+      energyBonus: energyTrainings ? ruleset.trainingEnergyGain(actor, 0, energyTrainings) : 0
     },
     abilities, saves, alternativeSaves, skillGroups, skills: skillGroups.flatMap(group => group.skills),
     armas: WEAPON_GROUPS.map(group => {
       const npcRank = actor.type === "npc" ? npcWeaponProficiency(ruleset.nivel(actor)) : 0;
       const rank = Math.max(weaponGroupRank(l2.armas, group.key), npcRank);
-      return { ...group, rank, grantedRank: Math.max(npcRank, grantedProficiencySteps(actor, "armas", group.key)),
+      return { ...group, rank, grantedRank: Math.max(minimumProficiencyRank(group.key), npcRank, grantedProficiencySteps(actor, "armas", group.key)),
         rankLabel: ruleset.rankLabel(rank), bonus: ruleset.rankBonus(rank) };
     }),
     rankDots: Array.from({ length: 5 }, (_, rank) => ({ rank, label: ruleset.rankLabel(rank) })),

@@ -68,6 +68,73 @@ const LABELS = {str:"Força",dex:"Agilidade",con:"Constituição",int:"Intelecto
   bludgeoning:"Contundente",piercing:"Perfurante",slashing:"Cortante",fire:"Fogo",acid:"Ácido",cold:"Frio",lightning:"Elétrico",
   thunder:"Trovejante",psychic:"Psíquico",radiant:"Energia",poison:"Veneno",soul:"Alma"};
 
+// Stable stock IDs: rebalance the authored natural armors, not arbitrary equipment.
+export const NATURAL_ARMOR_BALANCE = Object.freeze([
+  ["Armadura Elemental",14,"int",6], ["Carapaça Leve",12,"str",4], ["Carapaça Pesada",16,"str",6],
+  ["Couro Leve",10,"dex",4], ["Couro Pesado",14,"dex",6], ["Escamas Leves",14,"con",4],
+  ["Escamas Pesadas",19,"con",8], ["Exoesqueleto",16,"con",6], ["Exoesqueleto Fundido",20,"con",8],
+  ["Pele de Pedra",18,"con",6], ["Pele Fina",10,"dex",4], ["Pele Grossa",13,"dex",6],
+  ["Placas Leves",14,"str",6], ["Placas Pesadas",18,"str",8], ["Armadura Psíquica",14,"wis",4],
+  ["Membrana Fina",10,"con",4], ["Placas Cristalizadas",16,"str",6], ["Casca",12,"con",6],
+  ["Quitina",11,"con",4], ["Ossada",13,"con",4], ["Musculatura Densa",16,"con",6],
+  ["Pele Calcinada",16,"con",4], ["Manto de Fios",14,"dex",4]
+].map(([name,base,ability,limit],index) => Object.freeze({
+  id: `jjnar${String(index+1).padStart(11,"0")}`, name, base, ability, limit
+})));
+const ARMOR_BALANCE_VERSION = 1;
+const armorParagraph = (base,ability,limit) => `<p>Armadura natural. <strong>Classe de Resistência:</strong> ${base} + ${limit == null ? LABELS[ability] ?? ability
+  : `máx(0, ${LABELS[ability] ?? ability} - ${limit})`}, ${limit == null ? "usando o valor inteiro do atributo" : "somando apenas os pontos do atributo acima do limite"}.</p>`;
+
+/** One-time upgrade of authored copies, retaining equipped state, custom art and special effects. */
+export function naturalArmorBalancePatch(item) {
+  if (item?.type !== "equipment") return null;
+  const flags = item.flags?.["jujutsu-system"] ?? {};
+  if (flags.naturalArmorBalanceVersion >= ARMOR_BALANCE_VERSION) return null;
+  const sources = [flags.npcArchetypeEquipment?.source, flags.equipmentPdn?.source,
+    item._stats?.compendiumSource, item.flags?.core?.sourceId, item.uuid].filter(Boolean);
+  const ids = sources.map(uuid => (NPC_ARMOR_REDIRECTS[uuid] ?? uuid).split(".").at(-1));
+  const config = NATURAL_ARMOR_BALANCE.find(entry => entry.id === (item._id ?? item.id) || ids.includes(entry.id))
+    ?? (flags.armaduraNatural && NATURAL_ARMOR_BALANCE.find(entry => norm(entry.name) === norm(item.name)));
+  if (!config) return null;
+  const { base,ability,limit } = config;
+  const cr = { base, atributo:ability, limite:limit };
+  const patch = {
+    "system.armor": { ...item.system?.armor, value:base, ability, dex:limit },
+    "flags.jujutsu-system.armaduraNatural": true,
+    "flags.jujutsu-system.cr": cr,
+    "flags.jujutsu-system.naturalArmorBalanceVersion": ARMOR_BALANCE_VERSION
+  };
+  const before = item.system?.description?.value ?? "";
+  const paragraph = armorParagraph(base,ability,limit);
+  const oldParagraph = /<p>Armadura natural\.\s*<strong>Classe de Resistência:<\/strong>[^<]*<\/p>|<p>CR:\s*[^<]*<\/p>/i;
+  patch["system.description.value"] = oldParagraph.test(before) ? before.replace(oldParagraph,paragraph)
+    : paragraph + before;
+  const effects = structuredClone(item.effects ?? []);
+  let changed = false;
+  for (const effect of effects) {
+    if (!effect.flags?.["jujutsu-system"]?.armaduraNaturalCR) continue;
+    effect.disabled = true;
+    effect.flags["jujutsu-system"].armaduraNaturalCR = cr;
+    for (const change of effect.system?.changes ?? effect.changes ?? []) {
+      if (change.key === "system.attributes.ac.bonus") change.value = `${base} + max(0, @abilities.${ability}.value - ${limit})`;
+    }
+    changed = true;
+  }
+  if (changed) patch.effects = effects;
+  return patch;
+}
+
+/** Apply flat Foundry update keys to plain catalog source data. */
+export function applyNaturalArmorBalance(item) {
+  const patch = naturalArmorBalancePatch(item);
+  for (const [path,value] of Object.entries(patch ?? {})) {
+    const keys = path.split("."), last = keys.pop();
+    const target = keys.reduce((parent,key) => parent[key] ??= {},item);
+    target[last] = value;
+  }
+  return item;
+}
+
 /** Classify authored PdN stock weapons without altering unrelated equipment or any damage data. */
 export function pdnWeaponTypePatch(item) {
   if (item.type !== "weapon") return null;
@@ -83,7 +150,7 @@ export function pdnWeaponTypePatch(item) {
 
 /** Repair the known authored natural equipment data without changing its damage balance or native IDs. */
 export function normalizeNpcEquipment(original) {
-  const item = structuredClone(original), flags = item.flags?.["jujutsu-system"];
+  const item = applyNaturalArmorBalance(structuredClone(original)), flags = item.flags?.["jujutsu-system"];
   const classification = pdnWeaponTypePatch(item);
   if (classification?.["system.type.value"]) (item.system.type ??= {}).value = "natural";
   if (classification?.["flags.jujutsu-system.grupo"] !== undefined) flags.grupo = "";
@@ -109,7 +176,7 @@ export function normalizeNpcEquipment(original) {
   } else if (item.type === "equipment") {
     const armor = system.armor ??= {}, ability = armor.ability ?? flags.cr?.atributo, base = armor.value ?? flags.cr?.base;
     armor.value = base; armor.ability = ability; armor.dex ??= null;
-    system.description.value = `<p>Armadura natural. <strong>Classe de Resistência:</strong> ${base} + ${LABELS[ability] ?? ability}, usando o valor inteiro do atributo.</p>`
+    system.description.value = armorParagraph(base,ability,armor.dex)
       + "<p>Ao equipar, substitui o cálculo padrão de CR; não é somada a ele.</p>"
       + (flags.efeito ? `<p><strong>Efeito:</strong> ${flags.efeito}</p>` : "");
     for (const effect of item.effects ?? []) {

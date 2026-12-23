@@ -2,6 +2,7 @@ import Ruleset, { MAX_VANTAGENS } from "../../systems/ruleset.mjs";
 import { getScaleOptions } from "../actor/jj/jj-scale.mjs";
 import { handSealsMax, handSealsAvailable } from "../../systems/legacy2-hand-seals.mjs";
 import { potentialPool } from "../../systems/legacy2-potential-points.mjs";
+import { canReverseOffensively, isReversal, reversalSourceIssue } from "../../systems/legacy2-spell-reversal.mjs";
 
 const GESTURES = [ ["arrow", "Flecha"], ["line", "Linha"], ["cone", "Cone"], ["fan", "Leque"], ["sphere", "Esfera"], ["emanation", "Emanação"] ];
 const integer = (value, min = 0, max = Infinity) => {
@@ -35,15 +36,15 @@ export const GESTO_DEFS = {
   flecha:   { feat: "Gestos: Flecha e Linha",  label: "Flecha",   dado: 8, area: false,
               alcances: [15, 25, 35] },
   linha:    { feat: "Gestos: Flecha e Linha",  label: "Linha",    dado: 8, area: true,
-              alcances: [15, 25, 35] },
+              alcances: [15, 25, 35], template: { type: "line", width: 1.5 } },
   leque:    { feat: "Gestos: Cone e Leque",    label: "Leque",    dado: 6, area: true,
-              alcances: [6, 12, 18] },
+              alcances: [6, 12, 18], template: { type: "cone", angle: 180 } },
   cone:     { feat: "Gestos: Cone e Leque",    label: "Cone",     dado: 6, area: true,
-              alcances: [10, 20, 30] },
+              alcances: [10, 20, 30], template: { type: "cone", angle: 55 } },
   raio:     { feat: "Gestos: Raio e Emanação", label: "Raio",     dado: 6, area: true,
-              alcances: [[15, 5], [25, 10], [35, 15]] },
+              alcances: [[15, 5], [25, 10], [35, 15]], template: { type: "sphere" } },
   emanacao: { feat: "Gestos: Raio e Emanação", label: "Emanação", dado: 6, area: true,
-              alcances: [5, 10, 15] }
+              alcances: [5, 10, 15], template: { type: "radius" } }
 };
 const GESTO_FEATS = ["Gestos: Flecha e Linha", "Gestos: Cone e Leque", "Gestos: Raio e Emanação"];
 const RIDER_CONDICAO = { flecha: 0, linha: 1, leque: 2, cone: 2, raio: 3, emanacao: 3 };
@@ -89,7 +90,32 @@ export function alcanceLabel(gesto, ordem) {
   const def = GESTO_DEFS[gesto];
   if ( !def ) return null;
   const alcance = def.alcances[Math.min(def.alcances.length, Math.max(1, ordem)) - 1];
-  return Array.isArray(alcance) ? `${alcance[0]} m de linha + raio de ${alcance[1]} m` : `${alcance} metros`;
+  if ( Array.isArray(alcance) ) return `centro a até ${alcance[0]} m · raio de ${alcance[1]} m`;
+  if ( def.template?.angle ) return `${alcance} m · ${def.template.angle}°`;
+  if ( def.template?.width ) return `${alcance} m · largura de ${def.template.width.toLocaleString("pt-BR")} m`;
+  return `${alcance} metros`;
+}
+
+/** Substitui o alcance e o alvo só nesta ativação. O cartão guarda a ordem paga, mesmo se a técnica mudar de slot. */
+export function gestureUsage(activity, activation) {
+  const gesture = activation?.gesto;
+  if ( !gesture || !Object.hasOwn(GESTO_DEFS, gesture) || activity.item?.type !== "spell" || !Ruleset.isV2() ) return null;
+  const def = GESTO_DEFS[gesture];
+  const order = integer(activation.ordemGesto ?? ordemDaTecnica(activity.item), 1, 3);
+  const distance = def.alcances[order - 1];
+  const [range, size] = Array.isArray(distance) ? distance : def.area ? [null, distance] : [distance, null];
+  return {
+    range: range ? { units: "m", value: range } : { units: "self" },
+    target: {
+      prompt: activity.target?.prompt,
+      template: def.area ? { ...def.template, units: "m", size, count: 1, stationary: false } : { type: "" },
+      affects: { type: "creature", count: def.area ? null : 1, choice: false }
+    }
+  };
+}
+
+export function activationTemplate(activity, activation) {
+  return gestureUsage(activity, activation)?.target.template ?? activity.target?.template;
 }
 
 function nativeGesture(activity) {
@@ -125,9 +151,10 @@ export function activationChoices(activity, choices = {}) {
   const ehTecnica = activity.item.type === "spell";
   const potential = ehTecnica ? potentialPool(actor) : null;
   // O select do dialog manda o gesto em legacy2.gesture; uso programático pode mandar legacy2.gesto.
-  const gestoPossivel = gestosPossiveis(actor);
-  const gestoEscolhido = [choices.gesto, choices.gesture]
-    .find(v => gestoPossivel.some(g => g.value === v)) ?? null;
+  // Após normalizar, gesture guarda o formato nativo. Um gesto nulo deve continuar gratuito.
+  const selected = Object.hasOwn(choices, "gesto") ? choices.gesto : choices.gesture;
+  const gestoEscolhido = ehTecnica && Ruleset.isV2() && gestosPossiveis(actor).some(g => g.value === selected)
+    ? selected : null;
   const scale = getScaleOptions({ actor: energyPayer(activity.item.actor), activity });
   // Choices must survive spending the energy. Available PA is a form bound, not a rule cap.
   const scaleCap = scale.maxPA > 0 ? Math.max(0, Math.floor((scale.maxPA - scale.activationCost) / scale.cost)) : Infinity;
@@ -136,6 +163,8 @@ export function activationChoices(activity, choices = {}) {
   const temRecarga = activity.item?.type === "weapon" && Ruleset.temPropriedade(activity.item, "lod");
   const carregada = temRecarga ? (activity.item.getFlag?.("jujutsu-system", "carregada") !== false) : true;
   const recarregar = temRecarga && !carregada ? !!choices.recarregar : false;
+  const reverse = choices.reversaoOfensiva ?? (isReversal(activity.item)
+    || activity.consumption?.targets?.some(t => t.target === "legacy2.reverseEnergy.value" && Number(t.value) > 0));
   return {
     vantagens: integer(choices.vantagens ?? defaults.vantagens, 0, MAX_VANTAGENS),
     desvantagens: integer(choices.desvantagens ?? defaults.desvantagens, 0, MAX_VANTAGENS),
@@ -143,9 +172,11 @@ export function activationChoices(activity, choices = {}) {
     ...(Ruleset.isRestringido(actor) ? { physicalImpulse: true } : {}),
     bonus: Number.isFinite(Number(choices.bonus)) ? Math.trunc(Number(choices.bonus)) : 0,
     danoAdicional: String(choices.danoAdicional ?? "").trim().slice(0, 100),
+    ...(canReverseOffensively(activity) ? { reversaoOfensiva: [true, "true", "on"].includes(reverse) } : {}),
     gesture: nativeGesture(activity), ability,
     // Gestos e Selos (2.0): gesto válido só com o feat correspondente
     gesto: gestoEscolhido,
+    ...(gestoEscolhido ? { ordemGesto: ordemDaTecnica(activity.item) } : {}),
     condicao: !!choices.condicao,
     manipulacao: !!choices.manipulacao && temFeat(actor, "Manipulação de Selos"),
     selos: ehTecnica ? integer(choices.selos, 0, temFeat(actor, "Selos Complexos") ? 2 : (temFeat(actor, "Selos de Mão") ? 1 : 0)) : 0,
@@ -167,7 +198,8 @@ export function activationContext(activity, choices = {}) {
   const halfAttackAttribute = Ruleset.isV2() && activity.type === "attack" && !fixedAttack;
   const rawAbilityValue = actor.system.abilities?.[config.ability]?.value ?? 0;
   const abilityValue = fixedAttack ? 0 : data.mod ?? (halfAttackAttribute ? Math.floor(rawAbilityValue / 2) : rawAbilityValue);
-  const proficiencyGroup = fixedAttack ? undefined : Ruleset.techniqueAttackGroup(activity.item, activity.attack);
+  const proficiencyGroup = activity.type === "attack" && !fixedAttack
+    ? Ruleset.techniqueAttackGroup(activity.item, activity.attack) : undefined;
   const skillValue = fixedAttack ? 0 : data.legacyRank
     ?? (activity.type === "attack" ? Ruleset.bonusArma(actor, activity.item, activity.attack) : 0);
   const nativeBonus = [data.toHit, data.bonus, data.weaponMagic, data.ammoMagic, data.ruleBonus].filter(v => v !== undefined && v !== null && v !== "");
@@ -183,13 +215,7 @@ export function activationContext(activity, choices = {}) {
   const gestoDef = GESTO_DEFS[config.gesto] ?? null;
   const rider = gestoDef ? riderCondicional(config.gesto) : 0;
   const custoGestoPA = gestoDef ? ordem + (config.condicao ? rider : 0) : 0;
-  let alcanceGesto = null;
-  if ( gestoDef ) {
-    const alcance = gestoDef.alcances[Math.min(gestoDef.alcances.length, ordem) - 1];
-    alcanceGesto = Array.isArray(alcance)
-      ? `centro a até ${alcance[0]} m · raio de ${alcance[1]} m`
-      : `${alcance} metros`;
-  }
+  const alcanceGesto = alcanceLabel(config.gesto, ordem);
   const sealLimit = activity.item.type === "spell" ? selosMax(actor) : 0;
   const selosInfo = {
     atuais: handSealsAvailable(actor, sealLimit), max: sealLimit,
@@ -206,6 +232,7 @@ export function activationContext(activity, choices = {}) {
     : null;
 
   return { ...config, title: activity.item.name, subtitle: activity.name, image: activity.item.img ?? activity.img,
+    canReverseOffensively: config.reversaoOfensiva !== undefined,
     scaleConfig: getScaleOptions({ actor: energyPayer(actor), activity }),
     isAttack: activity.type === "attack", canBurst: activity.type !== "heal" && !!activity.damage?.parts?.length,
     maxAdvantages: MAX_VANTAGENS, advantageBonus: data.legacyAdv ?? Ruleset.netAdvantageBonus(config.vantagens, config.desvantagens),
@@ -243,6 +270,8 @@ export function withoutEnergyConsumption(activity, config) {
 /** Prepare all PA costs without writes, after the other native consumption has been validated. */
 export function energyConsumptionPlan(activity, config) {
   const actor = activity.item.actor, payer = energyPayer(actor), targets = activity.consumption?.targets ?? [];
+  const issue = activity.item.reversalIssue || reversalSourceIssue(actor, activity.item, activity);
+  if (issue) throw new Error(issue);
   const consume = config.consume;
   const indexes = consume === true || consume?.resources === true ? targets.map((_, i) => i) : consume?.resources ?? [];
   const hasEyes = actor.items?.some(i => i.name === "Seis Olhos" && i.type === "feat");
@@ -262,11 +291,13 @@ export function energyConsumptionPlan(activity, config) {
     if (!Number.isFinite(value)) throw new Error("Não foi possível calcular o custo de PA da técnica.");
     costs[physicalImpulse ? "energy.generated" : target.target] += Math.max(0, Math.ceil(value) - reduction);
   }
-  costs["energy.generated"] += activationChoices(activity, config.legacy2).pa;
+  const escolhas = activationChoices(activity, config.legacy2);
+  costs["energy.generated"] += escolhas.pa;
   // Sobrecustos de condição (2.0) sobre as técnicas do perfil — feitiços
   // inatos ou herdados (slot inata = Aspecto, m1–m3 = Memórias):
   // Impedido +4 · Lento/Estremecido +3 · Concussão +3 (aspecto/memórias).
-  const slotTecnica = activity.item?.getFlag?.("jujutsu-system", "feitico.slot");
+  const slotTecnica = activity.item?.getFlag?.("jujutsu-system", "feitico.slot")
+    ?? activity.item?.getFlag?.("jujutsu-system", "feitico.parent");
   const tecnicaDoPerfil = activity.item?.type === "spell"
     && ["inata", "m1", "m2", "m3"].includes(slotTecnica);
   const sobrecusto = !tecnicaDoPerfil ? 0
@@ -275,10 +306,9 @@ export function energyConsumptionPlan(activity, config) {
       || actor.statuses?.has?.("jj-concussao")) ? 3 : 0;
   if ( sobrecusto ) costs["energy.generated"] += sobrecusto;
   // Gestos (2.0): PA da ordem + rider de condição na energia refinada
-  const escolhas = activationChoices(activity, config.legacy2);
   if ( escolhas.gesto ) costs["energy.generated"] += ordemDaTecnica(activity.item) + (escolhas.condicao ? riderCondicional(escolhas.gesto) : 0);
   const scale = getScaleOptions({ actor: payer, activity });
-  if (scale.available) costs[`energy.${scale.pool}`] += (activationChoices(activity, config.legacy2).scale ?? 0) * scale.cost;
+  if (scale.available) costs[`energy.${scale.pool}`] += (escolhas.scale ?? 0) * scale.cost;
   const updates = {};
   for (const [pool, cost] of Object.entries(costs)) {
     if (!cost) continue;
@@ -286,7 +316,7 @@ export function energyConsumptionPlan(activity, config) {
     if (cost > available) throw new Error(`${payer.name ?? "O personagem"} precisa de ${cost} ${physicalImpulse ? "PE" : `PA ${pool.endsWith("generated") ? "refinados" : "da reserva"}`} (${available} disponíveis).`);
     updates[`system.${pool}`] = available - cost;
   }
-  return { payer, updates, burst: activationChoices(activity, config.legacy2).pa };
+  return { payer, updates, burst: escolhas.pa };
 }
 
 /** Buttons update their own input and use the native form change handler. */

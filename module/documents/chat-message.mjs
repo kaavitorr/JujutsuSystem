@@ -1,4 +1,5 @@
 import aggregateDamageRolls from "../dice/aggregate-damage-rolls.mjs";
+import { damageForReversalTarget } from "../systems/legacy2-spell-reversal.mjs";
 import TargetsField from "../data/chat-message/fields/targets-field.mjs";
 import ContextMenu5e from "../applications/context-menu.mjs";
 import { isCombatChatCard, isEmbeddedCombatResult, isHubCombatChatEnabled, renderCombatChatCard } from "../applications/actor/jj/combat-chat-card.mjs";
@@ -512,10 +513,12 @@ export default class ChatMessage5e extends ChatMessage {
       type: roll.options.type,
       applyToTrauma: roll.options.applyToTrauma,
       applyToWounds: roll.options.applyToWounds,
+      jj2ReversaoOfensiva: roll.options.jj2ReversaoOfensiva,
       properties: new Set(roll.options.properties ?? [])
     }));
     return Promise.all(canvas.tokens.controlled.map(t => {
-      return t.actor?.applyDamage(damages, { multiplier, isDelta: true, originatingMessage: this });
+      return t.actor?.applyDamage(damageForReversalTarget(t.actor, damages),
+        { multiplier, isDelta: true, originatingMessage: this });
     }));
   }
 

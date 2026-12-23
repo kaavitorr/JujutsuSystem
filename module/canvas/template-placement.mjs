@@ -56,7 +56,7 @@ export default class TemplatePlacement extends BasePlacement {
     const data = { x: 0, y: 0, rotation: 0, type };
     switch ( type ) {
       case "circle": return { ...data, radius: size };
-      case "cone": return { ...data, angle: CONFIG.MeasuredTemplate.defaults.angle, radius: size };
+      case "cone": return { ...data, angle: baseSizes.angle ?? CONFIG.MeasuredTemplate.defaults.angle, radius: size };
       case "emanation": return {
         base: {
           ...data, width: 1, height: 1, type: "token",
@@ -80,17 +80,18 @@ export default class TemplatePlacement extends BasePlacement {
    * A factory method to create and place templates using provided data from an Activity instance.
    * @param {Activity} activity                    The Activity for which to construct the templates.
    * @param {object} [options={}]
+   * @param {object} [options.target]              Template override for this activation only.
    * @param {object} [options.createData={}]       Data to modify the template creation data.
    * @param {object} [options.placementConfig={}]  Modification to the placement configuration.
    * @returns {RegionDocument[]|null}  The template region documents, or null if activity doesn't have any defined.
    */
-  static async fromActivity(activity, { createData={}, placementConfig={} }={}) {
-    const target = activity.target?.template ?? {};
+  static async fromActivity(activity, { createData={}, placementConfig={}, target=activity.target?.template ?? {} }={}) {
     const templateShape = dnd5e.config.areaTargetTypes[target.type]?.template;
     if ( !templateShape ) return null;
 
     const templateData = {
       type: templateShape,
+      ...(target.angle != null ? { angle: target.angle } : {}),
       size: target.size
         ? convertLength(target.size, target.units, canvas.scene.grid.units, { strict: false }) : undefined,
       width: target.width

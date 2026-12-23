@@ -14,7 +14,7 @@ const { ArrayField, BooleanField, NumberField, SchemaField, StringField } = foun
  *               degraus (mantido denormalizado para exibição rápida).
  *  • skills     rank 0-4 por perícia (chaves de CONFIG.DND5E.skills).
  *  • saves      rank 0-4 por atributo de salvaguarda.
- *  • armas      rank 0-4 por categoria de arma (chaves de CONFIG.DND5E.weaponAndArmorProficiency... categorias de weaponProf).
+ *  • armas      rank 0-4 por grupo de combate (armas e Feitiço).
  *  • pvEspecie  PV fixos concedidos pela espécie (item race) na 2.0.
  *  • energiaEspecie  Energia fixa concedida pela espécie (item race) na 2.0.
  *  • taxonomia / arquetipo / nd — NPCs estilo Crucible (Fase F).
@@ -82,6 +82,8 @@ export default function legacy2Schema({ engagementInitial = 2 } = {}) {
         label: "Máximo de Pontos de Energia Reversa (PER)" }),
       maxPerRound: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 3,
         label: "Máximo de PER por rodada" }),
+      manualMax: new BooleanField({ initial: false }),
+      manualMaxPerRound: new BooleanField({ initial: false }),
       activity: new StringField({ required: true, nullable: false, initial: "" })
     }),
     extraResources: new MappingField(new SchemaField({

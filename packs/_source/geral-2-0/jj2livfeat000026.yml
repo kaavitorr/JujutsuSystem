@@ -1,0 +1,32 @@
+_id: jj2livfeat000026
+name: Controle Sobrenatural
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/dispersao-de-energia.webp
+folder: jj2livfold000004
+sort: 500000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: controle-sobrenatural
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Ferramenta Amaldiçoada, Defletir</em></p><p>Você aprendeu a utilizar os ataques dos inimigos como poder para si mesmo ao dominar a energia amaldiçoada inimiga e imbuir em sua arma. Quando uma criatura errar uma técnica que tenha você como alvo desde o fim do seu turno anterior, você pode gastar 1 Ponto de Ação [⬢] no seu turno para absorver a energia amaldiçoada dispersa da criatura na sua arma, fazendo sua arma receber dano adicional igual a metade do custo de PA que a criatura consumiu, até um máximo igual seu nível de personagem.</p><p>Esse efeito dura até o fim do seu próximo turno ou você pode consumir metade do seu valor de refinamento para aumentar a duração para 1 minuto enquanto você mantiver a Concentração.</p><p>Se o ataque era elemental, você pode transformar até metade do seu dano causado com a arma em dano do mesmo tipo do ataque absorvido.</p>
+    chat: ''
+  requirements: Ferramenta Amaldiçoada, Defletir
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Mestre das Armas
+      requisitos:
+        - Ferramenta Amaldiçoada
+        - Defletir
+      ordem: 5
+_key: '!items!jj2livfeat000026'

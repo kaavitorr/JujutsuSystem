@@ -1,3 +1,4 @@
+import { hasDetailedRolls } from "../../../dice/combat-breakdown.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { usesMangaSheet } from "./character-sheet-appearance.mjs";
 
@@ -17,7 +18,7 @@ export function isCombatChatCard(message) {
 }
 
 export function isHubCombatChatEnabled() {
-  return Ruleset.isV2() && usesMangaSheet();
+  return hasDetailedRolls() && Ruleset.isV2() && usesMangaSheet();
 }
 
 export function isEmbeddedCombatResult(message) {
@@ -106,7 +107,12 @@ export async function renderCombatChatCard(root, message) {
 
   const sections = await Promise.all(results.filter(result => result.isContentVisible).map(async result => {
     const label = result.type === "save" ? `${RESULTS.save} · ${result.alias}` : RESULTS[result.type];
-    const markup = await result.system.render({ combatCard: true, combatLabel: label });
+
+    if (!isHubCombatChatEnabled() || !message.isContentVisible || !result.isContentVisible) return;
+    let markup;
+    try { markup = await result.system.render({ combatCard: true, combatLabel: label }); }
+    catch (error) { if (isHubCombatChatEnabled()) throw error; return; }
+    if (!isHubCombatChatEnabled() || !message.isContentVisible || !result.isContentVisible) return;
     if (!markup) return;
     const section = doc.createElement("section");
     section.className = "card-summary jj2-combat-result";
@@ -116,6 +122,7 @@ export async function renderCombatChatCard(root, message) {
     result.system._onRender?.(section, { summary: true });
     return section;
   }));
+  if (!isHubCombatChatEnabled() || !message.isContentVisible) return;
   card.append(...sections.filter(Boolean));
 
   // A visible total replaces its action. Blind rolls stay locked without revealing a result.

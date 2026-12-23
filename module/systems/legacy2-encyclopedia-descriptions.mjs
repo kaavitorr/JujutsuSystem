@@ -1,5 +1,6 @@
 import { canRunCatalogRepair, catalogRepairDocuments, catalogRepairGroups, registerCatalogRepair,
   registerCatalogRepairHooks, runCatalogRepair } from "./catalog-repair-cache.mjs";
+import { resistantBodyDescriptionPatch } from "./legacy2-npc-features.mjs";
 
 const PACK = "jujutsu-compendium.arquetipos-e-taxonomias";
 
@@ -13,10 +14,11 @@ export function cleanEncyclopediaDescription(html) {
 
 /** Source flags keep unrelated features and manually written descriptions out of the cleanup. */
 export function encyclopediaDescriptionUpdates(item) {
-  if (item.type !== "feat" || item.flags?.["jujutsu-system"]?.encyclopedia?.edition !== "2.0") return {};
-  const updates = {};
+  const updates = resistantBodyDescriptionPatch(item) ?? {};
+  if (item.type !== "feat" || item.flags?.["jujutsu-system"]?.encyclopedia?.edition !== "2.0") return updates;
   for (const field of ["value", "chat"]) {
-    const before = item.system.description?.[field], after = cleanEncyclopediaDescription(before);
+    const key = `system.description.${field}`;
+    const before = updates[key] ?? item.system.description?.[field], after = cleanEncyclopediaDescription(before);
     if (after !== before) updates[`system.description.${field}`] = after;
   }
   return updates;

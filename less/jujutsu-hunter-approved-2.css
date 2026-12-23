@@ -1021,6 +1021,7 @@
 .jj2-ruptura .jj2-er-recover > b { margin-left: auto; color: var(--jj2-ink); }
 .jj2-ruptura .jj2-extra-card > .jj2-special-footer { display: grid; gap: 6px; align-items: stretch; margin-top: 0; padding-top: 0; }
 .jj2-ruptura .jj2-er-uses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jj2-ruptura .jj2-er-uses > :only-child { grid-column: 1 / -1; }
 .jj2-ruptura .window-content .jj2-special-resource .jj2-er-uses .jj2-special-btn { flex-direction: column; gap: 4px; min-height: 44px; text-align: center; background: #21192e; border-color: #a67bda66; }
 .jj2-ruptura .window-content .jj2-special-resource .jj2-er-uses .jj2-special-btn[data-pontos="1"] { background: #332443; }
 .jj2-ruptura .jj2-er-uses .jj2-special-btn > span { font-size: 12px; }

@@ -65,12 +65,15 @@ export function armor2Configuration(item) {
   const candidate = armor.ability ?? legacy?.atributo ?? (system.type?.value === "heavy" ? "" : "dex");
   const ability = ARMOR_ABILITIES_2.some(entry => entry.value === candidate) ? candidate : "";
   const base = specified(source.value) ? number(source.value) : number(legacy?.base);
-  const limit = specified(armor.dex) && Number.isFinite(Number(armor.dex)) ? Math.max(0, Number(armor.dex)) : null;
+  const natural = system.type?.value === "natural";
+  const configuredLimit = Object.hasOwn(armor, "dex") ? armor.dex : natural ? legacy?.limite : null;
+  const limit = specified(configuredLimit) && Number.isFinite(Number(configuredLimit)) ? Math.max(0, Number(configuredLimit)) : null;
   const legacyBaseMissing = !specified(source.value) && legacy && armor.base !== base;
   const preparedBase = legacyBaseMissing ? base + number(armor.value) : specified(armor.value) ? number(armor.value) : base;
   const abilityLabel = ARMOR_ABILITIES_2.find(entry => entry.value === ability).label;
-  return { base, preparedBase, ability, abilityLabel, limit, choices: ARMOR_ABILITIES_2,
-    shield: system.type?.value === "shield", formula: `${base}${ability ? ` + ${abilityLabel}` : ""}` };
+  const term = label => limit === null ? label : natural ? `max(0, ${label} - ${limit})` : `min(${label}, ${limit})`;
+  return { base, preparedBase, ability, abilityLabel, limit, natural, choices: ARMOR_ABILITIES_2,
+    shield: system.type?.value === "shield", formula: `${base}${ability ? ` + ${term(abilityLabel)}` : ""}` };
 }
 
 export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maximum = Infinity, unarmored } = {}) {
@@ -82,7 +85,8 @@ export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maxi
   const shield = equipped.find(item => item.system.type.value === "shield");
   const config = item ? armor2Configuration(item) : null;
   const fullAttribute = config?.ability ? number(actor.system.abilities?.[config.ability]?.value) : 0;
-  const appliedAttribute = config?.limit === null || config?.limit === undefined ? fullAttribute : Math.min(fullAttribute, config.limit);
+  const appliedAttribute = config?.limit == null ? fullAttribute
+    : config.natural ? Math.max(0, fullAttribute - config.limit) : Math.min(fullAttribute, config.limit);
   const base = config ? config.preparedBase + appliedAttribute : unarmoredBase;
   ac.equippedArmor = item;
   ac.equippedShield = shield;
@@ -91,7 +95,9 @@ export function prepareLegacy2ArmorClass(actor, unarmoredBase, { bonus = 0, maxi
   ac.shield = shield ? armor2Configuration(shield).preparedBase : 0;
   ac.calc = config ? "armored" : "resistencia";
   ac.label = item?.name ?? unarmored?.label ?? "Defesa padrão (2.0)";
-  ac.formula = config ? `@attributes.ac.armor${config.ability ? ` + ${config.limit === null ? `@abilities.${config.ability}.value` : `min(@abilities.${config.ability}.value, ${config.limit})`}` : ""}`
+  const attr = config?.ability ? `@abilities.${config.ability}.value` : "";
+  const term = config?.limit == null ? attr : config.natural ? `max(0, ${attr} - ${config.limit})` : `min(${attr}, ${config.limit})`;
+  ac.formula = config ? `@attributes.ac.armor${attr ? ` + ${term}` : ""}`
     : (unarmored?.formula ?? String(unarmoredBase));
   ac.activeFormula = { id: ac.calc, type: "base", label: ac.label, formula: ac.formula };
   ac.value = Math.max(0, Math.min(maximum, base + ac.shield + bonus));

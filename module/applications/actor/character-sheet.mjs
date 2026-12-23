@@ -32,7 +32,8 @@ import { canShowExpansaoDominio, onExpansaoDominio, configureExpansaoDominio } f
 import { checkFulgorNegro, applyFulgorZonaEffect, setupFulgorNegro, getFulgorPrimaria, getFulgorSecundaria } from "./jj/fulgor-negro.mjs";
 import { applySeiOlhosEffects, alternarSeisOlhos, analiseDeFluxo } from "./jj/seis-olhos.mjs";
 import { contextoSeisOlhos, temSeisOlhos } from "../../systems/seis-olhos.mjs";
-import { contextoEnergiaReversa, energiaReversaDisponivel, usarEnergiaReversa, escolherRecuperacaoReversa } from "./jj/energia-reversa.mjs";
+import { contextoEnergiaReversa, energiaReversaDisponivel, recuperarReservas } from "./jj/energia-reversa.mjs";
+import { escolherCuraReversa } from "./jj/energia-reversa-dialog.mjs";
 import { contextoReversa1, setupReversa1 } from "./jj/energia-reversa-1.mjs";
 import {
   prepareManipulationContext, prepareTrainingsContext,
@@ -89,7 +90,7 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
       jj2SeisOlhos: CharacterActorSheet.#onSeisOlhos,
       jj2AnalisarFluxo: CharacterActorSheet.#onAnalisarFluxo,
       jj2ERUsar: CharacterActorSheet.#onERUsar,
-      jj2ERRecuperar: CharacterActorSheet.#onERRecuperar,
+      jj2ERReservas: CharacterActorSheet.#onERReservas,
       jj2ExplosaoDefensiva: CharacterActorSheet.#onExplosaoDefensiva,
       jj2RemoverCondicao: CharacterActorSheet.#onRemoverCondicao,
       jj2Acao: CharacterActorSheet.#onAcao,
@@ -431,15 +432,15 @@ export default class CharacterActorSheet extends FeiticoSheetMixin(BaseActorShee
     return analiseDeFluxo(this.actor, alvo);
   }
 
-  /** Energia Reversa: Usar 1 PER (cura CON) ou Membro Perdido (2 PER). */
+  /** Energia Reversa: cura comum ou regeneração de membro perdido. */
   static async #onERUsar(event, target) {
     if ( !Ruleset.isV2() || !this.isEditable ) return;
-    return usarEnergiaReversa(this.actor, Number(target.dataset.pontos) || 1);
+    return escolherCuraReversa(this.actor, target.dataset.pontos === "2");
   }
 
-  static async #onERRecuperar() {
+  static async #onERReservas() {
     if ( !Ruleset.isV2() || !this.isEditable ) return;
-    return escolherRecuperacaoReversa(this.actor);
+    return recuperarReservas(this.actor);
   }
 
   /** 2.0: Explosão Defensiva padrão — d4, limite ⌈nível/2⌉, sem custo. */

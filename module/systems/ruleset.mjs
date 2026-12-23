@@ -1,4 +1,4 @@
-import { WEAPON_GROUPS, weaponGroupRank, npcWeaponProficiency, proficienciaPorDefeitos } from "./legacy2-proficiencies.mjs";
+import { WEAPON_GROUPS, weaponGroupRank, npcWeaponProficiency, proficienciaPorDefeitos, proficiencyPointCost } from "./legacy2-proficiencies.mjs";
 import { extrasAtributosEstado, npcAttributeDistribution, npcNd, npcProfile, npcProficiencyRank } from "./legacy2-npc-profiles.mjs";
 import { npcClassification } from "./legacy2-npc-classification.mjs";
 import { ESCALA_DANO, linhaEscalaDano, formulaEscalaDano } from "./escala-dano.mjs";
@@ -107,7 +107,9 @@ export default class Ruleset {
   /** Pontos ainda disponíveis (total − gastos). */
   static trainingPointsAvailable(actor) {
     const alternateRanks = actor?.system?.legacy2?.alternativeSaves;
-    const spent = this.isV2() && (alternativeSavesEnabled() || Object.keys(alternateRanks ?? {}).length)
+    const weaponRanks = savedSystemValue(actor, "legacy2.armas", actor?.system?.legacy2?.armas);
+    // Não depende do total antigo salvo para Feitiço: o primeiro degrau tornou-se gratuito.
+    const spent = this.isV2() && (alternativeSavesEnabled() || Object.keys(alternateRanks ?? {}).length || Number(weaponRanks?.spell) > 0)
       ? this.trainingPointsSpent(actor) : Number(actor?.system?.legacy2?.pontos?.gastos ?? 0);
     return Math.max(0, this.trainingPointsTotal(actor) - spent);
   }
@@ -121,7 +123,10 @@ export default class Ruleset {
     if ( !l2 ) return 0;
     const sum = (obj) => Object.values(obj ?? {}).reduce((t, n) => t + (Math.floor(Number(n) || 0)), 0);
     const saved = key => savedSystemValue(actor, `legacy2.${key}`, l2[key]);
-    return sum(saved("skills")) + sum(saved(alternativeSavesEnabled() ? "alternativeSaves" : "saves")) + sum(saved("armas"));
+    const weaponRanks = saved("armas");
+    const weaponSpent = Object.entries(weaponRanks ?? {}).reduce((total, [key, rank]) => total + proficiencyPointCost(key, rank), 0);
+    return sum(saved("skills")) + sum(saved(alternativeSavesEnabled() ? "alternativeSaves" : "saves"))
+      + (this.isV2() ? weaponSpent : sum(weaponRanks));
   }
 
   /* ── Vantagens empilháveis ────────────────────────────────────────────── */
@@ -336,11 +341,14 @@ export default class Ruleset {
 
   /** Cada atividade de ataque da técnica pode usar um grupo diferente. */
   static techniqueAttackGroup(item, attack) {
-    if (!attack?.proficiencyGroup || !["spell", "feat"].includes(item?.type) || !this.isV2()) return;
-    return WEAPON_GROUPS.find(group => group.key === attack.proficiencyGroup);
+    if (!["spell", "feat"].includes(item?.type) || !this.isV2()) return;
+    // Preserva um grupo válido escolhido manualmente. Feitiços sem grupo válido
+    // (inclusive dados antigos) sempre recorrem à sua própria proficiência.
+    return WEAPON_GROUPS.find(group => group.key === attack?.proficiencyGroup)
+      ?? (item.type === "spell" ? WEAPON_GROUPS.find(group => group.key === "spell") : undefined);
   }
 
-  /** Técnicas sem grupo mantêm o ajuste neutro de Treinado (+0). */
+  /** Feitos sem grupo mantêm o ajuste neutro de Treinado (+0). */
   static armaRank(actor, item, attack) {
     if (item?.type !== "weapon") {
       const group = this.techniqueAttackGroup(item, attack);
@@ -552,6 +560,12 @@ export default class Ruleset {
     // genMax da ficha — npc.mjs).
     if ( this.isV2() && (actor?.type === "npc") ) return Math.max(0, 30 * this.nivel(actor));
     return restrictedEnergyMaximum(legacy2EnergyParts(actor, this, { intenseMax }).total, actor.system?.energy?.restrictions);
+  }
+
+  /** Ganho real entre dois totais de treinos, inclusive quando a restrição arredonda por etapas. */
+  static trainingEnergyGain(actor, from, to) {
+    if (from === to) return 0;
+    return this.maxEnergy(actor, { intenseMax: to }) - this.maxEnergy(actor, { intenseMax: from });
   }
 
   static resistanceClassPrincipal(actor) {

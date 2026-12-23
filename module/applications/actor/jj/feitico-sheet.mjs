@@ -1,8 +1,11 @@
+import { contextoEsgotamento, encerrarDominio, reverterEsgotamento } from "./domain-exhaustion.mjs";
 import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { feiticoProgression2, techniqueTags } from "./legacy2-feitico.mjs";
 import { INHERENT_FEITICO_SLOT } from "../../../systems/feitico-inerente.mjs";
 import { setFeiticoAssociation, updateFeiticoAssociations } from "../../../systems/feitico-associations.mjs";
+import { isReversal, manifestationIssue, reversalCreationIssue, reversalStatus,
+  reversalUseIssue } from "../../../systems/legacy2-spell-reversal.mjs";
 
 /** The same Feitiço UI and document actions for player and NPC sheets. */
 export default function FeiticoSheetMixin(Base) {
@@ -51,6 +54,8 @@ export default function FeiticoSheetMixin(Base) {
       const action = target.dataset.action ?? "";
       if (action.startsWith("feitico-") || action.startsWith("manip-")) {
         if (!this.isEditable || this.actor.limited || (this.actor.type === "npc" && !Ruleset.isV2())) return;
+        if (action === "feitico-end-domain" && Ruleset.isV2()) return encerrarDominio(this.actor);
+        if (action === "feitico-restore-domain" && Ruleset.isV2()) return reverterEsgotamento(this.actor);
   // ── Aba Feitiço ──────────────────────────────────────────
   if ( action === "feitico-roll" )             return this._onFeiticoRoll(target.dataset.itemId, event);
   if ( action === "feitico-edit" )             return this._onFeiticoEdit(target.dataset.itemId);
@@ -106,19 +111,22 @@ export default function FeiticoSheetMixin(Base) {
         return { index: idx, manifestacaoId, level, currentLevel: requisitoAtual, met };
       });
       const unmet = requirements.filter(r => !r.met);
-      const blocked = !!manifestacao && unmet.length > 0;
-      const blockedReason = blocked
+      const reversal = def.id === "inata" && progressao2 ? reversalStatus(this.actor, allSpells) : null;
+      const blockedReason = reversal?.issue || (unmet.length
         ? "Requer: " + unmet.map(r => `${progressao2 ? "Nível " : "Maestria Nv"}${r.level} (atual: ${r.currentLevel})`).join("; ")
-        : "";
+        : "");
+      const blocked = !!blockedReason;
 
       const _spellLite = (s, isBlocked = false) => {
         if ( !s ) return null;
+        const reason = blockedReason || (reversal && !manifestacao && manifestationIssue(this.actor, s));
         return {
           id: s.id,
           name: s.name,
           img: s.img,
           subtitle: s.system?.school ? CONFIG.DND5E.spellSchools?.[s.system.school]?.label : "",
-          blocked: isBlocked,
+          blocked: isBlocked || !!reason,
+          blockedReason: reason || "",
           grau: s.system?.level ?? 0
         };
       };
@@ -141,6 +149,7 @@ export default function FeiticoSheetMixin(Base) {
 
       return {
         ...def,
+        reversal,
         manifestacao: _spellLite(manifestacao, blocked),
         tecnicas: tecnicasLite,
         tecnicasGrau,
@@ -185,6 +194,7 @@ export default function FeiticoSheetMixin(Base) {
     const manipAtivas = manipLista.filter(m => m.ativa).length;
 
     context.feitico = {
+      esgotamento: progressao2 ? contextoEsgotamento(this.actor) : null,
       slots,
       maestria,
       manipulacoes: {
@@ -244,23 +254,8 @@ export default function FeiticoSheetMixin(Base) {
    */
   _isFeiticoItemBlocked(item) {
     if ( !item ) return null;
-    const flag = item.getFlag("jujutsu-system", "feitico") ?? {};
-    let manifestacao = null;
-    if ( flag.slot ) {
-      manifestacao = item;
-    } else if ( flag.parent ) {
-      manifestacao = this.actor.items.find(i =>
-        i.type === "spell" && i.getFlag("jujutsu-system", "feitico.slot") === flag.parent
-      ) ?? null;
-    }
-    if ( !manifestacao ) return null;
-    const reqs = manifestacao.getFlag("jujutsu-system", "feitico.requirements") ?? [];
-    if ( !reqs.length ) return null;
-    const v2 = Ruleset.isV2();
-    const nivel = v2 ? Ruleset.nivel(this.actor) : this.actor.system.masteryLevel ?? 0;
-    const unmet = reqs.filter(r => nivel < (r.level ?? 1));
-    if ( !unmet.length ) return null;
-    return "requer " + unmet.map(r => `${v2 ? "Nível " : "Maestria Nv"}${r.level}`).join(", ");
+    if (Ruleset.isV2() && isReversal(item)) return reversalUseIssue(this.actor, item);
+    return manifestationIssue(this.actor, item);
   }
 
   async _onFeiticoEdit(itemId) {
@@ -311,6 +306,8 @@ export default function FeiticoSheetMixin(Base) {
       i.type === "spell" && i.getFlag("jujutsu-system", "feitico.slot") === slotId
     );
     if ( existing ) return existing.sheet?.render(true);
+    const issue = slotId === "inata" && reversalStatus(this.actor)?.issue;
+    if (issue) return void ui.notifications.warn(issue);
 
     const SLOT_NAMES = {
       inata: "Reversão de Feitiço",
@@ -330,12 +327,15 @@ export default function FeiticoSheetMixin(Base) {
 
   async _onFeiticoCreateTecnica(slotId) {
     const inherent = slotId === INHERENT_FEITICO_SLOT.id;
-    const created = await Item.implementation.create([{
+    const technique = {
       name: inherent ? game.i18n.localize("JUJUTSU.Feitico.Inherent.New") : "Nova Técnica",
       type: "spell",
       system: { level: 0, ...(inherent ? { method: "atwill" } : {}) },
       flags: { "jujutsu-system": { feitico: { parent: slotId } } }
-    }], { parent: this.actor });
+    };
+    const issue = reversalCreationIssue(this.actor, [technique]);
+    if (issue) return void ui.notifications.warn(issue);
+    const created = await Item.implementation.create([technique], { parent: this.actor });
     const item = Array.isArray(created) ? created[0] : created;
     if ( item ) item.sheet?.render(true);
   }
@@ -551,6 +551,13 @@ export default function FeiticoSheetMixin(Base) {
       return;
     }
 
+    const incomingSlots = new Set(itemsData.map(d => d.flags?.["jujutsu-system"]?.feitico?.slot).filter(Boolean));
+    const replacedItems = () => this.actor.items.filter(i => i.type === "spell" && (
+      incomingSlots.has(i.getFlag("jujutsu-system", "feitico.slot"))
+      || incomingSlots.has(i.getFlag("jujutsu-system", "feitico.parent"))
+    ));
+    const issue = reversalCreationIssue(this.actor, itemsData, replacedItems().map(i => i.id));
+    if (issue) return void ui.notifications.warn(issue);
     const confirmed = await foundry.applications.api.DialogV2.confirm(withMangaDialog(this.actor, {
       window: { title: "Instalar Molde de Feitiço" },
       content: `<p>Isso vai adicionar <strong>${itemsData.length}</strong> item(ns) de Feitiço nesta ficha, substituindo manifestações que já ocupem os mesmos slots. Continuar?</p>`
@@ -558,15 +565,13 @@ export default function FeiticoSheetMixin(Base) {
     if ( !confirmed ) return;
 
     // Preserve previous Items, but keep their techniques out of the incoming manifestation.
-    const incomingSlots = new Set(itemsData.map(d => d.flags?.["jujutsu-system"]?.feitico?.slot).filter(Boolean));
-    const previous = this.actor.items.filter(i => i.type === "spell" && (
-      incomingSlots.has(i.getFlag("jujutsu-system", "feitico.slot"))
-      || incomingSlots.has(i.getFlag("jujutsu-system", "feitico.parent"))
-    ));
+    const previous = replacedItems();
 
     let created = [];
     try {
-      created = await Item.implementation.create(itemsData, { parent: this.actor });
+      created = await Item.implementation.create(itemsData, {
+        parent: this.actor, jj2ReplacedReversals: previous.map(i => i.id)
+      });
       created = Array.isArray(created) ? created : created ? [created] : [];
       if (created.length !== itemsData.length) throw new Error("A criação dos itens do Molde foi cancelada.");
       await updateFeiticoAssociations(this.actor, previous.map(item => ({ item })));
@@ -676,26 +681,37 @@ export default function FeiticoSheetMixin(Base) {
     const dropType = dropTarget.dataset.feiticoDrop;
     const slotId = dropTarget.closest("[data-feitico-slot]")?.dataset.feiticoSlot;
     if ( !slotId ) return;
+    if (slotId !== "inata" && Ruleset.isV2() && isReversal(item)) {
+      return void ui.notifications.warn("Vincule esta técnica ao espaço de Reversão de Feitiço.");
+    }
 
     let owned = item.parent === this.actor ? item : null;
     const external = !owned;
+    const assignment = dropType === "manif" ? { slot: slotId } : { parent: slotId };
+    const previous = dropType === "manif" ? this.actor.items.filter(i => i !== owned && i.type === "spell"
+      && i.getFlag("jujutsu-system", "feitico.slot") === slotId) : [];
+    const replaced = previous.map(i => i.id);
+    if (owned) replaced.push(owned.id);
+    if (slotId === "inata") {
+      const projected = setFeiticoAssociation({ type: "spell", system: item.system }, assignment);
+      const issue = reversalCreationIssue(this.actor, [projected], replaced);
+      if (issue) return void ui.notifications.warn(issue);
+    }
 
     try {
       if ( !owned ) {
         const itemData = item.toObject();
         delete itemData._id;
         if (itemData.flags?.["jujutsu-system"]) delete itemData.flags["jujutsu-system"].feiticoTemplate;
-        setFeiticoAssociation(itemData, dropType === "manif" ? { slot: slotId } : { parent: slotId });
+        setFeiticoAssociation(itemData, assignment);
         if (dropType === "manif") foundry.utils.setProperty(itemData, "system.method", "atwill");
-        const created = await Item.implementation.create(itemData, { parent: this.actor });
+        const created = await Item.implementation.create(itemData, { parent: this.actor, jj2ReplacedReversals: replaced });
         owned = Array.isArray(created) ? created[0] : created;
         if ( !owned ) return;
       }
 
       const assignments = [];
       if (dropType === "manif") {
-        const previous = this.actor.items.filter(i => i !== owned && i.type === "spell"
-          && i.getFlag("jujutsu-system", "feitico.slot") === slotId);
         assignments.push(...previous.map(item => ({ item })));
         assignments.push({ item: owned, slot: slotId, method: "atwill" });
       } else {

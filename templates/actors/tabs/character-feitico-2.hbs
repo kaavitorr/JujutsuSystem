@@ -20,15 +20,31 @@
     <div class="feitico-rank-track">
       {{#each feitico.tiers as |tier|}}
       <div class="feitico-rank-node {{#if tier.isCurrent}}current{{/if}} {{#unless tier.reqMet}}locked{{/unless}}" data-tooltip="{{tier.requirementText}}">
-        <span class="feitico-rank-node-reqs">Nv {{tier.mainReq}}</span><span class="feitico-rank-node-name">{{tier.label}}</span>
+        <span class="feitico-rank-node-reqs">{{#if tier.early}}Em combate{{else}}Nv {{tier.mainReq}}{{/if}}</span><span class="feitico-rank-node-name">{{tier.label}}</span>
         {{#if tier.ability}}<span class="feitico-rank-ability">{{#if tier.abilityMet}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="check"}}Aprendida{{else}}{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="lock"}}Habilidade{{/if}}</span>{{/if}}
       </div>
       {{/each}}
     </div>
   </div>
 
+  {{#with feitico.esgotamento}}
+    {{#if (or ativo esgotado podeRegistrar)}}
+    <div class="feitico-slot-label-row">
+      {{#if esgotado}}
+        <span>Esgotamento{{#if rodadas}} · Feitiço por {{rodadas}} rodada(s){{/if}}{{#if minutos}} · Domínio por {{minutos}} min{{/if}}</span>
+        {{#if podeReverter}}
+        <button type="button" class="feitico-save-template-btn" data-action="feitico-restore-domain" {{disabled (not (and ../owner temSaldo))}}>Reverter Esgotamento · 15 PER</button>
+        {{/if}}
+      {{else}}
+        <span>{{#if ativo}}Domínio ativo{{else}}Expansão de Domínio{{/if}}</span>
+        <button type="button" class="feitico-save-template-btn" data-action="feitico-end-domain" {{disabled (not ../owner)}}>{{#if ativo}}Encerrar domínio{{else}}Registrar esgotamento{{/if}}</button>
+      {{/if}}
+    </div>
+    {{/if}}
+  {{/with}}
+
   {{#*inline "jj2FeiticoTechnique"}}
-  <div class="feitico-tecnica-chip {{#if blocked}}blocked{{/if}}" data-item-id="{{id}}" draggable="true" {{#if blocked}}data-tooltip="A manifestação não atende aos requisitos de nível"{{/if}}>
+  <div class="feitico-tecnica-chip {{#if blocked}}blocked{{/if}}" data-item-id="{{id}}" draggable="true" {{#if blocked}}data-tooltip="{{blockedReason}}"{{/if}}>
     <img src="{{img}}" alt="{{name}}">
     <div class="jj2-feitico-technique-title">
       <div class="jj2-tech-heading">
@@ -50,7 +66,7 @@
     </div>
     {{#if blocked}}<span class="jj2-feitico-lock" aria-label="Bloqueada">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="lock"}}</span>{{/if}}
     <div class="feitico-tecnica-chip-actions">
-      <button type="button" data-action="feitico-roll" data-item-id="{{id}}" data-tooltip="Usar técnica" aria-label="Usar técnica">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dice"}}</button>
+      <button type="button" data-action="feitico-roll" data-item-id="{{id}}" data-tooltip="Usar técnica" aria-label="Usar técnica" {{#if blocked}}disabled{{/if}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dice"}}</button>
       <button type="button" data-action="feitico-edit" data-item-id="{{id}}" data-tooltip="Editar técnica" aria-label="Editar técnica">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="edit"}}</button>
       <button type="button" data-action="feitico-unassign-tecnica" data-item-id="{{id}}" data-tooltip="Remover do slot" aria-label="Remover técnica do slot">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close"}}</button>
     </div>
@@ -92,6 +108,14 @@
         {{#if slot.blocked}}<span class="feitico-blocked-badge" data-tooltip="{{slot.blockedReason}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="lock"}}<span>Bloqueada</span></span>{{/if}}
       </header>
 
+      {{#if slot.reversal}}
+      <div class="jj2-reversal-status">
+        <span>{{slot.reversal.count}} / {{slot.reversal.maxCount}} técnicas</span>
+        <span data-tooltip="Custo base da atividade mais cara de cada técnica, sem descontos ou incrementos opcionais.">{{slot.reversal.total}} / {{slot.reversal.maxPA}} PA</span>
+        {{#if slot.reversal.issue}}<small>{{slot.reversal.issue}}</small>{{/if}}
+      </div>
+      {{/if}}
+      {{#unless (and slot.reversal.issue (not slot.manifestacao) (not slot.hasTecnicas))}}
       {{#unless slot.techniquesOnly}}
       {{#if slot.manifestacao}}
       <div class="feitico-manif-row {{#if slot.manifestacao.blocked}}blocked{{/if}}" data-item-id="{{slot.manifestacao.id}}" draggable="true" data-action="feitico-display-card" data-tooltip="{{#if slot.blocked}}{{slot.blockedReason}}{{else}}Enviar para o chat{{/if}}">
@@ -101,7 +125,7 @@
         </div>
         <div class="feitico-manif-info"><strong class="feitico-manif-name">{{slot.manifestacao.name}}</strong>{{#if slot.manifestacao.subtitle}}<span class="feitico-manif-sub">{{slot.manifestacao.subtitle}}</span>{{/if}}</div>
         <div class="feitico-manif-actions">
-          <button type="button" class="feitico-action" data-action="feitico-roll" data-item-id="{{slot.manifestacao.id}}" data-tooltip="Usar manifestação" aria-label="Usar manifestação">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dice"}}</button>
+          <button type="button" class="feitico-action" data-action="feitico-roll" data-item-id="{{slot.manifestacao.id}}" data-tooltip="Usar manifestação" aria-label="Usar manifestação" {{#if slot.blocked}}disabled{{/if}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="dice"}}</button>
           <button type="button" class="feitico-action" data-action="feitico-edit" data-item-id="{{slot.manifestacao.id}}" data-tooltip="Editar manifestação" aria-label="Editar manifestação">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="edit"}}</button>
           <button type="button" class="feitico-action feitico-action-danger" data-action="feitico-unassign-manif" data-slot="{{slot.id}}" data-tooltip="Remover do slot" aria-label="Remover manifestação do slot">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="close"}}</button>
         </div>
@@ -121,14 +145,14 @@
       <div class="feitico-manif-empty feitico-drop-zone" data-feitico-drop="manif">
         {{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="str"}}
         <span>Arraste uma manifestação para este espaço</span>
-        <button type="button" class="feitico-manif-create-btn" data-action="feitico-create-manif" data-slot="{{slot.id}}">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}<span>Criar Manifestação</span></button>
+        <button type="button" class="feitico-manif-create-btn" data-action="feitico-create-manif" data-slot="{{slot.id}}" {{#if slot.reversal.issue}}disabled{{/if}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}<span>Criar Manifestação</span></button>
       </div>
       {{/if}}
 
       {{/unless}}
       <div class="feitico-tecnicas-row feitico-tecnicas-split feitico-drop-zone" data-feitico-drop="tecnica">
         {{#unless slot.techniquesOnly}}
-        <div class="jj2-feitico-techniques-heading"><span class="feitico-tecnicas-label">{{slot.tecnicasLabel}}</span><button type="button" class="feitico-tecnica-add-chip" data-action="feitico-create-tecnica" data-slot="{{slot.id}}" data-tooltip="Criar técnica" aria-label="Criar técnica">{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}</button></div>
+        <div class="jj2-feitico-techniques-heading"><span class="feitico-tecnicas-label">{{slot.tecnicasLabel}}</span><button type="button" class="feitico-tecnica-add-chip" data-action="feitico-create-tecnica" data-slot="{{slot.id}}" data-tooltip="Criar técnica" aria-label="Criar técnica" {{#if slot.reversal.full}}disabled{{/if}}>{{> "systems/jujutsu-system/templates/actors/parts/jj2-icon.hbs" key="add"}}</button></div>
         {{/unless}}
         {{#if slot.hasTecnicas}}
         <div class="feitico-tecnicas-cols">
@@ -137,6 +161,7 @@
         </div>
         {{else}}<span class="feitico-tecnicas-empty-hint">{{#if slot.techniquesOnly}}{{localize "JUJUTSU.Feitico.Inherent.Empty"}}{{else}}Arraste uma técnica ou use o botão + para criar.{{/if}}</span>{{/if}}
       </div>
+      {{/unless}}
     </article>
     {{/each}}
   </div>

@@ -4,14 +4,14 @@ import Ruleset from "../module/systems/ruleset.mjs";
 import { adquiridas, concedidas, possuidas, tem, conceder, revogarConcessao,
   escolhasDisponiveis, escolhasTotais, avaliarNo, sincronizarEspecializacoes } from "../module/systems/especializacoes-2.mjs";
 
-globalThis.game = { settings: { get: () => "2.0" } };
+globalThis.game = { user: { isGM: true }, settings: { get: () => "2.0" } };
 globalThis.CONFIG = { JUJUTSU: {}, DND5E: { skillPassive: { base: 10 } } };
 Math.clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function ator({ especiais = [], concedidas: conced = [], itens = [] } = {}) {
   const estado = { especiais: [...especiais], concedidas: [...conced] };
   return {
-    name: "Jogador", type: "character", items: itens,
+    name: "Jogador", type: "character", isOwner: true, items: itens,
     itemTypes: { class: [{ getFlag: (e, k) => k === "legacy2" ? { espIniciais: 2 } : undefined }] },
     system: { details: { level: 1 }, legacy2: {} },
     getFlag: (escopo, chave) => chave === "especializacoes" ? estado.especiais
@@ -69,7 +69,7 @@ test("concessões contam para requisitos de contagem", () => {
   assert.equal(escolhasDisponiveis(insuficiente), escolhasTotais(insuficiente) - 1);
 });
 
-test("a sincronização preserva o feat das concessões e só limpa escolhas desfeitas", async () => {
+test("a sincronização preserva concessões e itens sem registro até a confirmação da devolução", async () => {
   const itemConcedido = { name: "Concedida X", id: "i1", getFlag: (e, k) => k === "especializacaoAdquirida" ? true : undefined };
   const itemRegular = { name: "Regular Y", id: "i2", getFlag: (e, k) => k === "especializacaoAdquirida" ? true : undefined };
   const itemOrfao = { name: "Órfão Z", id: "i3", getFlag: (e, k) => k === "especializacaoAdquirida" ? true : undefined };
@@ -77,7 +77,7 @@ test("a sincronização preserva o feat das concessões e só limpa escolhas des
   let removidos = null;
   a.deleteEmbeddedDocuments = async (tipo, ids) => { removidos = ids; };
   await sincronizarEspecializacoes(a, { porNome: new Map() });
-  assert.deepEqual(removidos, ["i3"]); // órfão sai; concedida e regular ficam
+  assert.equal(removidos, null);
 });
 
 test("a correção só retira Faíscas da variante antiga e preserva compras e concessões do Mestre", async () => {

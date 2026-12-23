@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import * as customization from "../module/applications/actor/jj/legacy2-customization.mjs";
+import { performReversalBatch } from "../module/systems/legacy2-spell-reversal.mjs";
 
 function feature(id, category = "jj-flaws") {
   return { id, type: "feat", name: id, flags: { "jujutsu-system": { featureSection: category, other: true } },
@@ -256,7 +257,10 @@ test("document creation also guards native duplication, deferred advancement and
   assert.equal((await Documents.createDocuments([feature("old-version")], { parent: a })).length, 1);
 });
 
-test("native advancement batches reject overflow atomically and serialize until the real write completes", async () => {
+test("native advancement batches reject overflow atomically and serialize until the real write completes", async t => {
+  const previous = globalThis.game;
+  t.after(() => { globalThis.game = previous; });
+  globalThis.game = { settings: { get: () => "2.0" } };
   const itemSource = readFileSync(new URL("../module/documents/item.mjs", import.meta.url), "utf8");
   const documentBody = itemSource.match(/static async createDocuments\(data, context=\{\}\) \{([\s\S]*?)\n  \}/)[1];
   const actorSource = readFileSync(new URL("../module/documents/actor/actor.mjs", import.meta.url), "utf8");
@@ -281,9 +285,10 @@ test("native advancement batches reject overflow atomically and serialize until 
       return operations;
     }
   } };
-  const bulkDeps = { ...deps, foundry };
+  const bulkDeps = { ...deps, foundry, performReversalBatch };
   const bulk = new Function(...Object.keys(bulkDeps), `return function({operations=[],...updates},{createOptions={},deleteOptions={},updateOptions={},...options}={}){${bulkBody}}`)(...Object.values(bulkDeps));
   const a = actor(Array.from({ length: 3 }, (_, i) => feature(String(i))));
+  a.items.get = id => a.items.find(item => item.id === id);
   a.type = "character";
   await assert.rejects(() => bulk.call(a, { create: [feature("fourth")] }), /3 Defeitos/);
   assert.equal(writes, 0, "rejection must prevent the whole server batch");

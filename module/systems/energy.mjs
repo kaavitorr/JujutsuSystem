@@ -1,5 +1,6 @@
 import Ruleset from "./ruleset.mjs";
 import { cursedEnergyFormula1 } from "./seres-amaldicoados-1.mjs";
+import { legacy2OriginKind } from "./legacy2-origin-resources.mjs";
 /**
  * Sistema de Energia Amaldiçoada (PA)
  * 
@@ -55,8 +56,13 @@ export class EnergySystem {
 
   /** A fixed ceiling selected from actions saved before the turn's recovery. */
   static refinementLimit(actor, reserves = 0, ruleset = Ruleset) {
-    const normal = Math.max(0, this.calculateLimit(ruleset.nivel(actor), 2) + this.calculateGenerationBonus(actor)
-      + this.refinamentoBonus(actor));
+    const level = ruleset.nivel(actor);
+    const origin = actor.itemTypes?.race?.[0] ?? actor.items?.find?.(item => item.type === "race");
+    // O efeito da origem já concede +10 à Energia Base. Só a metade do nível entra no Refinamento.
+    const originBonus = actor.type === "character" && legacy2OriginKind(origin) === "energia-descomunal"
+      && ruleset.isV2() ? Math.floor(level / 2) : 0;
+    const normal = Math.max(0, this.calculateLimit(level, 2) + originBonus
+      + this.calculateGenerationBonus(actor) + this.refinamentoBonus(actor));
     return normal * (reserves >= 5 ? 2 : 1);
   }
 
@@ -110,12 +116,9 @@ export class EnergySystem {
     const baseMultiplier = this.generationBaseMultiplier(actor);
     const turnMultiplier = Ruleset.isV2() ? 1 : energy.generation.turnMultiplier ?? 1;
     const bonusFlat = energy.generation.bonusFlat ?? 0;
-    const trainingBonus = this.calculateGenerationBonus(actor);
     const limite = this.calculateLimit(level, baseMultiplier);
-    // O bônus de Refinamento (Energia Colossal) gera como um bônus fixo:
-    // entra no teto total e na geração extra do turno, junto ao treino.
-    const refinamento = this.refinamentoBonus(actor);
-    const limiteTotal = limite + trainingBonus + refinamento;
+    const limiteTotal = Ruleset.isV2() ? this.refinementLimit(actor)
+      : limite + this.calculateGenerationBonus(actor) + this.refinamentoBonus(actor);
 
     if (energy.generated >= limiteTotal) return null;
 
@@ -126,7 +129,7 @@ export class EnergySystem {
 
     // Bônus de treinamento: aplica apenas se ainda não foi atingido o teto total
     const faltandoTotal = limiteTotal - energy.generated;
-    const bonusAplicado = Math.min(trainingBonus + refinamento, faltandoTotal - geracaoBase);
+    const bonusAplicado = Math.min(limiteTotal - limite, faltandoTotal - geracaoBase);
     const geracao = geracaoBase + Math.max(0, bonusAplicado);
 
     const transferencia = Math.min(geracao, energy.total);

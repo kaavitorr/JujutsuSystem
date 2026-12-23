@@ -92,7 +92,7 @@ test("each technique attack uses the selected weapon group once in the preview a
   attack.attack.flat = false;
   for (const [group, label, bonus] of [
     ["simpleM", "Leve", -4], ["martialM", "Pesada", 0], ["simpleR", "Projétil", 1],
-    ["improv", "Desarmado", 2], ["natural", "Natural", 3], ["", undefined, 0], ["unknown", undefined, 0]
+    ["improv", "Desarmado", 2], ["natural", "Natural", 3], ["", "Feitiço", 0], ["unknown", "Feitiço", 0]
   ]) {
     attack.attack.proficiencyGroup = group;
     const roll = attack.getAttackData({ ability: "str" });
@@ -122,6 +122,49 @@ test("NPC technique proficiency follows ND and respects higher assigned ranks", 
   assert.equal(attack.getAttackData().data.legacyRank, 2);
 });
 
+test("automatic spell proficiency adds the assigned rank once to the attack and previews every tier", () => {
+  const { actor, attack } = fixture("character");
+  attack.item.type = "spell";
+  attack.attack.flat = false;
+  actor.system.legacy2.armas = { natural: 4 }; // Unassigned Feitiço starts Treinado, independent of weapon ranks.
+  const verify = (bonus, label) => {
+    const roll = attack.getAttackData({ ability: "str" });
+    assert.equal(roll.data.legacyRank ?? 0, bonus);
+    assert.equal(roll.parts.filter(part => part === "@legacyRank").length, bonus ? 1 : 0);
+    assert.equal(roll.data.mod, 6);
+    const view = activationContext(attack, { ability: "str" });
+    assert.equal(view.skillValue, bonus);
+    assert.equal(view.proficiencyLabel, label);
+  };
+  verify(0, "Feitiço");
+  for (const [rank, bonus] of [[0, 0], [1, 0], [2, 1], [3, 2], [4, 3]]) {
+    actor.system.legacy2.armas.spell = rank;
+    for (const group of [undefined, null, "", "spell", "unknown"]) {
+      attack.attack.proficiencyGroup = group;
+      verify(bonus, "Feitiço");
+    }
+  }
+  attack.item.type = "feat";
+  attack.attack.proficiencyGroup = "";
+  verify(0, undefined);
+  attack.attack.proficiencyGroup = "spell";
+  verify(3, "Feitiço");
+});
+
+test("save, heal and damage activities of a spell do not display the attack proficiency", () => {
+  const { actor, attack } = fixture("character");
+  actor.system.legacy2.armas = { spell: 4 };
+  attack.item.type = "spell";
+  attack.attack = undefined;
+  attack.getAttackData = undefined;
+  for (const type of ["save", "heal", "damage"]) {
+    attack.type = type;
+    const view = activationContext(attack);
+    assert.equal(view.proficiencyLabel, undefined);
+    assert.equal(view.skillValue, 0);
+  }
+});
+
 test("spell and feat attacks match weapon attacks on odd principal scores and net advantage",()=>{
  CONFIG.DND5E.abilities.wis={label:"Sabedoria"};
  for(const [type,itemType] of [["character","spell"],["npc","feat"]]){
@@ -133,7 +176,10 @@ test("spell and feat attacks match weapon attacks on odd principal scores and ne
   const roll=attack.getAttackData({legacy2,situational:2});
   assert.equal(roll.data.mod,4);assert.equal(roll.data.legacyAdv,1);
   assert.equal(roll.data.situational,2);assert.equal(roll.data.ruleBonus,3);
-  assert(!roll.parts.includes("@legacyRank"));
+  if (itemType === "spell") {
+   assert.equal(roll.data.legacyRank??0,0);
+   assert(!roll.parts.includes("@legacyRank"));
+  } else assert(!roll.parts.includes("@legacyRank"));
   assert.equal(activationContext(attack,legacy2).abilityValue,4);
   assert.equal(activationContext(attack,legacy2).halfAttackAttribute,true);
  }

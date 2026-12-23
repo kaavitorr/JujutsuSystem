@@ -7,7 +7,7 @@ import { commitCreation } from "./creation-completion-2.mjs";
 import { CUSTOMIZATION_SECTIONS } from "../jj/legacy2-customization.mjs";
 const limiteDaSecao = (category) => CUSTOMIZATION_SECTIONS.find(s => s.id === category)?.max ?? Infinity;
 import { SKILL_GROUPS } from "../jj/legacy2-sheet.mjs";
-import { WEAPON_GROUPS, CONVERSAO_DEFEITO, pontosDoItem } from "../../../systems/legacy2-proficiencies.mjs";
+import { WEAPON_GROUPS, CONVERSAO_DEFEITO, pontosDoItem, minimumProficiencyRank } from "../../../systems/legacy2-proficiencies.mjs";
 import { ALTERNATIVE_SAVES, alternativeSavesEnabled } from "../../../systems/legacy2-alternative-saves.mjs";
 import { buildCreationTree } from "./creation-tree-2.mjs";
 import { SkillTreeViewport } from "../jj/skill-tree-viewport-2.mjs";
@@ -100,12 +100,12 @@ export default class JujutsuCharacterCreation extends HandlebarsApplicationMixin
     tree.styleDetail = style;tree.styleHTML = selected ? "" : detailHTML;
     tree.mangaTree = getMangaTheme(style);
     this.tree = tree;
-    const rankRows = (category, rows) => ({ category, label: { saves: "Salvaguardas", armas: "Tipos de Arma", skills: "Perícias" }[category],
+    const rankRows = (category, rows) => ({ category, label: { saves: "Salvaguardas", armas: "Armas e Feitiço", skills: "Perícias" }[category],
       hint: category === "armas" && creationWeaponBonus(style, draft.caminho) ? "Maestria: os 2 pontos extras devem ficar no mesmo tipo de arma." : null,
       budget: budget[category], spent: rankSpent(draft.proficiencies[category]),
       remaining: budget[category] - rankSpent(draft.proficiencies[category]),
       rows: rows.map(([key, label, icon]) => { const rank = draft.proficiencies[category][key]; return { key, label, icon, rank,
-        rankLabel: Ruleset.rankLabel(rank), dots: [0,1,2,3,4].map(value => ({ value, selected: value === rank,
+        rankLabel: Ruleset.rankLabel(rank), dots: [0,1,2,3,4].filter(value => value >= minimumProficiencyRank(key)).map(value => ({ value, selected: value === rank,
           filled: value > 0 && value <= rank, disabled: this.busy || (value > 0 && !creationRankAllowed(style, category, key))
             || (value > rank && value - rank > budget[category] - rankSpent(draft.proficiencies[category])) })) }; }) });
     const orcamentoAtributos = 20 + speciesAtributosAdicionais(species);
@@ -136,7 +136,7 @@ export default class JujutsuCharacterCreation extends HandlebarsApplicationMixin
       selectedDetail: selected ?? style, detailHTML,
       proficiencyPanels: [rankRows("saves", alternativeSavesEnabled()
         ? ALTERNATIVE_SAVES.map(save => [save.key, save.label, save.icon]) : ABILITY_KEYS.map(key => [key, labels[key],key])),
-        rankRows("armas", WEAPON_GROUPS.map(group => [group.key, group.label, "weapons"])),
+        rankRows("armas", WEAPON_GROUPS.map(group => [group.key, group.label, group.key === "spell" ? "energy" : "weapons"])),
         rankRows("skills", SKILL_GROUPS.flatMap(group => group.skills.map(([key,label,ability]) => [key,label,ability])))],
       physicalFields: [["height","Altura"],["hair","Cabelo"],["weight","Peso"],["gender","Gênero"],["skin","Pele"],["age","Idade"]].map(([key,label])=>({key,label,value:draft.physical[key]})),
       customizationSections: CUSTOMIZATION_SECTIONS.map(section => {
@@ -174,7 +174,7 @@ export default class JujutsuCharacterCreation extends HandlebarsApplicationMixin
           count: draft.customization[section.id].length, options, groups,
           ...(section.id === "jj-flaws" ? { notaDefeitos: pontosSelecionados > 0
             ? `Cada 2 Pontos de Defeito = 1 Ponto de Proficiência na ficha. Selecionados: ${pontosSelecionados} ponto(s) → +${Math.floor(pontosSelecionados / CONVERSAO_DEFEITO)} de Proficiência.`
-            : "Cada 2 Pontos de Defeito = 1 Ponto de Proficiência na ficha (sobe arma, salvaguarda e perícia)." } : {}),
+            : "Cada 2 Pontos de Defeito = 1 Ponto de Proficiência na ficha (armas, feitiço, salvaguardas e perícias)." } : {}),
           ...(escolhaVital ? { escolhaVital } : {}) };
       })
     });

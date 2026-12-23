@@ -16,18 +16,20 @@
  *  • `dnd5e.preActivityConsumption` tira os alvos `energy.*` do consumo nativo
  *    e os debita manualmente (com a redução do Seis Olhos) preservando o
  *    pagador (invocação → invocador).
- *  • `dnd5e.preUseActivity` valida saldo de PA/recurso customizado e reserva.
+ *  • `dnd5e.preUseActivity` valida o saldo. O consumo só ocorre após a confirmação.
  */
+import { planCustomResource } from "../../../systems/activity-resource-cost.mjs";
 import { withMangaDialog } from "../../shared/manga-dialog-theme.mjs";
 import { chooseJJScale, applyScaleChoice, promptJJScale, scaleFormula } from "./jj-scale.mjs";
 import { checkFulgorNegro } from "./fulgor-negro.mjs";
 import { combatRollMessage } from "./combat-chat-card.mjs";
 import { getMasteryTechniqueBonus } from "./mastery-milestones.mjs";
-import { margemExcedente } from "../../../systems/peculiaridades-automacao.mjs";
+import { margemExcedente, peculiarityDamageDice } from "../../../systems/peculiaridades-automacao.mjs";
 import { flawPreventsCriticals } from "../../../systems/defeitos-active-effects.mjs";
 import { applyDamageToActor } from "./damage-application.mjs";
 import aggregateDamageRolls from "../../../dice/aggregate-damage-rolls.mjs";
 import { scaleTypedDamage } from "../../../systems/legacy2-resistances.mjs";
+import { canReverseOffensively, damageForReversalTarget } from "../../../systems/legacy2-spell-reversal.mjs";
 import { registrarGatilhoDano } from "../../../systems/condicoes-dano.mjs";
 import Ruleset from "../../../systems/ruleset.mjs";
 import { activationChoices, energyConsumptionPlan, hasLegacy2Activation } from "../../activity/legacy2-activation.mjs";
@@ -131,7 +133,7 @@ const _pendingDamage = new Map(); // chave estável → contexto
  */
 function _stashKey(activity) {
   const item = activity?.item;
-  return `${item?.actor?.id ?? "?"}:${item?.id ?? "?"}:${activity?.id ?? "?"}`;
+  return `${item?.actor?.uuid ?? item?.actor?.id ?? "?"}:${item?.id ?? "?"}:${activity?.id ?? "?"}`;
 }
 
 function _ensureExtras(activity) {
@@ -152,7 +154,8 @@ function _ensureExtras(activity) {
  * @returns {boolean}
  */
 export function fulgorAtivoPara(activity) {
-  return _pendingDamage.get(_stashKey(activity))?.fulgorAtivo === true;
+  const key = _stashKey(activity);
+  return _pendingDamage.get(key)?.fulgorAtivo === true && _fulgorPendentes.get(key) === encontroAtual();
 }
 
 /**
@@ -298,9 +301,15 @@ export function legacy2DamageContext(activity, config = {}) {
   const applied = snapshot?.damageApplied || (origin && Array.from(game.messages?.values?.() ?? [])
     .some(card => card.flags?.["jujutsu-system"]?.activationDamage === origin));
   const pending = _pendingDamage.get(_stashKey(activity));
-  if (pending && pending.origin === origin && !applied) return pending;
+  // The final attack dialog can explicitly change the use of reverse energy from the initial activation.
+  const reverse = config.legacy2?.reversaoOfensiva;
+  if (pending && pending.origin === origin && !applied) {
+    if (reverse === undefined) return pending;
+    return { ...pending, legacy2: { ...pending.legacy2, reversaoOfensiva: reverse } };
+  }
   const choices = snapshot && !applied ? snapshot : {};
   const extras = _buildTechniqueExtras(activity.item.actor, activity.item, { paGastos: choices.pa ?? 0, physicalImpulse: choices.physicalImpulse === true });
+  extras.legacy2 = !applied && reverse !== undefined ? { ...choices, reversaoOfensiva: reverse } : choices;
   extras.paDenomination = 4;
   const formula = scaleFormula(choices.scaleFormula ?? activity.jjScale?.formula, choices.scale ?? 0);
   if (formula) extras.rolls.push({ parts: [formula], label: "Escala de Energia" });
@@ -344,14 +353,17 @@ export function popPendingDamage(activity) {
 
 // Ator+atividade com Fulgor ativado no ataque — o mini-card ×2,5 é postado no
 // rollDamage e o estado sai daqui.
-const _fulgorPendentes = new Set(); // stashKey
+const _fulgorPendentes = new Map(); // stashKey → combate, sem invalidar outros dados já pagos
+const encontroAtual = () => game.combat?.started ? game.combat.id ?? null : null;
 
-function _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages) {
+function _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages, standardDamage) {
   const tipos = JSON.stringify(damageTypes ?? []);
+  const standard = standardDamage?.reduce((sum, damage) => sum + damage.value, 0);
+  const standardData = standardDamage ? `data-standard-damage="${foundry.utils.escapeQuotes(JSON.stringify(standardDamage))}"` : "";
   return `
-<div class="jj-fulgor-mini" data-amount="${totalMult}" data-damage-types="${foundry.utils.escapeQuotes(tipos)}" ${damages ? `data-damages="${foundry.utils.escapeQuotes(JSON.stringify(damages))}"` : ""}>
+<div class="jj-fulgor-mini" data-amount="${totalMult}" data-damage-types="${foundry.utils.escapeQuotes(tipos)}" ${standardData} ${damages ? `data-damages="${foundry.utils.escapeQuotes(JSON.stringify(damages))}"` : ""}>
   <span class="jj-fulgor-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg> Fulgor Negro ×2,5</span>
-  <span class="jj-fulgor-totals">${totalBase} → <strong>${totalMult}</strong></span>
+  <span class="jj-fulgor-totals">${standardDamage ? `<strong>${standard}</strong> · Espíritos amaldiçoados <strong>${totalMult}</strong>` : `${totalBase} → <strong>${totalMult}</strong>`}</span>
   <button class="jj-fulgor-aplicar" data-action="jj-fulgor-aplicar">Aplicar</button>
 </div>`;
 }
@@ -398,9 +410,12 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
   }
 
   // ── FULGOR NEGRO ────────────────────────────────────────────────────────
-  const isFulgor = await checkFulgorNegro(actor, d20Ativo, { audience, rollMode: visibility?.rollMode });
+  const defenses = Array.from(game.user.targets ?? [], t => t.actor?.system?.attributes?.ac?.value).filter(Number.isFinite);
+  const acertou = roll.isFumble ? false : !defenses.length ? undefined : roll.isCritical ? true
+    : defenses.some(ac => roll.total >= ac);
+  const isFulgor = await checkFulgorNegro(actor, d20Ativo, { audience, rollMode: visibility?.rollMode, acertou });
   if ( isFulgor && !deferred ) {
-    _fulgorPendentes.add(_stashKey(activity));
+    _fulgorPendentes.set(_stashKey(activity), encontroAtual());
     _ensureExtras(activity).fulgorAtivo = true;
   }
 
@@ -428,42 +443,7 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
 
 (function _registerNativeCardHooks() {
 
-  // Valida saldo de PA dos alvos energy.* antes do diálogo de uso (com a
-  // redução do Seis Olhos) e reserva/consome o recurso customizado (flag
-  // resourceCost), cobrindo também ataques e salvaguardas.
-  const _pendingResourceDeductions = new Map(); // `${payerId}:${resId}` -> nº reservado
-  function _reserveCustomResource(payer, activity) {
-    const rc = activity.flags?.["jujutsu-system"]?.resourceCost;
-    if ( !rc?.id || !(Number(rc.amount) > 0) ) return { ok: true };
-    const need = Number(rc.amount);
-    const list = payer.getFlag("jujutsu-system", "customResources") ?? [];
-    const idx  = list.findIndex(r => r.id === rc.id);
-    if ( idx < 0 ) {
-      ui.notifications.warn(`O recurso configurado em "${activity.name}" não existe mais em ${payer.name} — custo removido.`);
-      return { ok: true };
-    }
-    const key = `${payer.id}:${rc.id}`;
-    const pendente = _pendingResourceDeductions.get(key) ?? 0;
-    const have = Number(list[idx].current ?? 0) - pendente;
-    if ( have < need ) return { ok: false, name: list[idx].name, have, need };
-    _pendingResourceDeductions.set(key, pendente + need);
-    return { ok: true, key, resId: rc.id, need };
-  }
-  async function _commitCustomResource(payer, reserva) {
-    if ( !reserva?.key ) return; // nada foi reservado (sem custo configurado, ou órfão já tratado)
-    {
-      const list = payer.getFlag("jujutsu-system", "customResources") ?? [];
-      const idx  = list.findIndex(r => r.id === reserva.resId);
-      if ( idx < 0 ) return;
-      const have = Number(list[idx].current ?? 0);
-      const updated = list.map((r, i) => i === idx ? { ...r, current: Math.max(0, have - reserva.need) } : r);
-      await payer.update({ "flags.jujutsu-system.customResources": updated });
-    }
-    const restante = (_pendingResourceDeductions.get(reserva.key) ?? 0) - reserva.need;
-    if ( restante > 0 ) _pendingResourceDeductions.set(reserva.key, restante);
-    else _pendingResourceDeductions.delete(reserva.key);
-  }
-
+  // Validação sem reservas ou gravações durante a configuração.
   Hooks.on("dnd5e.preUseActivity", (activity) => {
     const actor = activity?.item?.actor;
     if ( !actor ) return;
@@ -484,19 +464,10 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
       }
     }
 
-    // Recurso customizado — reserva/commit cobrindo qualquer atividade.
-    if ( activity.flags?.["jujutsu-system"]?.resourceCost?.id ) {
-      const reserva = _reserveCustomResource(payer, activity);
-      if ( reserva.ok === false ) {
-        ui.notifications.warn(`${payer.name} não tem ${reserva.name} suficiente! (${reserva.have} disponível, ${reserva.need} necessário)`);
-        return false; // bloqueia o uso
-      }
-      _commitCustomResource(payer, reserva).then(() => {
-        if ( payer !== actor && reserva.key ) ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor }),
-          content: `🔗 <strong>${actor.name}</strong> (invocação) gastou <strong>${reserva.need} ${reserva.name}</strong> de <strong>${payer.name}</strong>.`
-        });
-      });
+    try { planCustomResource(payer, activity); }
+    catch (error) {
+      ui.notifications.warn(error.message);
+      return false;
     }
   });
 
@@ -555,7 +526,7 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
 
 
   // Injeta os dados extras do ataque na rolagem de dano (síncrono).
-  Hooks.on("dnd5e.preRollDamage", (config) => {
+  Hooks.on("dnd5e.preRollDamage", (config, dialog, message) => {
     const activity = config?.subject;
     if ( !activity ) return;
     const extras = Ruleset.isV2() ? legacy2DamageContext(activity, config) : popPendingDamage(activity);
@@ -564,6 +535,20 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
     const rollData = activity.getRollData({ roll: { ability: config.ability, attackMode: config.attackMode } });
     const temDadoBase = (config.rolls ?? []).some(entry =>
       String((entry?.parts ?? []).join(" ")).match(/\d*d\d+/i));
+
+    // Use the die actually rolled after changing the technique's gesture. A fixed hit has no die to copy.
+    if (extras.legacy2?.reversaoOfensiva === true && canReverseOffensively(activity)) {
+      const base = config.rolls?.[0];
+      const faces = Number(String(base?.parts?.[0] ?? "").match(/(?:^|[^\w@])\d*d(\d+)/i)?.[1]);
+      if (faces > 1) {
+        if (message?.data) foundry.utils.setProperty(message.data, "flags.jujutsu-system.reversaoOfensiva", true);
+        config.rolls.push({
+          data: rollData, parts: [`2d${faces}`],
+          options: { flavor: "Reversão Ofensiva", jj2ReversaoOfensiva: true, jj2InheritDamageType: true,
+            type: base.options?.type, properties: base.options?.properties }
+        });
+      } else ui.notifications.warn("Reversão Ofensiva requer um dado de dano base. O dano fixo foi mantido.");
+    }
 
     for ( const extra of extras.rolls ) {
       // Dado de PA: denominação resolvida no contexto do ataque/salvaguarda.
@@ -595,15 +580,21 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
     const activity = data?.subject;
     if ( !activity ) return;
     const key = _stashKey(activity);
-    if ( !(data.config?.jj2CombatFulgor ?? _fulgorPendentes.delete(key)) ) return;
+    const pending = _fulgorPendentes.get(key) === encontroAtual();
+    if (pending && data.config?.jj2CombatFulgor == null) _fulgorPendentes.delete(key);
+    if ( !(data.config?.jj2CombatFulgor ?? pending) ) return;
     const message = data.config?.jj2CombatFulgor && rolls?.[0]?.parent;
 
     const actor = activity.item?.actor;
     const typed = Ruleset.isV2() ? aggregateDamageRolls(rolls ?? []).map(roll => ({
       type: roll.options.type, applyToTrauma: roll.options.applyToTrauma, applyToWounds: roll.options.applyToWounds,
+      ...(roll.options.jj2ReversaoOfensiva ? { jj2ReversaoOfensiva: true } : {}),
       value: Math.max(0, roll.total)
     })) : null;
     const damages = typed ? scaleTypedDamage(typed, 2.5) : undefined;
+    // Distribute rounding separately for non-curses, excluding the conditional dice before multiplication.
+    const standardDamage = typed?.some(d => d.jj2ReversaoOfensiva)
+      ? scaleTypedDamage(typed.filter(d => !d.jj2ReversaoOfensiva), 2.5) : undefined;
     const totalBase = typed ? typed.reduce((sum, damage) => sum + damage.value, 0) : (rolls ?? []).reduce((sum, r) => sum + (r?.total ?? 0), 0);
     const totalMult = damages ? damages.reduce((sum, damage) => sum + damage.value, 0) : Math.ceil(totalBase * 2.5);
     const damageTypes = typed ? [...new Set(typed.map(damage => damage.type).filter(Boolean))] : [...new Set((activity.damage?.parts ?? []).flatMap(p => Array.from(p.types ?? [])))];
@@ -611,9 +602,9 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
     ChatMessage.create({
       ...(message ? { blind: message.blind, whisper: message.whisper } : {}),
       speaker: ChatMessage.getSpeaker({ actor }),
-      content: _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages),
+      content: _fulgorCardHTML(actor, totalBase, totalMult, damageTypes, damages, standardDamage),
       flags: { "jujutsu-system": { peculiarityDamageSource: { itemType: activity.item?.type,
-        dice: (rolls ?? []).flatMap(roll => (roll.dice ?? []).map(die => ({ faces: die.faces, number: die.number }))),
+        dice: peculiarityDamageDice(rolls ?? []),
          type: damageTypes[0], ...(baseDamage?.applyToTrauma ? { applyToTrauma: true } : {}),
          ...(baseDamage?.applyToWounds ? { applyToWounds: true } : {}) } } }
     });
@@ -633,19 +624,28 @@ export async function postJJAttackRoll(activity, rolls, { deferred = false } = {
         const amount = Number(mini.dataset.amount ?? 0);
         let tipos = [];
         try { tipos = JSON.parse(mini.dataset.damageTypes || "[]"); } catch { tipos = []; }
-        let damages;
-        try { if (mini.dataset.damages) damages = JSON.parse(mini.dataset.damages); } catch { return; }
+        let damages, standardDamage;
+        try {
+          if (mini.dataset.damages) damages = JSON.parse(mini.dataset.damages);
+          if (mini.dataset.standardDamage) standardDamage = JSON.parse(mini.dataset.standardDamage);
+        } catch { return; }
         const tokens = canvas.tokens?.controlled ?? [];
         if ( !tokens.length ) {
           ui.notifications.warn("Selecione um ou mais tokens no canvas antes de aplicar o dano.");
           return;
         }
+        const applied = [];
         for ( const token of tokens ) {
-          if ( token.actor && await applyDamageToActor(token.actor, amount, { damageTypes: tipos, damages, origin: message }) === false ) return;
+          if (!token.actor) continue;
+          const eligible = damageForReversalTarget(token.actor, damages);
+          const parts = eligible === damages ? damages : standardDamage ?? eligible;
+          const total = parts === damages ? amount : parts.reduce((sum, damage) => sum + damage.value, 0);
+          if (await applyDamageToActor(token.actor, total, { damageTypes: tipos, damages: parts, origin: message }) === false) return;
+          applied.push(standardDamage ? `${token.name} (${total})` : token.name);
         }
-        const nomes = tokens.map(t => t.name).join(", ");
-        ui.notifications.info(`${amount} de dano (Fulgor Negro) aplicado em: ${nomes}`);
-        btn.textContent = `✓ ${amount} aplicado`;
+        const summary = standardDamage ? "Dano de Fulgor Negro" : `${amount} de dano (Fulgor Negro)`;
+        ui.notifications.info(`${summary} aplicado em: ${applied.join(", ")}`);
+        btn.textContent = standardDamage ? "Aplicado" : `✓ ${amount} aplicado`;
         btn.disabled = true;
         btn.style.opacity = "0.6";
       });

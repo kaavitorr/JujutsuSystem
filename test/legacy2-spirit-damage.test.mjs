@@ -249,15 +249,18 @@ test("chat aggregation and Fulgor keep two destinations for the same damage type
 
 test("damage cards only label the direct destination active in the current ruleset", async () => {
   const source = readFileSync(new URL("../module/data/chat-message/damage-message-data.mjs", import.meta.url), "utf8");
-  const method = source.match(/  async _prepareContext\(options\) \{[\s\S]*?\r?\n  \}/)[0];
-  const DamageCard = new Function("Ruleset", "isSpiritDamageType", "dnd5e", `return class { ${method} }`)(
-    Ruleset, isSpiritDamageType, { settings: { allowPlayerDamageTray: false } }
-  );
+  const methods = source.slice(source.indexOf("  _displayRolls()"), source.lastIndexOf("}"));
+  const DamageCard = new Function("Ruleset", "isSpiritDamageType", "dnd5e", "combatBreakdown",
+    `return class { ${methods} }`)(Ruleset, isSpiritDamageType, { settings: { allowPlayerDamageTray: false } },
+    (_, label) => ({ label }));
   const card = new DamageCard();
   card._getDamageProperties = () => [];
+  let reads = 0;
   card.parent = {
-    rolls: [{ formula: "8", total: 8, options: { applyToTrauma: true, applyToWounds: true },
-      aggregateTerms: () => ({ type: "soul" }) }],
+    rolls: [{ formula: "8", total: 8, get options() {
+      reads++;
+      return { type: "soul", applyToTrauma: true, applyToWounds: true };
+    } }],
     isContentVisible: true,
     getAssociatedActivity: () => null,
     getAssociatedItem: () => null
@@ -265,13 +268,17 @@ test("damage cards only label the direct destination active in the current rules
   game.user = { isGM: true };
   game.i18n = { format: key => key };
   try {
-    assert.equal((await card._prepareContext({})).parts[0].label, "JUJUTSU.Damage.TraumaDestination");
+    assert.equal((await card._prepareContext({})).total, 8);
+    assert.equal((await card._prepareContext({ combatCard: true })).total, 8);
+    assert.equal(reads, 0);
+    const label = () => card.damagePresentation(true).components[0].label;
+    assert.equal(label(), "JUJUTSU.Damage.TraumaDestination");
     spiritDisabled = true;
-    assert.equal((await card._prepareContext({})).parts[0].label, "JUJUTSU.Damage.WoundsDestination");
+    assert.equal(label(), "JUJUTSU.Damage.WoundsDestination");
     version = "1.0";
-    assert.equal((await card._prepareContext({})).parts[0].label, "");
+    assert.equal(label(), "Dano");
     spiritDisabled = false;
-    assert.equal((await card._prepareContext({})).parts[0].label, "");
+    assert.equal(label(), "Dano");
   } finally {
     version = "2.0";
     spiritDisabled = false;

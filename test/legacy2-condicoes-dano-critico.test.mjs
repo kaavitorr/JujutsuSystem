@@ -68,11 +68,11 @@ test("crítico com fogo: falha na salvaguarda aplica Em Chamas por 3 rodadas", a
   registrarGatilhoDano(alvo, { tipos: ["fire"], atacante: atacanteFalso });
   assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), true);
 
-  // A média de Força 3 e Constituição 2 dá uma CD fracionária.
+  // Força 3 e Constituição 2 dão média 2,5, arredondada para 2.
   assert.equal(salvaguardas.length, 1);
   assert.equal(salvaguardas[0].ability, "con");
-  assert.equal(salvaguardas[0].target, 12.5);
-  assert.match(salvaguardas[0].opts.flavor, /CD 12\.5/);
+  assert.equal(salvaguardas[0].target, 12);
+  assert.match(salvaguardas[0].opts.flavor, /CD 12\s/);
 
   const criado = criados[0];
   assert.equal(criado.tipo, "ActiveEffect");
@@ -82,7 +82,7 @@ test("crítico com fogo: falha na salvaguarda aplica Em Chamas por 3 rodadas", a
   assert.equal(dados.duration.rounds, 3);
   assert.equal(dados.duration.startRound, 2);
   assert.equal(dados.duration.startTurn, 1);
-  assert.deepEqual(dados.flags["jujutsu-system"].condicaoDano, { chave: "fire", cd: 12.5, save: "con" });
+  assert.deepEqual(dados.flags["jujutsu-system"].condicaoDano, { chave: "fire", cd: 12, save: "con" });
   assert.ok(globalThis.__chat.some(m => m.content.includes("falha")));
 
   // Gatilho consumido: aplicar dano de novo não reaplica
@@ -99,7 +99,7 @@ test("salvaguarda bem-sucedida evita a condição", async () => {
   assert.equal(criados.length, 0);
 });
 
-test("o crítico de NPC usa o atributo principal do arquétipo e a Constituição", async () => {
+test("uma salvaguarda de 15 passa contra a CD 15 do crítico de NPC com Agilidade 9 e Constituição 2", async () => {
   const atacante = {
     type: "npc", name: "NPC",
     items: [{ type: "archetype", system: { pesos: { dex: 5 } } }],
@@ -107,8 +107,8 @@ test("o crítico de NPC usa o atributo principal do arquétipo e a Constituiçã
   };
   const { alvo, salvaguardas } = alvoFalso({ saveTotal: 15 });
   registrarGatilhoDano(alvo, { tipos: ["fire"], atacante });
-  assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), true);
-  assert.equal(salvaguardas[0].target, 15.5);
+  assert.equal(await aplicarCondicaoPorDano(alvo, { tiposAplicados: ["fire"] }), false);
+  assert.equal(salvaguardas[0].target, 15);
 });
 
 test("a CD de condição permanece 10 + atributo principal nas regras 1.0", async () => {
@@ -156,7 +156,7 @@ test("reaplicar reseta a duração em vez de duplicar o efeito", async () => {
   assert.equal(atualizacoes.length, 1);
   // Sem combate: duração em segundos (3 rodadas × 6).
   assert.equal(atualizacoes[0].duration.seconds, 18);
-  assert.equal(atualizacoes[0]["flags.jujutsu-system.condicaoDano.cd"], 12.5);
+  assert.equal(atualizacoes[0]["flags.jujutsu-system.condicaoDano.cd"], 12);
   assert.ok(globalThis.__chat.some(m => m.content.includes("sofre novamente")));
 });
 

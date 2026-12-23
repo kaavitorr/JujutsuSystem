@@ -47,8 +47,12 @@ import { registerNpcEquipmentCombat } from "./module/systems/npc-equipment-comba
 import { registerChannelingTechniques } from "./module/systems/legacy2-channeling-techniques.mjs";
 import { registerHandSealHooks } from "./module/systems/legacy2-hand-seal-hooks.mjs";
 import { registerPotentialPointsHooks } from "./module/systems/legacy2-potential-hooks.mjs";
+import { registerJapanAtlas } from "./module/applications/atlas/atlas-launcher.mjs";
+import { japanTimeShift, registerJapanCalendar } from "./module/applications/calendar/japan-calendar.mjs";
 
 registerCreationHooks();
+registerJapanAtlas();
+registerJapanCalendar();
 registerEnergyShieldTreeUpdate();
 registerPhysicalSpecializationUpdate();
 registerNpcEquipmentHooks();
@@ -905,7 +909,8 @@ Hooks.on("preCreateScene", (doc, createData, options, userId) => {
 });
 
 Hooks.on("updateWorldTime", (...args) => {
-  dataModels.calendar.CalendarData5e.onUpdateWorldTime(...args);
+  const [time, delta, options, userId] = args;
+  dataModels.calendar.CalendarData5e.onUpdateWorldTime(time, delta, options, userId, japanTimeShift());
   CONFIG.DND5E.calendar.application?.onUpdateWorldTime?.(...args);
 });
 

@@ -305,17 +305,15 @@ export default class CalendarData5e extends foundry.data.CalendarData {
    * @param {number} deltaTime
    * @param {object} options
    * @param {string} userId
+   * @param {number} [timeShift=0]  Offset in seconds between the campaign clock and world time.
    */
-  static onUpdateWorldTime(worldTime, deltaTime, options, userId) {
-    const previousTime = game.time.calendar.timeToComponents(game.time.worldTime - deltaTime);
+  static onUpdateWorldTime(worldTime, deltaTime, options, userId, timeShift = 0) {
+    const previousTime = game.time.calendar.timeToComponents(worldTime + timeShift - deltaTime);
     const previousHour = CalendarData5e.hoursOfDay(previousTime);
-    const nowTime = game.time.components;
+    const nowTime = timeShift ? game.time.calendar.timeToComponents(worldTime + timeShift) : game.time.components;
     const nowHour = CalendarData5e.hoursOfDay(nowTime);
-    const passedHour = hour => {
-      if ( (previousHour < hour) && (nowHour > hour) ) return 1;
-      if ( (previousHour > hour) && (nowHour < hour) ) return -1;
-      return 0;
-    };
+    // Inclui o instante de chegada. O salto seguinte não deve contar o mesmo evento.
+    const passedHour = hour => Number(nowHour >= hour) - Number(previousHour >= hour);
 
     const days = CalendarData5e.dayDifference(previousTime, nowTime);
     foundry.utils.setProperty(options, "dnd5e.deltas", {

@@ -41,6 +41,10 @@ export default class SpellData extends ItemDataModel.mixin(ActivitiesTemplate, I
     return this.mergeSchema(super.defineSchema(), {
       ability: new StringField({ label: "DND5E.SpellAbility" }),
       activation: new ActivationField(),
+      domainExpansion: new StringField({ initial: "auto", required: true, blank: false, nullable: false, choices: {
+        auto: "Automática pelo nome", none: "Não é uma expansão", incomplete: "Domínio Incompleto",
+        complete: "Expansão de Domínio completa", open: "Expansão sem Barreiras"
+      } }),
       duration: new DurationField(),
       level: new NumberField({ required: true, integer: true, initial: 1, min: 0, label: "DND5E.SpellLevel" }),
       materials: new SchemaField({

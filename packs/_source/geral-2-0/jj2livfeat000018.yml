@@ -1,0 +1,31 @@
+_id: jj2livfeat000018
+name: Ímpeto do Bastião
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/bastiao.webp
+folder: jj2livfold000003
+sort: 600000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: impeto-do-bastiao
+  activities: {}
+  description:
+    value: <p><em><strong>Requisito:</strong> Constituição 7 ou superior.</em></p><p>Você é uma criatura incrivelmente resiliente e utiliza da dor como fonte de poder. Desde que seu Atributo de Constituição seja igual ou superior ao seu atributo principal atual, toda vez que você sofrer dano de 8 ou superior, você recebe 1 Ponto de Resiliência. Você recebe 2 Pontos de Resiliência em caso de sofrer um crítico.</p><p>Você pode gastar 1 Ponto de Resiliência para receber 1 vantagem em uma rolagem de acerto, Salvaguarda ou Teste de Atributo, até um máximo de 6 usados por vez.</p><p>Você pode ter um número máximo de Pontos de Resiliência igual a metade do seu nível de personagem e eles só acumulam em combates contra criaturas inimigas.</p>
+    chat: ''
+  requirements: 7 Pontos de Constituição
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Combate
+      caminho: Guerrilheiro
+      requisitos:
+        - 7 Pontos de Constituição
+      ordem: 6
+_key: '!items!jj2livfeat000018'
