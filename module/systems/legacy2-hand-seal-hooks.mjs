@@ -2,7 +2,7 @@ import { HAND_SEALS_ID, HAND_SEALS_RULES_VERSION, HAND_SEALS_DESCRIPTION, HAND_S
   handSealAbilities, handSealProgressUpdates } from "./legacy2-hand-seals.mjs";
 import { updateEnergyShieldTree } from "./legacy2-energy-shield-tree.mjs";
 import { updatePhysicalSpecializations, syncImportedPhysicalSpecializations } from "./legacy2-physical-specializations.mjs";
-import { updateCombatSpecializations } from "./legacy2-combat-specializations.mjs";
+import { updateCombatSpecializations, updateCreationSpecializations } from "./legacy2-combat-specializations.mjs";
 import { refreshCatalogRepairs } from "./catalog-repair-cache.mjs";
 
 const NS = "jujutsu-system", PACK = "jujutsu-compendium.geral-2-0", MARKER = "handSealsRulesVersion";
@@ -91,6 +91,11 @@ export function registerHandSealHooks(hooks = Hooks) {
     catch (error) {
       console.error("Jujutsu: não foi possível cadastrar as novas Habilidades de Combate.", error);
       ui.notifications.warn("Não foi possível atualizar Guerrilheiro e Mestre das Armas no compêndio. Recarregue o mundo para tentar novamente.");
+    }
+    try { await updateCreationSpecializations(game); }
+    catch (error) {
+      console.error("Jujutsu: não foi possível cadastrar Habilidades de Criação.", error);
+      ui.notifications.warn("Não foi possível atualizar as Habilidades de Criação no compêndio. Recarregue o mundo para tentar novamente.");
     }
   });
 }

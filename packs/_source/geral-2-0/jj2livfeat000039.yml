@@ -1,0 +1,34 @@
+_id: jj2livfeat000039
+name: Criação Profana
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/criacao-profana.webp
+folder: jj2livfold000007
+sort: 500000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: criacao-profana
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Modificação Tenebrosa, 9 Pontos de Sabedoria ou 9 Pontos de Presença</em></p><p>Após muito estudo, experimentos e sacrifícios em busca do conhecimento, você se tornou capaz de criar criaturas perfeitas para o Jujutsu, desde que as condições sejam cumpridas.</p>
+      <p>Você pode pegar dois irmãos e após 30 dias de experimentos, realizar um Teste de Atributo de Sobrenatural CD 25. Em caso de sucesso, você cria uma criatura com a “Estrutura Corporal Anômala”.</p><p>Se as criaturas utilizadas forem gêmeos, você tem sucesso automático no procedimento ao fim dos 30 dias.</p>
+    chat: ''
+  requirements: Modificação Tenebrosa, 9 Pontos de Sabedoria ou 9 Pontos de Presença
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ciência Amaldiçoada
+      requisitos:
+        - Modificação Tenebrosa
+        - 9 Pontos de Sabedoria ou 9 Pontos de Presença
+      ordem: 5
+_key: '!items!jj2livfeat000039'

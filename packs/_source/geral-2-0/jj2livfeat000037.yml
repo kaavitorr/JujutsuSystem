@@ -1,0 +1,36 @@
+_id: jj2livfeat000037
+name: Experimentos Mortais
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/experimentos-mortais.webp
+folder: jj2livfold000007
+sort: 300000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: experimentos-mortais
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Criação de Objetos Amaldiçoados, 7 Pontos de Sabedoria ou 7 Pontos de Presença</em></p><p>Seu entendimento sobre a alma e a energia amaldiçoada permitem que você realize experimentos proibidos para aumentar sua própria força. Ao integrar um objeto amaldiçoado ao seu corpo, você é capaz de receber um dos seguintes benefícios:</p>
+      <ul><li>Você recebe 1 Ponto de Vida;</li><li>Você recebe 2 Pontos de Energia Amaldiçoada;</li><li>Você recebe o equivalente a 1 Treinamento Intenso.</li></ul>
+      <p>Ao integrar um objeto dessa forma, você pode escolher uma habilidade do arquétipo da criatura que ela pudesse utilizar e que você possa executar só com sua energia amaldiçoada ou corpo físico e aprendê-la.</p>
+      <p>Você só pode manter uma dessas por vez e sempre deve escolher uma do último objeto integrado.</p><p>A partir do 5º objeto integrado, seus olhos ficam negros e veias negras começam a se espalhar a partir do seu coração.</p>
+    chat: ''
+  requirements: Criação de Objetos Amaldiçoados, 7 Pontos de Sabedoria ou 7 Pontos de Presença
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ciência Amaldiçoada
+      requisitos:
+        - Criação de Objetos Amaldiçoados
+        - 7 Pontos de Sabedoria ou 7 Pontos de Presença
+      ordem: 3
+_key: '!items!jj2livfeat000037'

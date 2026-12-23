@@ -1,5 +1,17 @@
 /** Author-supplied catalog rules. Existing feat identifiers remain stable. */
 import { SPEED_BURST_DESCRIPTION, SPEED_BURST_REQUIREMENT, SPEED_BURST_VERSION, potentialRecovery } from "./legacy2-potential-points.mjs";
+export const REVERSE_HEALING_BASE = "Pontos de Vida e de Feridas igual ao seu valor de atributo de Constituição por rodada";
+export const REVERSE_HEALING_SPIRIT_RULE = "A Energia Reversa só recupera Pontos de Espírito quando o usuário possui Corpo e Alma (Ressonância da Alma) e cura a si mesmo. Nesse caso, recupera também seu valor de Constituição em Pontos de Espírito por PER.";
+
+/** Correct the old canonical paragraph without replacing the author's other text. */
+export function reverseHealingDescription(text) {
+  const updated = text.replace("Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada", REVERSE_HEALING_BASE);
+  const start = updated.indexOf(REVERSE_HEALING_BASE);
+  if (start < 0 || updated.includes(REVERSE_HEALING_SPIRIT_RULE)) return updated;
+  const end = updated.indexOf("</p>", start);
+  const insertAt = end === -1 ? updated.length : end + 4;
+  return updated.slice(0, insertAt) + `<p>${REVERSE_HEALING_SPIRIT_RULE}</p>` + updated.slice(insertAt);
+}
 export const CORPO_GUERREIRO_ORDER = Object.freeze([
   "Explosão de Velocidade", "Passo Esguio", "Reação Acelerada", "Punho Devastador",
   "Entrada Impactante", "Punho de Aço", "Ataque Potencializado", "Ira do Berserker",

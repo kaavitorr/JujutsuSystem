@@ -1,4 +1,5 @@
 import { COMBAT_CATEGORY, COMBAT_PATHS, COMBAT_SPECIALIZATIONS, combatSpecializationTreeMetadata } from "./legacy2-combat-specialization-data.mjs";
+import { CREATION_CATEGORY, CREATION_PATHS, CREATION_SPECIALIZATIONS } from "./legacy2-creation-specialization-data.mjs";
 import { invalidarGrafo } from "./especializacoes-2.mjs";
 
 const NS = "jujutsu-system", PACK = "jujutsu-compendium.geral-2-0";
@@ -17,17 +18,47 @@ const specialization = doc => doc.flags?.[NS]?.especializacao;
  * In-flight calls for the same pack share one promise.
  */
 export function updateCombatSpecializations(world = game) {
+  return updateSpecializationGroup(world, { category: COMBAT_CATEGORY, paths: COMBAT_PATHS,
+    feats: COMBAT_SPECIALIZATIONS, adjustMetadata: combatSpecializationTreeMetadata });
+}
+
+/** Install Criação after or independently of Combate, using the same pack lock queue. */
+export function updateCreationSpecializations(world = game) {
+  return updateSpecializationGroup(world, { category: CREATION_CATEGORY, paths: CREATION_PATHS, feats: CREATION_SPECIALIZATIONS,
+    effectRepair: creationEffectRepair });
+}
+
+// Repair only an exact, previously installed effect that still has the old schema.
+// Existing custom effects (or a deliberate removal of the effect) are preserved.
+function creationEffectRepair(target, source) {
+  if (idOf(target) !== source._id || !source.effects?.length) return null;
+  const expected = source.effects[0], change = expected.system.changes[0];
+  const effect = Array.from(target.effects ?? []).find(e => idOf(e) === expected._id);
+  if (!effect?.update || (effect.system?.changes?.length ?? 0) > 0) return null;
+  const old = Array.from(effect.changes ?? []);
+  if (old.length && !(old.length === 1 && old[0].key === change.key && old[0].mode === 2 && Number(old[0].value) === 5)) return null;
+  return { effect, patch: { "system.changes": structuredClone(expected.system.changes) } };
+}
+
+function updateSpecializationGroup(world, group) {
   if (world.settings?.get(NS, "rulesetVersion") !== "2.0" || !world.user?.isGM
     || (world.users?.activeGM && world.users.activeGM.id !== world.user.id)) return Promise.resolve(null);
   const pack = world.packs?.get(PACK);
   if (!pack) return Promise.resolve(null);
-  if (pending.has(pack)) return pending.get(pack);
-  const task = updatePack(pack).finally(() => pending.delete(pack));
-  pending.set(pack, task);
+  let jobs = pending.get(pack);
+  if (!jobs) pending.set(pack, jobs = new Map());
+  const key = group.category.name;
+  if (jobs.has(key)) return jobs.get(key);
+  const previous = Array.from(jobs.values()).at(-1) ?? Promise.resolve();
+  const task = previous.catch(() => {}).then(() => updatePack(pack, group)).finally(() => {
+    jobs.delete(key);
+    if (!jobs.size && pending.get(pack) === jobs) pending.delete(pack);
+  });
+  jobs.set(key, task);
   return task;
 }
 
-async function updatePack(pack) {
+async function updatePack(pack, { category: categoryDefinition, paths: pathDefinitions, feats, adjustMetadata = specialization, effectRepair }) {
   const docs = Array.from(await pack.getDocuments());
   const folders = Array.from(pack.folders?.values?.() ?? pack.folders ?? []);
   const locked = pack.locked;
@@ -66,7 +97,7 @@ async function updatePack(pack) {
       const old = findFolder(alias, parent);
       if (!old) continue;
       const id = idOf(old), occupied = folders.some(folder => parentOf(folder) === id)
-        || docs.some(doc => parentOf(doc) === id || (specialization(doc)?.categoria === COMBAT_CATEGORY.name
+        || docs.some(doc => parentOf(doc) === id || (specialization(doc)?.categoria === categoryDefinition.name
           && [specialization(doc)?.caminho, ...(specialization(doc)?.caminhosAdicionais ?? [])].some(path => normalize(path) === normalize(alias))));
       if (occupied) continue;
       await unlock();
@@ -102,25 +133,25 @@ async function updatePack(pack) {
 
   try {
     // Reject ambiguous item identities before any write.
-    const existing = COMBAT_SPECIALIZATIONS.map(source => findFeat(source));
+    const existing = feats.map(source => findFeat(source));
     const unique = existing.filter(Boolean);
     if (new Set(unique).size !== unique.length) throw Error("Uma habilidade existente corresponde a mais de um cadastro.");
     for (const [i, target] of existing.entries()) {
       if (!target) continue;
-      const own = specialization(target) ?? {}, esp = specialization(COMBAT_SPECIALIZATIONS[i]);
+      const own = specialization(target) ?? {}, esp = specialization(feats[i]);
       if ((own.categoria && own.categoria !== esp.categoria) || (own.caminho && own.caminho !== esp.caminho)) {
         throw Error(`A habilidade ${target.name} já pertence a outro caminho da árvore.`);
       }
     }
     const root = await ensureFolder(ROOT);
-    const category = await ensureFolder(COMBAT_CATEGORY, idOf(root));
+    const category = await ensureFolder(categoryDefinition, idOf(root));
     const paths = new Map();
-    for (const path of COMBAT_PATHS) paths.set(path.name, await ensureFolder(path, idOf(category)));
+    for (const path of pathDefinitions) paths.set(path.name, await ensureFolder(path, idOf(category)));
 
     // Persist the obsolete shared-path removal without deleting Acerto Preciso,
     // changing its text, or altering a character's existing specialization.
     for (const doc of docs) {
-      const own = specialization(doc), esp = combatSpecializationTreeMetadata(doc);
+      const own = specialization(doc), esp = adjustMetadata(doc);
       if (own === esp) continue;
       const patch = { [`flags.${NS}.especializacao.caminhosAdicionais`]: esp.caminhosAdicionais };
       if (own.caminho !== esp.caminho) patch[`flags.${NS}.especializacao.caminho`] = esp.caminho;
@@ -129,8 +160,8 @@ async function updatePack(pack) {
       await doc.update(patch);
     }
 
-    for (let i = 0; i < COMBAT_SPECIALIZATIONS.length; i++) {
-      const source = COMBAT_SPECIALIZATIONS[i], target = existing[i], esp = specialization(source);
+    for (let i = 0; i < feats.length; i++) {
+      const source = feats[i], target = existing[i], esp = specialization(source);
       if (target) {
         // For an item entered manually by the author, attach only missing tree
         // metadata; all artwork, description, mechanics and other flags remain.
@@ -143,6 +174,12 @@ async function updatePack(pack) {
           await unlock();
           changed = true;
           await target.update(patch);
+        }
+        const repair = effectRepair?.(target, source);
+        if (repair) {
+          await unlock();
+          changed = true;
+          await repair.effect.update(repair.patch);
         }
         continue;
       }

@@ -28,6 +28,7 @@ import { canCreateNpcProfiles, serializeNpcProfileCreation } from "../systems/le
 import { checkedBatchStep, createReversals, isReversal, isReversalBatch, reversalEditIssue,
   reversalUseIssue, updateReversals } from "../systems/legacy2-spell-reversal.mjs";
 import { preserveReversalRequirements } from "../systems/feitico-associations.mjs";
+import { restoreMasterpieceUse, preserveMasterpieceUse } from "../systems/legacy2-creation-specialization-uses.mjs";
 import { customizationLimitMessage, customizationCategory, isValidatedDefectBatch, prepareCustomizationImport,
   serializeDefectCreation } from "../applications/actor/jj/legacy2-customization.mjs"
 
@@ -1258,6 +1259,7 @@ export default class Item5e extends SystemDocumentMixin(Item) {
 
     const isPhysical = this.system.constructor._schemaTemplates?.includes(PhysicalItemTemplate);
     if ( this.parent?.system?.isGroup && !isPhysical ) return false;
+    restoreMasterpieceUse(this);
 
     // Create identifier based on name
     if ( this.system.hasOwnProperty("identifier") && !data.system?.identifier ) {
@@ -1322,6 +1324,12 @@ export default class Item5e extends SystemDocumentMixin(Item) {
     catch (error) {
       if (operation.dryRun) throw error;
       ui.notifications.warn("Não foi possível preservar os requisitos das técnicas. A exclusão foi cancelada.");
+      return false;
+    }
+    try { await preserveMasterpieceUse(documents, operation); }
+    catch (error) {
+      console.error(error);
+      ui.notifications.warn("Não foi possível preservar o uso de Obra-Prima. A exclusão foi cancelada.");
       return false;
     }
   }

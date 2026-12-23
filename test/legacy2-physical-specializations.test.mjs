@@ -4,6 +4,7 @@ import { updatePhysicalSpecializations, registerPhysicalSpecializationUpdate, sy
 import { carregarGrafo, avaliarNo } from "../module/systems/especializacoes-2.mjs";
 import { construirMapaCategoria } from "../module/applications/actor/jj/skill-tree-map-2.mjs";
 import { vesselCatalogPatch } from "../module/systems/legacy2-origin-grants.mjs";
+import { REVERSE_HEALING_BASE, REVERSE_HEALING_SPIRIT_RULE, reverseHealingDescription } from "../module/systems/legacy2-physical-specialization-data.mjs";
 
 test("the Receptáculo catalog repair preserves other grants and removes the obsolete automatic advancement", t => {
   const uuid = "Compendium.jujutsu-compendium.geral-2-0.Item.jj2a000000000065";
@@ -72,12 +73,12 @@ test("Domínio Incompleto uses level six in the description as well as the requi
     "<p>A partir do 6º nível de personagem, você pode tentar expandir seu domínio incompleto.</p>Custom");
 });
 
-test("reverse energy descriptions include spirit and share the book's 25 PA, preserving custom text", async () => {
+test("reverse energy descriptions restrict Spirit to Corpo e Alma and share the book's 25 PA, preserving custom text", async () => {
   const f = fixture();
   const entries = [
     ["reversao-de-feitico", "compartilham o custo total de 20 PA", "compartilham o custo total de 25 PA"],
-    ["energia-reversa", "Pontos de Vida e de Feridas igual ao seu valor de atributo de Constituição por rodada",
-      "Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada"]
+    ["energia-reversa", "Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada",
+      REVERSE_HEALING_BASE]
   ];
   for (const [identifier, old, expected] of entries) {
     const doc = { type: "feat", system: { identifier, description: { value: `<p>${old}.</p>Custom` } },
@@ -86,8 +87,12 @@ test("reverse energy descriptions include spirit and share the book's 25 PA, pre
     const owned = { ...doc, system: structuredClone(doc.system) };
     f.world.items.push(owned);
     await updatePhysicalSpecializations();
-    for (const item of [doc, owned]) assert.equal(item.system.description.value, `<p>${expected}.</p>Custom`);
+    const extra = identifier === "energia-reversa" ? `<p>${REVERSE_HEALING_SPIRIT_RULE}</p>` : "";
+    for (const item of [doc, owned]) assert.equal(item.system.description.value, `<p>${expected}.</p>${extra}Custom`);
   }
+  const current = `<p>${REVERSE_HEALING_BASE}.</p><p>${REVERSE_HEALING_SPIRIT_RULE}</p>Custom`;
+  assert.equal(reverseHealingDescription(`<p>${REVERSE_HEALING_BASE}.</p>Custom`),current);
+  assert.equal(reverseHealingDescription(current),current);
 });
 
 test("the six-skill rule updates only the old paragraphs in the pack and owned copies, once", async () => {

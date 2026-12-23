@@ -5,7 +5,8 @@ import { withActorWriteLock } from "../../../systems/legacy2-actor-write-lock.mj
 
 /**
  * ── ENERGIA REVERSA (2.0) ───────────────────────────────────────────────────
- * Cada PER recupera Constituição em PV, Espírito e Feridas. Reversão Extrema
+ * Cada PER recupera Constituição em PV e Feridas; Espírito só na cura própria
+ * com Corpo e Alma. Reversão Extrema
  * eleva o limite padrão por turno, sem regravar o ajuste da ficha.
  */
 
@@ -93,6 +94,7 @@ export function contextoEnergiaReversa(actor) {
     emCombate: rodada !== null,
     reacao, custoReacao, custoReservas,
     regeneracao: habilidades.includes("Regeneração de Feridas"), consciente: consciente(actor),
+    curaEspirito: habilidades.includes("Corpo e Alma") && !Ruleset.spiritDisabled(),
     externa: habilidades.includes("Reversão Externa"), extrema,
     reservas: habilidades.includes("Recuperando Reservas"), fulgor: habilidades.includes("Regeneração por Fulgor"),
     maximoRodada, con: cura, cura
@@ -340,14 +342,14 @@ export function impedimentoCuraReversa(actor, context, { externo = false, membro
 
 // Calcule os valores com os dados atuais do alvo, inclusive quando recebeu dano
 // enquanto a ficha do curador era atualizada. Não altere Trauma.
-function calcularCura(alvo, cura, metade, v2) {
+function calcularCura(alvo, cura, metade, v2, curarEspirito = false) {
   const updates = {};
   const hp = alvo.system.attributes.hp;
   const feridas = v2 ? integer(alvo.system.legacy2?.wounds?.value) : 0;
   const feridasFinais = Math.max(0, feridas - cura);
   const feridasCuradas = feridas - feridasFinais;
   if (feridasCuradas > 0) updates["system.legacy2.wounds.value"] = feridasFinais;
-  const espirito = v2 && !Ruleset.spiritDisabled() ? alvo.system.legacy2?.espirito : null;
+  const espirito = v2 && curarEspirito && !Ruleset.spiritDisabled() ? alvo.system.legacy2?.espirito : null;
   const espiritoAtual = integer(espirito?.value);
   const espiritoCurado = Math.min(cura, Math.max(0, integer(espirito?.max) - espiritoAtual));
   if (espiritoCurado > 0) updates["system.legacy2.espirito.value"] = espiritoAtual + espiritoCurado;
@@ -409,7 +411,8 @@ export async function usarEnergiaReversa(actor, pontos = 1, {
     if (ctx.emCombate && pontos > ctx.restanteRodada) {
       return avisar(`Máximo de ${ctx.maximoRodada} PER por rodada. Você já usou ${ctx.pontosNaRodada}. O limite renova no início do seu turno.`);
     }
-    const calcular = () => calcularCura(alvo, ctx.cura * pontos, v2 ? externo : metade, v2);
+    const calcular = () => calcularCura(alvo, ctx.cura * pontos, v2 ? externo : metade, v2,
+      !externo && ctx.curaEspirito);
     let cura = calcular();
     const semEfeito = () => v2 && !membro && !Object.keys(cura.updates).length;
     if (semEfeito()) return avisar("Esta cura não recuperaria nenhum ponto.");

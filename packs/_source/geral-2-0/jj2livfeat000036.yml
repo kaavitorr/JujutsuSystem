@@ -1,0 +1,36 @@
+_id: jj2livfeat000036
+name: Criação de Objetos Amaldiçoados
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/criacao-de-objetos-amaldicoados.webp
+folder: jj2livfold000007
+sort: 200000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: criacao-de-objetos-amaldicoados
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Entendimento Profundo, 6 Pontos de Sabedoria ou 6 Pontos de Presença</em></p><p>Você aprendeu a concentrar a essência das criaturas, sejam feiticeiros ou espíritos, para criar objetos amaldiçoados. Esses objetos não têm sempre uma finalidade ruim, podendo ser uma forma de selar uma criatura impossível de ser derrotada ou apenas prender um espírito em um local específico.</p>
+      <p>Quando um Espírito Amaldiçoado cair a menos de 25 Pontos de Vida ou um Feiticeiro cair inconsciente, você pode usar 6 Pontos de Ação [⬢⬢⬢⬢⬢⬢] e 10 Pontos de Energia para selar a essência dele em um objeto qualquer ao realizar um Teste de Atributo de Sobrenatural CD 6 + ND da criatura.</p>
+      <p>Um objeto amaldiçoado é indestrutível, fazendo com que a criatura presa a ele possa aparecer e se mover até 100 metros de distância dele, mas nunca pode carregar o objeto ela mesma.</p>
+      <p>Se a criatura for reduzida a 0 Pontos de Vida, ela volta para dentro do objeto e recupera 1 Ponto de Vida por hora, até chegar ao valor máximo e poder sair novamente.</p><p>O objeto pode ser selado para impedir que a criatura saia.</p>
+    chat: ''
+  requirements: Entendimento Profundo, 6 Pontos de Sabedoria ou 6 Pontos de Presença
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ciência Amaldiçoada
+      requisitos:
+        - Entendimento Profundo
+        - 6 Pontos de Sabedoria ou 6 Pontos de Presença
+      ordem: 2
+_key: '!items!jj2livfeat000036'

@@ -5,6 +5,7 @@ import { peculiaritySpecializationGroups } from "./peculiaridades-effects.mjs";
 import { INHERENT_FEITICO_SLOT } from "./feitico-inerente.mjs";
 import { isVesselName, isVesselVariant, obsoleteVesselGrant } from "./legacy2-origin-grants.mjs";
 import { combatSpecializationTreeMetadata } from "./legacy2-combat-specialization-data.mjs";
+import { CREATION_CATEGORY, CREATION_PATHS } from "./legacy2-creation-specialization-data.mjs";
 
 /**
  * ── ESPECIALIZAÇÕES 2.0 (Skill Tree) ────────────────────────────────────────
@@ -27,6 +28,7 @@ export const CORES_CATEGORIA = Object.freeze({
   "Técnicas de Barreira": "#4f8ad0",
   "Proezas Físicas": "#c05040",
   "Habilidades de Combate": "#ca704c",
+  [CREATION_CATEGORY.name]: CREATION_CATEGORY.color,
   "Habilidades Especiais": "#d0a040",
   "Energia Reversa": "#40b070",
   "Domínio e Anti-Domínio": "#d04080"
@@ -38,6 +40,7 @@ export const ORDEM_CATEGORIAS = Object.freeze([
   "Técnicas de Barreira",
   "Proezas Físicas",
   "Habilidades de Combate",
+  CREATION_CATEGORY.name,
   "Habilidades Especiais",
   "Energia Reversa",
   "Domínio e Anti-Domínio"
@@ -152,6 +155,11 @@ async function construirGrafo(cache) {
 
   for (const category of categorias) for (const path of category.caminhos) {
     path.nos.sort((left, right) => (left.ordem ?? Infinity) - (right.ordem ?? Infinity));
+  }
+  const criacao = categorias.find(category => category.nome === CREATION_CATEGORY.name);
+  if (criacao) {
+    const ordem = new Map(CREATION_PATHS.map((path, index) => [path.name, index]));
+    criacao.caminhos.sort((a, b) => (ordem.get(a.nome) ?? Infinity) - (ordem.get(b.nome) ?? Infinity));
   }
 
   cache.grafo = { categorias, porNome: _porNome };

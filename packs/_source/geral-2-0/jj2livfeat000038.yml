@@ -1,0 +1,36 @@
+_id: jj2livfeat000038
+name: Modificação Tenebrosa
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/modificacao-tenebrosa.webp
+folder: jj2livfold000007
+sort: 400000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: modificacao-tenebrosa
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Experimentos Mortais, 7 Pontos de Sabedoria ou 7 Pontos de Presença</em></p><p>Você passou muito tempo estudando como o corpo humano funciona, como gera energia amaldiçoada e como as almas interagem na busca de achar uma forma de evolução seja para si mesmo, outra criatura ou para atingir um objetivo específico.</p>
+      <p>Você se torna capaz de transformar uma criatura em um Receptáculo em um processo lento e doloroso, assim como modificar uma pessoa o suficiente para que a prole dela tenha as características de um. Ao sacrificar 100 vidas no processo de estudo, você é capaz de criar um dos seguintes benefícios:</p>
+      <ul><li>Você transforma uma criatura em um Receptáculo, podendo ser a si mesmo;</li><li>Você pode criar Fetos Amaldiçoados, colocando o Feitiço que desejar e tiver acesso neles;</li><li>Você pode pegar uma criatura que morreu na sua frente e aprisionar sua alma, dando vida a uma maldição com as memórias dela após 30 dias.</li></ul>
+      <p>Você deve sacrificar 100 vidas humanas toda vez que quiser usar um dos benefícios acima.</p>
+    chat: ''
+  requirements: Experimentos Mortais, 7 Pontos de Sabedoria ou 7 Pontos de Presença
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ciência Amaldiçoada
+      requisitos:
+        - Experimentos Mortais
+        - 7 Pontos de Sabedoria ou 7 Pontos de Presença
+      ordem: 4
+_key: '!items!jj2livfeat000038'

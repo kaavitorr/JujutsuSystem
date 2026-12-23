@@ -1,0 +1,37 @@
+_id: jj2livfeat000032
+name: Forja Amaldiçoada
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/forja-amaldicoada.webp
+folder: jj2livfold000006
+sort: 300000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: forja-amaldicoada
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Criar Componentes, 7 Pontos de Sabedoria</em></p><p>Sua maestria sobre forjar com energia amaldiçoada cresceu o suficiente para permitir que você crie verdadeiras ferramentas. Ao receber a ajuda de uma criatura, ou apenas sozinho, você pode colocar uma ou mais partes do Feitiço dela dentro de um objeto, criando uma ferramenta amaldiçoada.</p>
+      <p>Você pode criar acessórios ou armas como Ferramentas, e o nível delas depende da força da criatura que te ajudou e da sua maestria de criação:</p>
+      <table><thead><tr><th>Grau</th><th>Nível da criatura</th><th>CD</th><th>Multiplicador de custo</th></tr></thead><tbody><tr><td>4º Grau</td><td>5 ou inferior</td><td>18</td><td>1</td></tr><tr><td>3º Grau</td><td>6 a 10</td><td>21</td><td>5</td></tr><tr><td>2º Grau</td><td>11 a 14</td><td>23</td><td>20</td></tr><tr><td>1º Grau</td><td>15 a 19</td><td>26</td><td>100</td></tr><tr><td>Grau Especial</td><td>20 ou superior</td><td>30</td><td>1.000</td></tr></tbody></table>
+      <p>Cada tentativa consome uma quantidade de Yen igual a 100.000 vezes o grau referente da Ferramenta, conforme o multiplicador de custo acima.</p>
+      <p>Para cada tentativa, você deve realizar um Teste de Atributo de Feitiçaria especial. O cálculo do bônus dele é feito utilizando seu atributo de (Agilidade + Sabedoria) / 2.</p>
+    chat: ''
+  requirements: Criar Componentes, 7 Pontos de Sabedoria
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ferreiro Jujutsu
+      requisitos:
+        - Criar Componentes
+        - 7 Pontos de Sabedoria
+      ordem: 3
+_key: '!items!jj2livfeat000032'

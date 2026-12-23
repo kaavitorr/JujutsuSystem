@@ -1,7 +1,7 @@
 import { updateEnergyShieldTree } from "./legacy2-energy-shield-tree.mjs";
 import { vesselCatalogPatch } from "./legacy2-origin-grants.mjs";
 import { CORPO_GUERREIRO_ORDER, PHYSICAL_SPECIALIZATIONS, PHYSICAL_CATALOG_VERSION,
-  PHYSICAL_CATALOG_MARKER, specializationDescription } from "./legacy2-physical-specialization-data.mjs";
+  PHYSICAL_CATALOG_MARKER, specializationDescription, reverseHealingDescription } from "./legacy2-physical-specialization-data.mjs";
 import { isSpeedBurst, potentialConfigUpdates, potentialPool } from "./legacy2-potential-points.mjs";
 
 const PACK = "jujutsu-compendium.geral-2-0", NS = "jujutsu-system";
@@ -28,8 +28,7 @@ function catalogTextPatch(item) {
   if (typeof text !== "string" || item.type !== "feat") return null;
   let updated = text;
   if (identifier === "energia-reversa") {
-    updated = text.replace("Pontos de Vida e de Feridas igual ao seu valor de atributo de Constituição por rodada",
-      "Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada");
+    updated = reverseHealingDescription(text);
   } else if (identifier === "reversao-de-feitico") {
     updated = text.replace("compartilham o custo total de 20 PA", "compartilham o custo total de 25 PA");
   } else if (identifier === "dominio-incompleto") {

@@ -14,9 +14,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as YAML from "js-yaml";
-import { PHYSICAL_SPECIALIZATIONS } from "../module/systems/legacy2-physical-specialization-data.mjs";
+import { PHYSICAL_SPECIALIZATIONS, REVERSE_HEALING_BASE, REVERSE_HEALING_SPIRIT_RULE } from "../module/systems/legacy2-physical-specialization-data.mjs";
 import { HAND_SEALS_BODY, HAND_SEALS_REQUIREMENT, HAND_SEALS_RULES_VERSION } from "../module/systems/legacy2-hand-seals.mjs";
 import { COMBAT_CATEGORY, COMBAT_PATHS, COMBAT_SPECIALIZATIONS } from "../module/systems/legacy2-combat-specialization-data.mjs";
+import { CREATION_CATEGORY, CREATION_PATHS, CREATION_SPECIALIZATIONS } from "../module/systems/legacy2-creation-specialization-data.mjs";
 
 const PACK = "geral-2-0";
 const SRC = path.join("packs", "_source", PACK);
@@ -222,7 +223,7 @@ ${TBL(["Ordem", "Raio (metros)", "Emanação"], [["Básico", "15 de Linha e 5 de
 <h3>Técnicas de Energia Reversa</h3><p>Após despertar a Energia Reversa, você pode usar uma escolha extra deste caminho a cada 6 habilidades de especialização que possuir. Com 30 especializações, você recebe 5 escolhas de Energia Reversa sem gastar escolhas normais.</p>`,
   caminhos: [
   { nome: "Técnica de Energia Reversa", abilidades: [
-    { n: "Energia Reversa", t: `<p>No fim de cada descanso longo, um personagem pode escolher converter uma grande quantidade de Energia Amaldiçoada em Energia reversa, armazenando-a em seu corpo. Para cada 3 Pontos de Energia Amaldiçoada gastos, ele recebe 1 Ponto de Energia Reversa (PER), até um máximo igual a 30 Pontos.</p><p>A partir desse momento, o personagem pode gastar 1 Ponto de Energia Reversa para curar uma quantidade de Pontos de Vida, de Espírito e de Feridas igual ao seu valor de atributo de Constituição por rodada, podendo gastar até um total de até 3 PER de uma única vez.</p><p>Ativar essa forma de cura não consome ações e pode ser ativada como Reação fora do seu turno usando um Ponto de Ação [⬢], consumindo até seu limite de Pontos de Energia Reversa.</p>` },
+    { n: "Energia Reversa", t: `<p>No fim de cada descanso longo, um personagem pode escolher converter uma grande quantidade de Energia Amaldiçoada em Energia reversa, armazenando-a em seu corpo. Para cada 3 Pontos de Energia Amaldiçoada gastos, ele recebe 1 Ponto de Energia Reversa (PER), até um máximo igual a 30 Pontos.</p><p>A partir desse momento, o personagem pode gastar 1 Ponto de Energia Reversa para curar uma quantidade de ${REVERSE_HEALING_BASE}, podendo gastar até um total de até 3 PER de uma única vez.</p><p>${REVERSE_HEALING_SPIRIT_RULE}</p><p>Ativar essa forma de cura não consome ações e pode ser ativada como Reação fora do seu turno usando um Ponto de Ação [⬢], consumindo até seu limite de Pontos de Energia Reversa.</p>` },
     { n: "Regeneração de Feridas", r: "Energia Reversa", t: `<p>Durante uma batalha, golpes muito poderosos podem decepar partes do corpo do usuário, cega-lo ou similar, forçando-o a utilizar Energia Reversa para se recuperar e continuar lutando. Quando isso ocorrer, o personagem pode gastar 2 PER para recuperar um membro ou órgão perdido, desde que ele esteja consciente.</p>` },
     { n: "Recuperando Reservas", r: "Regeneração de Feridas", t: `<p>Em diversos momentos da aventura, um jogador pode se ver esgotado de seus Pontos de Energia Reversa. Quando isso ocorrer, ele pode gastar 2 PA para recuperar 1d4 Pontos de Vida, até um número máximo igual seu valor de atributo de Constituição.</p><p>Essa característica exige o uso de um Ponto de Ação [⬢] para ser utilizada.</p>` },
     { n: "Reversão Ofensiva", r: "Energia Reversa", t: `<p>Você se torna capaz de utilizar técnicas e habilidades ofensivas usando energia reversa, permitindo que você cause dano extra em maldições. Quando você causar dano em um espírito amaldiçoado dessa forma, você causa 2 dados de dano adicionais a ela.</p>` },
@@ -351,6 +352,14 @@ export const combatSpecializationDocuments = [
   ...COMBAT_SPECIALIZATIONS.map(item => ({ ...structuredClone(item), _key: `!items!${item._id}` }))
 ];
 docs.push(...combatSpecializationDocuments);
+
+export const creationSpecializationDocuments = [
+  combatFolder(CREATION_CATEGORY, null),
+  ...CREATION_PATHS.map(path => combatFolder(path, CREATION_CATEGORY._id)),
+  ...CREATION_SPECIALIZATIONS.map(item => ({ ...structuredClone(item), _key: `!items!${item._id}`,
+    effects: item.effects.map(effect => ({ ...structuredClone(effect), _key: `!items.effects!${item._id}.${effect._id}` })) }))
+];
+docs.push(...creationSpecializationDocuments);
 
 export { docs as specializationDocuments };
 

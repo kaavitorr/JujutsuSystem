@@ -1,0 +1,34 @@
+_id: jj2livfeat000033
+name: Evolução do Aço
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/evolucao-do-aco.webp
+folder: jj2livfold000006
+sort: 400000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: evolucao-do-aco
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Forja Amaldiçoada, 8 Pontos de Sabedoria</em></p><p>Suas habilidades em criar ferramentas também permitem que você possa aprimorá-las. Ao usar metade da sua energia amaldiçoada em um processo de 8 horas, você pode realizar um Teste de Atributo de Feitiçaria Especial usando o mesmo cálculo da “Forja Amaldiçoada”. Com CD 15 para tentar modificar uma de 4º grau, aumentando +3 para cada grau acima.</p>
+      <p>Em caso de sucesso, você reforja a arma com 1 grau acima. Entretanto, uma falha faz com que a arma não possa mais ser reforjada.</p><p>Você só pode aprimorar uma arma dessa forma uma vez.</p>
+    chat: ''
+  requirements: Forja Amaldiçoada, 8 Pontos de Sabedoria
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ferreiro Jujutsu
+      requisitos:
+        - Forja Amaldiçoada
+        - 8 Pontos de Sabedoria
+      ordem: 4
+_key: '!items!jj2livfeat000033'

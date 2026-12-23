@@ -78,6 +78,7 @@ export async function escolherCuraReversa(actor, membro = false) {
         ${alvos.length > 1 ? `<label class="form-group">Alvo<select name="alvo">${alvos.map((alvo, i) =>
           `<option value="${i}">${escapar(alvo.name)}${i === 0 ? " (você)" : ""}</option>`).join("")}</select></label>` : ""}
         ${externa ? `<p class="hint">${alvos.length > 1 ? "Outras criaturas recuperam metade dos PV." : "Para curar outra criatura, marque o alvo antes de abrir esta janela."}</p>` : ""}
+        ${!Ruleset.spiritDisabled() ? `<p class="hint">${ctx.curaEspirito ? "Corpo e Alma: recupera Espírito somente ao curar a si mesmo." : "Para recuperar Espírito com Energia Reversa, aprenda Corpo e Alma."}</p>` : ""}
         ${membro ? "<p>Restaurar um membro custa 2 PER.</p>" : `<label class="form-group">Gastar<select name="per">
           ${Array.from({ length: maximo }, (_, i) => `<option value="${i + 1}">${i + 1} PER</option>`).join("")}</select></label>`}
         ${ctx.reacao ? `<p>Reagir fora do turno custa ${custoReacao(ctx)}.</p>` : ""}

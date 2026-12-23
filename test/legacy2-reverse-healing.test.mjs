@@ -48,8 +48,9 @@ beforeEach(() => {
   } } } };
 });
 
-test("2.0 heals Spirit up to the current Trauma ceiling, HP and wounds, spending only one action in reaction", async () => {
-  const actor = ficha("Curador"), data = actor.system.legacy2;
+test("Corpo e Alma heals own Spirit up to the current Trauma ceiling, HP and wounds, spending only one action in reaction", async () => {
+  const actor = ficha("Curador", "Corpo e Alma"), data = actor.system.legacy2;
+  assert.equal(contextoEnergiaReversa(actor).curaEspirito, true);
   assert.equal(await usarEnergiaReversa(actor, 2, { membro: false }), true);
   assert.equal(data.espirito.value, 13);
   assert.equal(data.trauma.value, 6);
@@ -64,9 +65,32 @@ test("2.0 heals Spirit up to the current Trauma ceiling, HP and wounds, spending
   assert.equal(data.actions.value, 3);
 });
 
-test("2.0 checks reaction costs before healing, ignores disabled Spirit and allows three PER on the own turn", async () => {
+test("ordinary reverse healing restores HP and wounds, not Spirit, and cannot spend PER on Spirit alone", async () => {
   const actor = ficha("Curador"), data = actor.system.legacy2;
+  assert.equal(contextoEnergiaReversa(actor).curaEspirito, false);
+  assert.equal(await usarEnergiaReversa(actor, 1, { membro: false }), true);
+  assert.equal(actor.system.attributes.hp.value, 15);
+  assert.equal(data.wounds.value, 5);
+  assert.equal(data.espirito.value, 5);
+  assert.equal(data.trauma.value, 6);
+  assert.doesNotMatch(messages[0].content, /Espírito/);
+  actor.system.attributes.hp.value = 50;
+  data.wounds.value = 0;
+  const before = actor.writes.length;
+  assert.equal(await usarEnergiaReversa(actor, 1, { membro: false }), false);
+  assert.equal(actor.writes.length, before);
+  actor.flags[scope].especializacoes.push("Corpo e Alma");
+  assert.equal(await usarEnergiaReversa(actor, 1, { membro: false }), true);
+  assert.equal(data.espirito.value, 10);
+  actor.flags[scope].especializacoes.pop();
+  assert.equal(await usarEnergiaReversa(actor, 1, { membro: false }), false);
+  assert.equal(data.espirito.value, 10);
+});
+
+test("2.0 checks reaction costs before healing, ignores disabled Spirit and allows three PER on the own turn", async () => {
+  const actor = ficha("Curador", "Corpo e Alma"), data = actor.system.legacy2;
   game.settings.get = (_, key) => key === "rulesetVersion" ? "2.0" : true;
+  assert.equal(contextoEnergiaReversa(actor).curaEspirito, false);
   data.actions.value = 0;
   assert.equal(await usarEnergiaReversa(actor, 1), false);
   assert.equal(actor.writes.length, 0);
@@ -99,8 +123,8 @@ test("restoration requires both the specialization and a conscious user", async 
   assert.match(messages[0].content, /membro perdido/);
 });
 
-test("external healing halves HP only, keeps the user's wounds and requires Extrema to restore limbs on others", async () => {
-  const actor = ficha("Curador", "Regeneração de Feridas"), alvo = ficha("Aliado");
+test("external healing halves HP, never restores Spirit even with Corpo e Alma, keeps the user's wounds and requires Extrema for limbs", async () => {
+  const actor = ficha("Curador", "Regeneração de Feridas", "Corpo e Alma"), alvo = ficha("Aliado", "Corpo e Alma");
   assert.equal(await usarEnergiaReversa(actor, 1, { alvo }), false);
   actor.flags[scope].especializacoes.push("Reversão Externa");
   assert.equal(await usarEnergiaReversa(actor, 2, { alvo }), false);
@@ -108,7 +132,7 @@ test("external healing halves HP only, keeps the user's wounds and requires Extr
   assert.equal(await usarEnergiaReversa(actor, 1, { alvo }), true);
   assert.equal(alvo.system.attributes.hp.value, 12);
   assert.equal(alvo.system.legacy2.wounds.value, 5);
-  assert.equal(alvo.system.legacy2.espirito.value, 10);
+  assert.equal(alvo.system.legacy2.espirito.value, 5);
   assert.equal(alvo.system.legacy2.reverseEnergy.value, 20);
   assert.equal(actor.system.attributes.hp.value, 10);
   assert.equal(actor.system.legacy2.wounds.value, 10);
@@ -118,7 +142,7 @@ test("external healing halves HP only, keeps the user's wounds and requires Extr
   assert.equal(await usarEnergiaReversa(actor, 2, { alvo }), true);
   assert.equal(alvo.system.attributes.hp.value, 17);
   assert.equal(alvo.system.legacy2.wounds.value, 0);
-  assert.equal(alvo.system.legacy2.espirito.value, 13);
+  assert.equal(alvo.system.legacy2.espirito.value, 5);
 });
 
 test("Extrema and a +1 Active Effect use the prepared cap, without persisting or double counting", async () => {
@@ -188,7 +212,7 @@ test("two different casters heal the same ally without losing either contributio
   alvo.update = async patch => { await new Promise(resolve => setImmediate(resolve)); return update(patch); };
   assert.deepEqual(await Promise.all([a, b].map(actor => usarEnergiaReversa(actor, 1, { alvo }))), [true, true]);
   assert.equal(alvo.system.attributes.hp.value, 14);
-  assert.equal(alvo.system.legacy2.espirito.value, 13);
+  assert.equal(alvo.system.legacy2.espirito.value, 5);
   assert.equal(alvo.system.legacy2.wounds.value, 0);
   assert.deepEqual([a, b].map(actor => actor.system.legacy2.reverseEnergy.value), [19, 19]);
 });

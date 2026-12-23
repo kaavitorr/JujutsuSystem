@@ -1,0 +1,34 @@
+_id: jj2livfeat000031
+name: Criar Componentes
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/criar-componentes.webp
+folder: jj2livfold000006
+sort: 200000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: criar-componentes
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> 7 Pontos de Sabedoria</em></p><p>Você se torna capaz de forjar componentes que podem ser utilizados em barreiras e feitiços por criaturas para aprimorar sua força. Ao consumir 40 Pontos de Energia Amaldiçoada e 4 horas, você pode forjar um item qualquer que pode ter um dos seguintes efeitos:</p>
+      <ul><li><strong>Catalisador de Barreira:</strong> Você dobra a quantidade de Pontos de Vida da Barreira.</li><li><strong>Cristal de Amplificação:</strong> Você reduz o custo de um feitiço a 1 Ponto de Energia Amaldiçoada (máximo de 30 PA de redução) ou faz com que o dano dele seja considerado um crítico (não soma com outros críticos).</li></ul>
+      <p>Os itens acima são consumíveis e desaparecem após utilizados uma única vez. Você só pode manter um número deles criados igual à metade do seu atributo de Sabedoria (arredondado para baixo).</p>
+    chat: ''
+  requirements: 7 Pontos de Sabedoria
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ferreiro Jujutsu
+      requisitos:
+        - 7 Pontos de Sabedoria
+      ordem: 2
+_key: '!items!jj2livfeat000031'

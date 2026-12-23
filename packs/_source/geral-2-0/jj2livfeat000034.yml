@@ -1,0 +1,36 @@
+_id: jj2livfeat000034
+name: Obra-Prima
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/obra-prima.webp
+folder: jj2livfold000006
+sort: 500000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: obra-prima
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> Evolução do Aço, 10 Pontos de Sabedoria</em></p><p>Você sente que se preparou por toda sua vida por esse momento e está pronto para criar uma obra de arte como nunca vista. Ao pedir a ajuda de um feiticeiro, você pode usar um processo de 7 dias para criar uma Ferramenta de Grau Especial com 100% de chance de sucesso.</p>
+      <p>Essa ferramenta pode conter o Feitiço Básico e Estendido completo do feiticeiro dentro dela, junto de todas as suas habilidades.</p><p>Você nunca mais pode criar outra obra-prima.</p>
+    chat: ''
+  requirements: Evolução do Aço, 10 Pontos de Sabedoria
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: '1'
+    spent: 0
+    recovery: []
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ferreiro Jujutsu
+      requisitos:
+        - Evolução do Aço
+        - 10 Pontos de Sabedoria
+      ordem: 5
+_key: '!items!jj2livfeat000034'

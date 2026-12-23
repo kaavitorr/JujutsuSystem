@@ -6,6 +6,7 @@ export const ICONES_CATEGORIA = Object.freeze({
   "Técnicas de Barreira": "systems/jujutsu-system/assets/skill-tree/tecnicas-de-barreira.webp",
   "Proezas Físicas": "systems/jujutsu-system/assets/skill-tree/proezas-fisicas.webp",
   "Habilidades de Combate": "systems/jujutsu-system/assets/skill-tree/habilidades-de-combate.webp",
+  "Habilidades de Criação": "systems/jujutsu-system/assets/skill-tree/habilidades-de-criacao.webp",
   "Habilidades Especiais": "systems/jujutsu-system/assets/skill-tree/habilidades-especiais.webp",
   "Energia Reversa": "systems/jujutsu-system/assets/skill-tree/energia-reversa.webp",
   "Domínio e Anti-Domínio": "systems/jujutsu-system/assets/skill-tree/dominio.webp"

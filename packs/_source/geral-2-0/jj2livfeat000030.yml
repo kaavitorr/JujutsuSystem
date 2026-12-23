@@ -1,0 +1,34 @@
+_id: jj2livfeat000030
+name: Manutenção de Ferramentas
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/manutencao-de-ferramentas.webp
+folder: jj2livfold000006
+sort: 100000
+effects: []
+ownership:
+  default: 0
+system:
+  identifier: manutencao-de-ferramentas
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> 6 Pontos de Sabedoria</em></p><p>Você se torna capaz de reparar e aumentar a durabilidade e eficiência das Ferramentas Amaldiçoadas. Ao consumir 20 Pontos de Energia Amaldiçoada em um processo de 10 minutos por arma, você concede os seguintes benefícios:</p>
+      <ul><li>Você repara qualquer dano causado à Ferramenta por qualquer fonte;</li><li>Você aumenta o acerto e dano da Ferramenta em +1;</li><li>Caso algo possa danificar sua ferramenta, ela recebe 50 Pontos de Armadura contra danos futuros.</li></ul>
+      <p>Os benefícios acima duram até seu próximo descanso longo.</p>
+    chat: ''
+  requirements: 6 Pontos de Sabedoria
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ferreiro Jujutsu
+      requisitos:
+        - 6 Pontos de Sabedoria
+      ordem: 1
+_key: '!items!jj2livfeat000030'

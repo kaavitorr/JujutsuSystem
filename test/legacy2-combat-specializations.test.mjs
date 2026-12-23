@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { updateCombatSpecializations } from "../module/systems/legacy2-combat-specializations.mjs";
+import { updateCombatSpecializations, updateCreationSpecializations } from "../module/systems/legacy2-combat-specializations.mjs";
+import { CREATION_CATEGORY, CREATION_PATHS, CREATION_SPECIALIZATIONS } from "../module/systems/legacy2-creation-specialization-data.mjs";
 import { COMBAT_CATEGORY, COMBAT_PATHS, COMBAT_SPECIALIZATIONS } from "../module/systems/legacy2-combat-specialization-data.mjs";
 import { carregarGrafo } from "../module/systems/especializacoes-2.mjs";
 
@@ -162,6 +163,44 @@ test("only the active GM of a 2.0 world imports", async () => {
     await updateCombatSpecializations(f.world);
     assert.deepEqual(f.calls, []);
   }
+});
+
+test("creation and combat installments share the pack lock, and creation is idempotent", async () => {
+  const f = fixture();
+  await Promise.all([updateCombatSpecializations(f.world),updateCreationSpecializations(f.world),updateCreationSpecializations(f.world)]);
+  assert.equal(f.calls.filter(call=>call[0]==="createItem").length,26);
+  assert.deepEqual(f.calls.filter(call=>call[0]==="lock"),[["lock",false],["lock",true],["lock",false],["lock",true]]);
+  assert.equal(f.folders.get(CREATION_CATEGORY._id).folder,ROOT);
+  for(const path of CREATION_PATHS){
+    assert.equal(f.folders.get(path._id).folder,CREATION_CATEGORY._id);
+    assert.equal(f.docs.filter(d=>d.folder===path._id).length,5);
+  }
+  const feat = f.docs.find(d=>d._id===CREATION_SPECIALIZATIONS[0]._id);
+  feat.system.description.value="Edição local";
+  const before=f.calls.length;
+  await updateCreationSpecializations(f.world);
+  assert.equal(f.calls.length,before);
+  assert.equal(feat.system.description.value,"Edição local");
+  assert(f.pack.locked);
+});
+
+test("an exact previously installed old soul effect is repaired to the native schema without replacing local edits", async () => {
+  const f = fixture();
+  const source = CREATION_SPECIALIZATIONS.find(item=>item.name==="Entendimento Profundo");
+  const item = f.feat({...structuredClone(source),img:"custom.webp"});
+  const effect = item.effects[0];
+  const expected = structuredClone(effect.system.changes);
+  effect.system = {};
+  effect.changes = [{key:expected[0].key,mode:2,value:"5"}];
+  effect.disabled = true;
+  effect.update = async patch => { assert(!f.pack.locked); apply(effect,patch); };
+  await updateCreationSpecializations(f.world);
+  assert.deepEqual(effect.system.changes,expected);
+  assert.equal(effect.disabled,true);
+  assert.equal(item.img,"custom.webp");
+  const before=f.calls.length;
+  await updateCreationSpecializations(f.world);
+  assert.equal(f.calls.length,before);
 });
 
 test("an existing name/identifier conflict in another tree path is detected before any write", async () => {

@@ -193,9 +193,10 @@ test("native deletion saves the level on surviving techniques and vetoes an unco
   const source = readFileSync(new URL("../module/documents/item.mjs", import.meta.url), "utf8");
   const method = source.match(/static async _preDeleteOperation\(documents, operation, user\) \{[\s\S]*?\n  \}/)[0];
   const { preserveReversalRequirements } = await import("../module/systems/feitico-associations.mjs");
+  const { preserveMasterpieceUse } = await import("../module/systems/legacy2-creation-specialization-uses.mjs");
   class Boundary { static async _preDeleteOperation() {} }
-  const Native = new Function("Boundary", "preserveReversalRequirements", "isReversalBatch",
-    `return class extends Boundary { ${method} }`)(Boundary, preserveReversalRequirements, isReversalBatch);
+  const Native = new Function("Boundary", "preserveReversalRequirements", "isReversalBatch", "preserveMasterpieceUse",
+    `return class extends Boundary { ${method} }`)(Boundary, preserveReversalRequirements, isReversalBatch, preserveMasterpieceUse);
   const remove = () => Native._preDeleteOperation([header, removed], { parent: actor }, game.user);
   const save = actor.updateEmbeddedDocuments;
   actor.updateEmbeddedDocuments = async () => [];

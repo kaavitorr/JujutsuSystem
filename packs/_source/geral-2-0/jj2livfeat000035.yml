@@ -1,0 +1,50 @@
+_id: jj2livfeat000035
+name: Entendimento Profundo
+type: feat
+img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/entendimento-profundo.webp
+folder: jj2livfold000007
+sort: 100000
+effects:
+  - _id: jj2createfx00001
+    name: Resistência 5 (Alma)
+    img: systems/jujutsu-system/assets/skill-tree/especializacoes-v2/entendimento-profundo.webp
+    type: base
+    system:
+      changes:
+        - key: system.legacy2.resistances.soul.value
+          type: add
+          value: 5
+          priority: 20
+          phase: initial
+    disabled: false
+    transfer: true
+    statuses: []
+    flags: {}
+    _key: '!items.effects!jj2livfeat000035.jj2createfx00001'
+ownership:
+  default: 0
+system:
+  identifier: entendimento-profundo
+  activities: {}
+  description:
+    value: |-
+      <p><em><strong>Requisito:</strong> 6 Pontos de Sabedoria ou 6 Pontos de Presença</em></p><p>Você entendeu a natureza superficial dos mecanismos por trás da alma dos indivíduos. Enquanto isso não te dá grandes habilidades de combate, ela te permite manipular o suficiente da alma para criar objetos amaldiçoados.</p>
+      <p>Ao adquirir essa característica, você recebe 5 Pontos de Resistência a dano na Alma adicionais aos que já possuir e qualquer habilidade que afete sua alma que possa ultrapassar defesas de alguma forma é barrada normalmente pela sua energia amaldiçoada, permitindo que você se proteja tão bem quanto poderia contra ataques físicos.</p>
+      <p>Você também é capaz de voltar como um Espírito Amaldiçoado caso não seja morto por um Feiticeiro.</p>
+    chat: ''
+  requirements: 6 Pontos de Sabedoria ou 6 Pontos de Presença
+  prerequisites:
+    level: null
+    items: []
+    repeatable: false
+  uses:
+    max: ''
+flags:
+  jujutsu-system:
+    especializacao:
+      categoria: Habilidades de Criação
+      caminho: Ciência Amaldiçoada
+      requisitos:
+        - 6 Pontos de Sabedoria ou 6 Pontos de Presença
+      ordem: 1
+_key: '!items!jj2livfeat000035'
